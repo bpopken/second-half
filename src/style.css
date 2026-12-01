@@ -408,7 +408,10 @@ table.dials{width:100%;border-collapse:collapse;font-size:15px}
 .pillars li{padding:12px 10px 0 0;font-family:var(--disp);font-weight:800;font-size:clamp(19px,4.6vw,26px);text-transform:uppercase;line-height:1.02}
 .pillars li+li{padding-left:12px;border-left:1px solid var(--line)}
 .pillars li small{display:block;font-family:var(--body);font-weight:500;font-size:13px;text-transform:none;color:var(--ink2);margin-top:6px;line-height:1.35}
-.welcome .cta{display:flex;flex-direction:column;gap:10px}
+.welcome .cta{display:flex;flex-direction:column;gap:10px;position:sticky;bottom:0;z-index:5;margin:0 -20px calc(-20px - env(safe-area-inset-bottom));padding:28px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 26px)}
+.pillk{display:flex;flex-direction:column;gap:2px;border-left:3px solid var(--blue);padding:2px 0 2px 12px;margin:0 0 16px}
+.pillk b{font-family:var(--disp);font-weight:900;font-style:italic;text-transform:uppercase;font-size:22px;line-height:1;color:var(--blue);letter-spacing:.01em}
+.pillk span{font-size:13px;color:var(--ink2)}
 .welcome .cta .mut{font-size:13px;text-align:center}
 .preview{list-style:none;padding:0;margin:6px 0 0;border-top:2px solid var(--ink)}
 .preview li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
@@ -908,3 +911,12 @@ section.fuel.now .tk{color:#fff;opacity:.85}
 
 .hsteps b{font-weight:700}
 .hmenu button span{white-space:nowrap}
+.bkrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bkrow .btn{min-height:42px;font-size:15px;padding:0 18px}
+.bkta{display:block;width:100%;box-sizing:border-box;margin-top:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px 12px;resize:vertical}
+.bkta[hidden]{display:none}
+.bkta:focus{outline:none;border-color:var(--blue)}
+.bkerr{margin-top:10px;font-size:14px;font-weight:600;color:var(--ink)}
+.bklink{display:block;margin:4px auto 0;font-size:14px;font-weight:600;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+.pvbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(16px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top));background:#0b0d12;color:#fff;font-size:13px;font-weight:600}
+.pvbar button{background:#fff;color:#0b0d12;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}

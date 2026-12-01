@@ -37,7 +37,7 @@ var SCENE=(function(){
   var WGOALS=[16300,21350,25500],BGOALS=[2450,6150],GTXT=['GOAL.','GOLAZO','WINNER.'];
   var LAUGH={d1:[[2600,3700],[6300,9300]],d2:[[2700,3700],[6400,9300]]};
   var CELEB=[[16800,18500],[21800,23500],[26000,28600]];
-  var CAPS=[[0,'You\u2019re not over the hill.',0],[2300,'You\u2019re not trying to go pro.',0],[5000,'You just want to have fun, not get hurt, and get better.',0],[8300,'Training harder won\u2019t cut it. You need to train smarter.',0],[11000,'You need a plan that adapts to your schedule, your games and your recovery.',1],[14800,'Train smarter. Recover faster.',1],[20800,'Get stronger week by week.',1],[25300,'And start crushing your games.',1]];
+  var CAPS=[[0,'You\u2019re not over the hill.',0],[2300,'You\u2019re not trying to go pro.',0],[5000,'You just want to have fun, stay injury-free and get better.',0],[8300,'Training harder won\u2019t cut it. You need to train smarter.',0],[11000,'You need a plan that adapts to your schedule, your games and your recovery.',1],[14800,'Train smarter. Recover faster.',1],[20800,'Get stronger week by week.',1],[25300,'And start crushing your games.',1]];
   var PUFF0=2500,PUFFEND=9300,PUFFDT=420,PUFFLIFE=1300;
   var IP={dumbbell:'M6.5 6.5v11M17.5 6.5v11M3.5 9.2v5.6M20.5 9.2v5.6M6.5 12h11',bolt:'M13.5 2L4.5 13.5h6.8L10.5 22l9-11.5h-6.8z',
     shield:'M12 2.8l8 3v6.1c0 4.6-3.4 8.4-8 9.3-4.6-.9-8-4.7-8-9.3V5.8z',moon:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'};

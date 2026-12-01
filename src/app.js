@@ -624,7 +624,7 @@ function recapCard(n){
   g.fillStyle='rgba(255,255,255,.75)';g.font='700 34px Inter, system-ui, sans-serif';g.fillText(('SECOND HALF · CYCLE '+c.n).split('').join(String.fromCharCode(8202)),80,120);
   g.fillStyle='#fff';g.font='italic 900 150px "Barlow Condensed", Impact, sans-serif';g.fillText('YOUR',80,290);g.fillText('SECOND HALF.',80,430);
   var y=560;rows.slice(0,7).forEach(function(r){g.fillStyle='rgba(255,255,255,.7)';g.font='600 38px Inter, system-ui, sans-serif';g.fillText(r[0],80,y);g.fillStyle='#fff';g.font='italic 900 64px "Barlow Condensed", Impact, sans-serif';var tw=g.measureText(r[1]).width;g.fillText(r[1],W-80-tw,y+6);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(80,y+34,W-160,2);y+=104});
-  g.fillStyle='rgba(255,255,255,.8)';g.font='600 34px Inter, system-ui, sans-serif';g.fillText('Soccer training for grown-ups.',80,H-90);
+  g.fillStyle='rgba(255,255,255,.8)';g.font='600 34px Inter, system-ui, sans-serif';g.fillText('Soccer and futsal training for grown-ups.',80,H-90);
   cv.toBlob(function(b){if(!b)return;var f=null;try{f=new File([b],'second-half-cycle-'+c.n+'.png',{type:'image/png'})}catch(e){}
     var show=function(){var u=URL.createObjectURL(b),box=$('#rimg');if(box){box.innerHTML='<p class="mut" style="margin:14px 0 8px">Press and hold the image to save or share it.</p><img alt="Cycle recap card" src="'+u+'" style="width:100%;border-radius:14px">'}};
     show();if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'My Second Half'}).catch(function(){})}},'image/png');
@@ -777,7 +777,7 @@ function homeSheet(){
   openSheet('<div class="exh"><div class="cat">Your data</div></div>'+homeCard(false)+
     '<div class="homec plain"><b>Where your data is saved</b><span>'+(synced?'You are signed in through Claude, so your plan also syncs across your devices.':'Your plan is saved on this device only. If you clear your browser data or switch phones, it starts fresh.')+' Using the same browser and the Home Screen icon every time keeps everything in one place.</span></div>','Save to Home Screen');
 }
-function menuHTML(){return '<button type="button" role="menuitem" data-act="medit">'+IC.gear+'<span>Edit plan</span></button><button type="button" role="menuitem" data-act="mhome"><span class="mi">➕</span><span>Save to Home Screen'+(isStandalone()?' ✓':'')+'</span></button>'}
+function menuHTML(){return '<button type="button" role="menuitem" data-act="medit">'+IC.gear+'<span>Edit plan</span></button><button type="button" role="menuitem" data-act="mhome"><span class="mi">➕</span><span>Save to Home Screen'+(isStandalone()?' ✓':'')+'</span></button><button type="button" role="menuitem" data-act="mintro"><span class="mi">▶</span><span>Replay intro</span></button><button type="button" role="menuitem" data-act="mbk"><span class="mi">⇅</span><span>Back up or restore data</span></button>'}
 function menuToggle(open){var m=$('#hmenu'),b=$('#gear');if(open==null)open=m.hidden;if(open){m.innerHTML=menuHTML();m.hidden=false;b.setAttribute('aria-expanded','true');var f=$('button',m);if(f)f.focus()}else{m.hidden=true;b.setAttribute('aria-expanded','false')}}
 document.addEventListener('click',function(e){var m=$('#hmenu');if(m&&!m.hidden&&!e.target.closest('.mwrapr'))menuToggle(false)},true);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist()}).catch(function(){})}catch(e){}
@@ -1225,6 +1225,14 @@ document.addEventListener('click',function(e){
     case 'menu':menuToggle();break;
     case 'medit':menuToggle(false);go('settings');break;
     case 'mhome':menuToggle(false);homeSheet();break;
+    case 'mintro':menuToggle(false);UI.preview=true;UI.draft=null;UI.step=0;UI.dir=1;openSetup();break;
+    case 'pvexit':endPreview();break;
+    case 'mbk':menuToggle(false);bkSheet();break;
+    case 'bksave':bkFile('second-half-backup-'+D.today()+'.json',bkText());break;
+    case 'bkcopy':bkCopy(bkText());break;
+    case 'bkpaste':{var pt=$('#bkin');bkCheck(pt?pt.value:'');break}
+    case 'bkyes':bkRestore();break;
+    case 'bkno':UI.bkp=null;$('#bkc').innerHTML='';break;
     case 'home':UI.date=null;go('today');break;
     case 'date':{var v=el.getAttribute('data-v'),cur=UI.date||D.today();UI.date=v==='today'?null:D.add(cur,+v);if(UI.date===D.today())UI.date=null;render();break}
     case 'day':UI.date=el.getAttribute('data-v');if(UI.date===D.today())UI.date=null;go('today');break;
@@ -1360,37 +1368,86 @@ function openSetup(){
   if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:''};
   $('#setup').hidden=false;renderSetup();
 }
+/* ---- back up and restore: a JSON copy of S that survives deleting the app ---- */
+function bkText(){return JSON.stringify({app:'second-half',v:1,exported:new Date().toISOString(),data:S})}
+function bkDownload(name,txt){try{var u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('Backup file saved.')}catch(e){toast('Could not save a file here. Try Copy as text.')}}
+function bkFile(name,txt){
+  var go=function(dl){
+    if(!dl){bkLegacy(name,txt);return}
+    dl.save({filename:name,data:txt}).then(function(){toast('Backup saved.')}).catch(function(e){var c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('One moment, then try again.');return}bkLegacy(name,txt)})};
+  try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(go,function(){go(null)});else go(null)}catch(e){go(null)}}
+function bkLegacy(name,txt){
+  var f=null;try{f=new File([txt],name,{type:'application/json'})}catch(e){}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(function(){toast('Backup saved.')}).catch(function(e){if(!e||e.name!=='AbortError')bkDownload(name,txt)});return}
+  bkDownload(name,txt)}
+function bkCopy(txt){
+  var show=function(){var ta=$('#bkout');if(ta){ta.hidden=false;ta.value=txt;ta.focus();ta.select()}toast('Copy the text below and keep it in Notes.')};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){toast('Backup copied. Paste it into Notes to keep it.')}).catch(show);else show()}
+function bkWhen(iso){var d=new Date(iso);return isNaN(d)?'an unknown date':d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
+function bkCheck(txt){
+  var c=$('#bkc'),o=null;if(!c)return;UI.bkp=null;
+  try{o=JSON.parse(String(txt||'').trim())}catch(e){}
+  var err='';if(!o||typeof o!=='object')err='That is not a Second Half backup. Pick the .json file you saved, or paste its full text.';
+  else if(o.app&&o.app!=='second-half')err='That backup is from a different app.';
+  var d=o&&o.app==='second-half'?o.data:o;
+  if(!err&&(!d||typeof d!=='object'||!d.profile))err='That backup has no plan in it.';
+  if(err){c.innerHTML='<p class="bkerr" role="alert">'+esc(err)+'</p>';return}
+  UI.bkp=d;var n=Object.keys(d.log||{}).length;
+  c.innerHTML='<div class="homec" style="margin-top:12px"><b>Restore this backup?</b><span>Saved '+esc(bkWhen(o.exported||d.updated))+(d.profile.name?' for '+esc(d.profile.name):'')+', with '+n+' logged item'+(n===1?'':'s')+'. It replaces everything in Second Half on this device'+(ref?' and in your synced copy':'')+'. Back up first if you want to keep what is here now.</span><div class="bkrow"><button type="button" class="btn blue" data-act="bkyes">Restore</button><button type="button" class="btn ghost" data-act="bkno">Cancel</button></div></div>';
+  var b=$('[data-act=bkyes]',c);if(b)b.focus({preventScroll:true});c.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function bkRestore(){
+  if(!UI.bkp)return;S=clean(UI.bkp);UI.bkp=null;
+  Object.assign(UI,{tab:'today',date:null,week:null,draft:null,step:0,preview:false});
+  var st=$('#setup');if(st&&!st.hidden){st.hidden=true;FIG.unmountWithin(st);st.innerHTML=''}
+  save();closeSheet();render();scrollTo(0,0);toast('Backup restored.')}
+function bkSheet(){
+  var has=!!S.profile;UI.bkp=null;
+  openSheet('<div class="exh"><div class="cat">Your data</div><h2 class="disp">Back up or restore</h2></div>'+
+    '<div class="homec plain"><b>Back up</b><span>'+(has?'Save a copy of your plan, logs, weights, tests and progress. Keep the file in Files, or copy the text into Notes. Use it to bring everything back after deleting the app.':'Nothing to back up yet. Build your plan first.')+'</span>'+
+    (has?'<div class="bkrow"><button type="button" class="btn blue" data-act="bksave">Save backup file</button><button type="button" class="btn ghost" data-act="bkcopy">Copy as text</button></div><textarea class="bkta" id="bkout" rows="4" readonly hidden aria-label="Backup text"></textarea>':'')+'</div>'+
+    '<div class="homec plain"><b>Restore</b><span>Load a backup to bring everything back on this device. It replaces what is here now.</span>'+
+    '<div class="bkrow"><label class="btn ghost" for="bkfile" style="cursor:pointer">Choose backup file</label><input type="file" id="bkfile" accept=".json,application/json,text/plain" hidden></div>'+
+    '<textarea class="bkta" id="bkin" rows="3" placeholder="Or paste backup text here" aria-label="Paste backup text"></textarea><div class="bkrow"><button type="button" class="btn ghost" data-act="bkpaste">Restore pasted text</button></div><div id="bkc" aria-live="polite"></div></div>','Back up or restore');
+}
+document.addEventListener('change',function(e){
+  if(!e.target||e.target.id!=='bkfile')return;var f=e.target.files&&e.target.files[0];if(!f)return;
+  var r=new FileReader();r.onload=function(){bkCheck(r.result)};r.onerror=function(){bkCheck('')};r.readAsText(f);e.target.value='';
+});
+/* intro preview for testing: replays setup without touching the saved plan */
+function pvBar(){return UI.preview?'<div class="pvbar"><span>Intro preview. Your plan is safe.</span><button type="button" data-act="pvexit">Exit</button></div>':''}
+function endPreview(){UI.preview=false;UI.draft=null;UI.step=0;var el=$('#setup');el.hidden=true;FIG.unmountWithin(el);el.innerHTML='';render();toast('Intro preview closed. Your plan was not changed.')}
 var stageFig=null;
 function renderSetup(){
   var el=$('#setup'),st=STEPS[UI.step],p=UI.draft,h='';
   FIG.unmountWithin(el);
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
-      '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer training for grown-ups.</p>'+
+      '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p>'+
       '<div class="stage scene" id="scene"></div>'+
-      '<ul class="pillars"><li>Train smarter<small>A plan that adapts to work, family and game night.</small></li><li>Recover faster<small>Fewer aches. Fewer injuries. No burnout.</small></li><li>Crush your games<small>Stronger week by week. Best legs at kickoff.</small></li></ul></div>'+
-      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Five quick questions. About a minute. A free web app: save it to your Home Screen at the end.</span></div></div>';
-    el.innerHTML=h;figs(el);SCENE.mount($('#scene',el));return;
+      '</div>'+
+      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Five quick questions. About a minute. A free web app: save it to your Home Screen at the end.</span>'+(UI.preview?'':'<button type="button" class="bklink" data-act="mbk">Restore from a backup</button>')+'</div></div>';
+    el.innerHTML=pvBar()+h;figs(el);SCENE.mount($('#scene',el));return;
   }
   var n=STEPS.indexOf(st);
   h='<div class="sbar"><button type="button" class="link" data-act="sback" aria-label="Back">'+IC.left.replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2"')+'</button><div class="prog" aria-label="Step '+n+' of 5">'+[1,2,3,4,5].map(function(i){return '<i class="'+(i<=n?'on':'')+'"></i>'}).join('')+'</div></div><div class="sbody"><div class="step'+(UI.dir<0?' back':'')+'">';
   var ok=true;
   if(st==='mode'){h+='<h1 class="disp">What do you play?</h1><p>Futsal, small-sided and full field ask different things of your legs. You can change this any time.</p>'+CTL.mode(p);ok=!!p.mode;
     if(p.mode)h+='<p class="hint" style="margin-top:14px">'+esc(MODES[p.mode].demand)+'</p>'}
-  if(st==='games'){h+='<h1 class="disp">When are your games?</h1><p>The whole week is built around these. League games are the ones that matter; pickup is where we pace you.</p>'+CTL.games(p);
+  if(st==='games'){h+='<div class="pillk"><b>Crush your games</b><span>Stronger week by week. Best legs at kickoff.</span></div>'+'<h1 class="disp">When are your games?</h1><p>The whole week is built around these. League games are the ones that matter; pickup is where we pace you.</p>'+CTL.games(p);
     if(!p.games.some(Boolean))h+='<p class="hint">No regular games right now? That works too. We will space your sessions evenly.</p>'}
-  if(st==='train'){h+='<h1 class="disp">How much time do you have?</h1><p>Be realistic. A plan you finish beats a plan you skip.</p>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+focusCtl(p,true)}
-  if(st==='body'){h+='<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that have bothered you in the last couple of years.',CTL.spots(p))}
+  if(st==='train'){h+='<div class="pillk"><b>Train smarter</b><span>A plan that adapts to work, family and game night.</span></div>'+'<h1 class="disp">How much time do you have?</h1><p>Be realistic. A plan you finish beats a plan you skip.</p>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+focusCtl(p,true)}
+  if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that have bothered you in the last couple of years.',CTL.spots(p))}
   if(st==='ready'){
     var tmp=D.template(p);
     h+='<h1 class="disp">Your week</h1><p>Hard days land furthest from your games. Recovery comes the day after. Here is week 1:</p><ul class="preview">'+tmp.roles.map(function(r,i){var c={n:1,start:D.monday(D.today()),intensity:0,focus:null};var d=D.build(p,c,D.add(c.start,i));return '<li class="'+(r.k==='G'?'g':'')+'"><b>'+D.DOW[i]+'</b><span>'+esc(d.title)+'</span></li>'}).join('')+'</ul>'+
       (tmp.notes.length?'<p class="hint">'+tmp.notes.map(esc).join(' ')+'</p>':'')+homeCard(false)+field('Your first name','Optional.','<input class="txt" id="nm" type="text" maxlength="24" autocomplete="given-name" value="'+esc(p.name)+'" placeholder="First name">');
   }
-  h+='</div></div><div class="sfoot"><button type="button" class="btn blue" data-act="snext"'+(ok?'':' disabled')+'>'+(st==='ready'?'Start week 1':'Continue')+'</button></div>';
-  el.innerHTML=h;el.scrollTop=0;
+  h+='</div></div><div class="sfoot"><button type="button" class="btn blue" data-act="snext"'+(ok?'':' disabled')+'>'+(st==='ready'?(UI.preview?'Finish preview':'Start week 1'):'Continue')+'</button></div>';
+  el.innerHTML=pvBar()+h;el.scrollTop=0;
 }
 function setupNext(dir){
   UI.dir=dir;
+  if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
     var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
     S.flags.since=D.today();UI.draft=null;UI.step=0;UI.tab='today';UI.date=null;save();
