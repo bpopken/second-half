@@ -361,7 +361,7 @@ table.dials{width:100%;border-collapse:collapse;font-size:15px}
 .backbar{display:flex;align-items:center;gap:6px;padding-top:6px}
 
 /* ---- sheet ---- */
-.sheet{position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center}
+.sheet{color:var(--ink);position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
 .sheet .bd{position:absolute;inset:0;background:rgba(5,7,12,.45);opacity:0;transition:opacity .3s}
 .sheet.on .bd{opacity:1}
@@ -953,6 +953,18 @@ section.fuel.now .tk{color:#fff;opacity:.85}
 .credit a{color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
 .sact:empty{display:none}
 
+.ev .evl{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin:2px 0 8px}
+.ev .evl i{display:inline-flex;gap:3px}
+.ev .evl i b{width:14px;height:6px;border-radius:3px;background:var(--line)}
+.ev .evl i b.on{background:var(--blue)}
+.ev .evl.l0{color:var(--ink3)}
+.ev .refs{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+.ev .refs li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}
+.ev .refs a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--blue);text-underline-offset:3px}
+.ev .refs span{display:block;margin-top:3px;font-size:12.5px;color:var(--ink3)}
+body.mday .hmenu,body.mday #gym{color:var(--ink)}
+body.mday .top .gear[aria-expanded=true]{color:var(--blue)}
+
 </style>
 </head>
 <body>
@@ -1294,7 +1306,7 @@ var MOVES=(function(){
   M._gait=gait;M._off=off;
   M.test10=M.accel;M.test5105=M.shuttle;
   M.bwsquat=Object.assign({},M.squat,{gob:0});M.bprow=M.row;
-  M.heeltoe=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
+  M.heeltoe=M.walk;M.cooldown=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
   M.slstand={hi:['nS','nT'],k:[
     {h:[120,101],t:3,fa:[121,177],ta:25,fb:[110,156],tb:50,ha:[96,120],hb:[144,120],d:900,hold:300},
     {h:[122,101],t:5,fa:[121,177],ta:25,fb:[112,154],tb:50,ha:[94,114],hb:[146,124],d:900,hold:300},
@@ -1562,6 +1574,11 @@ var EX={
     cue:'Your app or plan runs the drills. We keep you durable.',
     why:'Your skills app or plan handles touches and drills. The add-on keeps groin, calves and ankles strong for game night.',
     ez:'Do half the session.',hd:'Follow your app or plan as written.'},
+  cooldown:{n:'Cool-down walk',c:'rec',eq:'None',
+    s:['Right after the final whistle, walk easily for about 5 minutes.','Let your breathing settle before you sit down.','Sip water as you walk.'],
+    cue:'Slow down gradually instead of stopping dead.',
+    why:'An easy walk helps you wind down and is a good moment to start rehydrating. Honest note: studies find cool-downs do little for next-day soreness or injury risk, so keep it short and easy.',
+    ez:'Walk to the car the long way.',hd:'Add 2 minutes of gentle stretching after the walk.'},
   walk:{n:'Recovery walk',c:'rec',eq:'None, or a bike',
     s:['20 to 30 minutes of easy walking or cycling.','Keep it at a pace where you could chat the whole time.','No running and no intensity.'],
     cue:'It should feel almost too easy.',
@@ -1997,7 +2014,7 @@ var ENG=(function(){
     var lead=MODES[c.mode].game+(r.type==='pickup'&&near?' This is pickup next to a league game: play at about 80%.':'');
     sessions.push(sess('pre','Before the game',12,[warm(c,10),it('wgs','3 each side'),it('accel','3 build-ups','Easy to 80%, last one near game speed.')]));
     sessions.push(sess('game',r.type==='league'?'League game':'Pickup game',0,[{ex:null,game:1,dose:'',note:''}],lead));
-    sessions.push(sess('post','After the game',15,[it('walk','5 min cool-down'),it('foamroll','5 to 10 min'),{ex:null,dose:'',note:'Eat a real meal with protein. Drink water. Aim for a full night of sleep.',tip:1}]));
+    sessions.push(sess('post','After the game',15,[{ex:'cooldown',kx:'walk',dose:'5 min',note:''},it('foamroll','5 to 10 min'),{ex:null,dose:'',note:'Eat a real meal with protein. Drink water. Aim for a full night of sleep.',tip:1}]));
     return sessions;
   }
   function build(p,cyc,dateK){
@@ -2061,6 +2078,91 @@ var ENG=(function(){
   }
   return {PLY:PLY,makeSession:makeSession,TITLES:TITLES,engineTitle:engineTitle,LOAD:LOAD,key:key,parse:parse,add:add,dow:dow,monday:monday,diff:diff,today:today,template:template,build:build,readiness:readiness,adjust:adjust,PHASE:PHASE,DOW:DOW,DOWL:DOWL};
 })();
+
+/* Research behind each exercise. Every source below was checked against PubMed, the journal or the publisher page.
+   Levels: 3 = strong (randomised trials or meta-analyses in soccer or sport, with injury or performance outcomes)
+           2 = good (meta-analyses or trials on performance, or strong links in soccer players)
+           1 = some (small effects, observational data or mixed results)
+           0 = general (sensible training with little direct soccer research) */
+var REF={
+  soligard2008:{a:'Soligard et al., 2008',j:'BMJ',t:'A structured warm-up (FIFA 11+) reduced injuries in young female players',u:'https://doi.org/10.1136/bmj.a2469'},
+  fifa11meta2017:{a:'Systematic review and meta-analysis, 2017',j:'British Journal of Sports Medicine',t:'FIFA 11 and 11+ lowered overall injury rates in recreational and sub-elite football',u:'https://pubmed.ncbi.nlm.nih.gov/28087568/'},
+  hammes2015:{a:'Hammes et al., 2015',j:'Journal of Sports Sciences',t:'FIFA 11+ in veteran players (average age about 44): no clear drop in total injuries, fewer severe ones',u:'https://doi.org/10.1080/02640414.2014.975736'},
+  vdhorst2015:{a:'van der Horst et al., 2015',j:'American Journal of Sports Medicine',t:'Nordic curls cut hamstring injuries in male amateur players',u:'https://pubmed.ncbi.nlm.nih.gov/25794868/'},
+  vandyk2019:{a:'van Dyk, Behan and Whiteley, 2019',j:'British Journal of Sports Medicine',t:'Programmes with Nordic curls roughly halve hamstring injuries (8,459 athletes)',u:'https://doi.org/10.1136/bjsports-2018-100045'},
+  bourne2017:{a:'Bourne et al., 2017',j:'British Journal of Sports Medicine',t:'Hip-extension lifts and Nordic curls both lengthen hamstring muscle fibres',u:'https://pubmed.ncbi.nlm.nih.gov/27660368/'},
+  haroy2019:{a:'Harøy et al., 2019',j:'British Journal of Sports Medicine',t:'One Copenhagen exercise lowered groin problems by 41% in male players',u:'https://doi.org/10.1136/bjsports-2017-098937'},
+  hupperets2009:{a:'Hupperets, Verhagen and van Mechelen, 2009',j:'BMJ',t:'8 weeks of home balance training cut repeat ankle sprains by 35%',u:'https://doi.org/10.1136/bmj.b2684'},
+  lauersen2014:{a:'Lauersen, Bertelsen and Andersen, 2014',j:'British Journal of Sports Medicine',t:'Strength training cut sports injuries to under a third; stretching showed no benefit',u:'https://pubmed.ncbi.nlm.nih.gov/24100287/'},
+  lauersen2018:{a:'Lauersen, Andersen and Andersen, 2018',j:'British Journal of Sports Medicine',t:'Strength training prevents injuries, and more volume means more protection',u:'https://doi.org/10.1136/bjsports-2018-099078'},
+  wisloff2004:{a:'Wisløff et al., 2004',j:'British Journal of Sports Medicine',t:'Squat strength strongly linked to sprint and jump in elite players',u:'https://pubmed.ncbi.nlm.nih.gov/15155427/'},
+  ramirez2020:{a:'Ramirez-Campillo et al., 2020',j:'Sports Medicine',t:'Jump training improves jumping and sprinting in young male players',u:'https://doi.org/10.1007/s40279-020-01337-1'},
+  sanchez2024:{a:'Sanchez-Sanchez et al., 2024',j:'Sports Medicine - Open',t:'Jump training also raises maximal strength in soccer players (1,274 players)',u:'https://doi.org/10.1186/s40798-024-00720-w'},
+  malone2017:{a:'Malone et al., 2017',j:'Journal of Science and Medicine in Sport',t:'High-speed running and sprinting as an injury risk factor in soccer',u:'https://doi.org/10.1016/j.jsams.2017.05.016'},
+  malone2017g:{a:'Malone et al., 2017',j:'Journal of Science and Medicine in Sport',t:'Too little and too much top-speed running both raised injury risk',u:'https://doi.org/10.1016/j.jsams.2016.08.005'},
+  helgerud2001:{a:'Helgerud et al., 2001',j:'Medicine and Science in Sports and Exercise',t:'4 × 4 minute intervals raised fitness and match distance by 20%',u:'https://pubmed.ncbi.nlm.nih.gov/11689745/'},
+  hoff2002:{a:'Hoff et al., 2002',j:'British Journal of Sports Medicine',t:'Dribbling tracks and small-group play can work as aerobic intervals',u:'https://doi.org/10.1136/bjsm.36.3.218'},
+  hillhaas2011:{a:'Hill-Haas et al., 2011',j:'Sports Medicine',t:'How small-sided games load the body, and how pitch size and rules change it',u:'https://doi.org/10.2165/11539740-000000000-00000'},
+  milanovic2018:{a:'Milanović et al., 2018',j:'British Journal of Sports Medicine',t:'Recreational football improves blood pressure, resting heart rate and fat mass',u:'https://doi.org/10.1136/bjsports-2017-097885'},
+  wiewelhove2019:{a:'Wiewelhove et al., 2019',j:'Frontiers in Physiology',t:'Foam rolling: small gains in sprint and flexibility, a little less soreness',u:'https://doi.org/10.3389/fphys.2019.00376'},
+  vanhooren2018:{a:'Van Hooren and Peake, 2018',j:'Sports Medicine',t:'Cool-downs do little for next-day performance or injury risk',u:'https://doi.org/10.1007/s40279-018-0916-2'},
+  green2017:{a:'Green and Pizzari, 2017',j:'British Journal of Sports Medicine',t:'Age and a past calf strain are the biggest risk factors for calf strains',u:'https://bjsm.bmj.com/content/51/16/1189'},
+  hagglund2013:{a:'Hägglund, Waldén and Ekstrand, 2013',j:'American Journal of Sports Medicine',t:'Older pros had almost twice the rate of calf injuries',u:'https://journals.sagepub.com/doi/abs/10.1177/0363546512470634'},
+  brito2014:{a:'Brito et al., 2014',j:'European Journal of Preventive Cardiology',t:'Getting up from the floor without help was linked to longer life in adults 51 to 80',u:'https://doi.org/10.1177/2047487312471759'},
+  core2022:{a:'Systematic review and meta-analysis, 2022',j:'Isokinetics and Exercise Science',t:'Prevention programmes that include core work lowered knee injuries',u:'https://doi.org/10.3233/IES-220038'},
+  luo2023:{a:'Luo et al., 2023',j:'Frontiers in Public Health',t:'Core training improved power, speed, balance and agility in soccer players',u:'https://doi.org/10.3389/fpubh.2022.1046456'},
+  poehling2018:{a:'Poehling, 2018',j:'University of British Columbia thesis',t:'In young female players, sprint times tracked training fatigue better than jump tests',u:'https://open.library.ubc.ca/collections/24/items/1.0371208'}
+};
+var EVD={
+  warmup:{l:3,t:'Structured warm-ups like FIFA 11+ lower injury rates in amateur football. One honest caveat: in a trial of veteran players averaging 44, total injuries did not drop clearly, though severe ones did. Do it anyway, and keep the targeted exercises below.',r:['fifa11meta2017','soligard2008','hammes2015']},
+  wgs:{l:1,t:'Good for moving well before a game. Stretching on its own has not been shown to prevent injuries, so it supports the warm-up rather than replacing strength work.',r:['lauersen2014']},
+  mobility:{l:1,t:'Helps you feel looser. Stretching and mobility on their own have not been shown to prevent injuries.',r:['lauersen2014']},
+  foamroll:{l:1,t:'Small real effects: a little less soreness after play, and slightly better sprint and flexibility before. Nice to have, not essential.',r:['wiewelhove2019']},
+  cooldown:{l:1,t:'Little effect on next-day soreness or injury risk. Useful for winding down and starting to rehydrate.',r:['vanhooren2018']},
+  walk:{l:1,t:'Easy movement feels better than sitting still, but research finds only small effects on recovery. The main value is staying active without adding load.',r:['vanhooren2018']},
+  squat:{l:2,t:'Leg strength is strongly linked to sprint and jump ability in soccer players, and strength training is one of the best-supported ways to prevent sports injuries.',r:['wisloff2004','lauersen2014']},
+  bbsquat:{l:2,t:'Squat strength is strongly linked to sprint and jump ability in elite players. Strength training also cuts sports injuries in large reviews.',r:['wisloff2004','lauersen2018']},
+  legpress:{l:2,t:'Builds the same leg strength that links to sprinting and jumping, with less balance demand. Strength training lowers injury rates across sports.',r:['wisloff2004','lauersen2018']},
+  legcurl:{l:2,t:'Hamstring strength matters for sprinting. Strength training cuts injuries across sports, but for hamstrings specifically the Nordic curl has much stronger soccer evidence.',r:['lauersen2018','vandyk2019']},
+  rdl:{l:2,t:'Hip-extension lifts like the RDL lengthen and grow the hamstring muscle most often torn when sprinting, which is thought to protect it.',r:['bourne2017','lauersen2018']},
+  bridge:{l:2,t:'A hip-extension exercise. Hip-extension training lengthens hamstring muscle fibres, and strength training in general lowers injury rates.',r:['bourne2017','lauersen2018']},
+  split:{l:2,t:'Single-leg strength carries over to the one-leg pushes of sprinting and cutting. Strength training is among the best-supported injury prevention tools.',r:['lauersen2018','wisloff2004']},
+  stepup:{l:2,t:'Single-leg strength for sprinting, jumping and cutting. Strength training lowers sports injuries in large reviews.',r:['lauersen2018']},
+  bwsquat:{l:2,t:'Bodyweight version of leg strength work. Less load than weights, but strength training in any form helps prevent injuries.',r:['lauersen2018']},
+  calf:{l:1,t:'Calf strains get more common with age: older pros had almost twice the rate, and age plus a past strain are the top risk factors. Strong calves are a sensible defence, though no trial has tested calf raises for prevention yet.',r:['hagglund2013','green2017']},
+  nordic:{l:3,t:'One of the best-proven exercises in football. Adding Nordic curls roughly halves hamstring injuries, including in amateur players.',r:['vandyk2019','vdhorst2015']},
+  copenhagen:{l:3,t:'One exercise, done three times a week in preseason and once a week during the season, lowered groin problems by 41% in male players.',r:['haroy2019']},
+  balance:{l:3,t:'Balance training cut repeat ankle sprains by 35% in a large trial, and it is most useful if you have sprained an ankle before.',r:['hupperets2009','lauersen2014']},
+  slstand:{l:3,t:'Home balance training cut repeat ankle sprains by 35% in athletes who had sprained an ankle before.',r:['hupperets2009']},
+  heeltoe:{l:2,t:'Part of ankle strength and control work. Balance and ankle training lower repeat sprains; this drill is one of the easier building blocks.',r:['hupperets2009']},
+  hopstick:{l:2,t:'Landing control on one leg, a later stage of ankle sprain prevention. Balance and landing training lower repeat sprains.',r:['hupperets2009']},
+  pogo:{l:2,t:'Quick ankle hops build springy calves and ankles. Jump training improves sprint and jump ability in soccer players.',r:['ramirez2020']},
+  snapdown:{l:2,t:'Teaches safe landings, the first step in jump training. Jump training improves jumping, sprinting and strength in soccer players.',r:['ramirez2020','sanchez2024']},
+  squatjump:{l:2,t:'Jump training improves jumping and sprinting in soccer players, and also raises maximal strength.',r:['ramirez2020','sanchez2024']},
+  skater:{l:2,t:'Side-to-side jumps for cutting power. Jump training improves sprint and change-of-direction ability in soccer players.',r:['ramirez2020']},
+  linehops:{l:2,t:'Quick, light jumps for fast feet. Jump training improves sprinting and jumping in soccer players.',r:['ramirez2020']},
+  broadjump:{l:2,t:'Horizontal jumping power links to acceleration. Jump training improves sprint and jump ability in soccer players.',r:['ramirez2020']},
+  kneelrise:{l:1,t:'Being able to get up from the floor without help was linked to longer life in adults 51 to 80. This builds that skill step by step.',r:['brito2014']},
+  floorrise:{l:1,t:'The ability to sit and rise from the floor unaided was linked to longer life in adults 51 to 80.',r:['brito2014']},
+  srt:{l:1,t:'This is the sitting-rising test. Each point gained was linked to about 21% better survival in adults 51 to 80. It is a link, not proof of cause.',r:['brito2014']},
+  squathold:{l:0,t:'Builds the hip and ankle range you need to get down to and up from the floor. Little direct research on the hold itself.',r:['brito2014']},
+  tgu:{l:0,t:'A whole-body strength and stability drill for getting up and down. Popular with coaches, with little direct research.',r:['lauersen2018']},
+  deadbug:{l:1,t:'Core training improves power, speed and balance in soccer players, and prevention programmes that include core work lowered knee injuries. The core part alone is hard to separate out.',r:['luo2023','core2022']},
+  pushup:{l:0,t:'General upper-body strength for shielding and holding off defenders. Strength training lowers injury rates across sports.',r:['lauersen2018']},
+  row:{l:0,t:'General upper-back strength for posture and shielding. Strength training lowers injury rates across sports.',r:['lauersen2018']},
+  bprow:{l:0,t:'Bodyweight-friendly upper-back strength. Strength training lowers injury rates across sports.',r:['lauersen2018']},
+  zone2:{l:1,t:'Easy running builds an aerobic base and keeps you healthy. The strongest soccer evidence is for harder intervals, which the plan uses on other days.',r:['helgerud2001','milanovic2018']},
+  tempo:{l:2,t:'Hard aerobic work raised fitness and the distance players covered in matches by about 20%.',r:['helgerud2001']},
+  intervals:{l:2,t:'Ball-based intervals and small-group play can deliver the same heart rates as running intervals, with ball touches built in.',r:['hoff2002','helgerud2001','hillhaas2011']},
+  accel:{l:2,t:'Regular fast running prepares your hamstrings for game sprints. In team-sport studies, both too little and too much top-speed running raised injury risk.',r:['malone2017','malone2017g']},
+  shuttle:{l:2,t:'Change-of-direction speed improves with jump and strength training. Doing it regularly also keeps your body used to the braking forces of games.',r:['ramirez2020','malone2017']},
+  shuffle:{l:0,t:'Defensive footwork practice. Useful, with little direct research on the drill itself.',r:['hillhaas2011']},
+  dribbling:{l:0,t:'Skill practice, not injury prevention. Ball work at game speed can also be a good aerobic workout.',r:['hoff2002']},
+  touches:{l:0,t:'Skill practice. Little research on solo ball mastery, but more touches is how skills grow.',r:['hillhaas2011']},
+  wallpass:{l:0,t:'Passing practice. Little research on solo drills, but repetition builds skill.',r:['hillhaas2011']},
+  test10:{l:2,t:'Sprint times are a simple way to track progress and fatigue. In a 14-week study of young female players, sprint times reflected training load better than jump tests.',r:['poehling2018']},
+  test5105:{l:2,t:'A standard test of change-of-direction speed. Sprint tests can also flag building fatigue across a season.',r:['poehling2018']}
+};
 
 /* ---------- Second Half app ---------- */
 (function(){
@@ -2235,7 +2337,7 @@ function plan(k){
   var list=[],seen={};
   day.sessions.forEach(function(s){s.items.forEach(function(it){
     if(it.tip)return;
-    var base=s.id+':'+(it.game?'played':it.ex),key=base,n=2;
+    var base=s.id+':'+(it.game?'played':(it.kx||it.ex)),key=base,n=2;
     while(seen[key])key=base+'#'+(n++);seen[key]=1;it.key=k+'|'+key;
     if(day.role==='X'&&!s.from)it.opt=1;else if(!(s.missed&&s.missed.kind!=='drop'))list.push(it);
   })});
@@ -3231,6 +3333,12 @@ function closeSheet(){
   if(lastFocus&&lastFocus.isConnected)lastFocus.focus({preventScroll:true});
 }
 function itemByKey(key){var k=key.split('|')[0],d=plan(k);if(!d)return null;var f=null;d.sessions.forEach(function(s){s.items.forEach(function(i){if(i.key===key)f=i})});return f}
+var EVL=['General training','Some evidence','Good evidence','Strong evidence'];
+function evHTML(id){
+  if(typeof EVD==='undefined'||!EVD[id])return '';var e=EVD[id];
+  return '<div class="exs ev"><h3>The research</h3><div class="evl l'+e.l+'"><i>'+[0,1,2].map(function(k){return '<b'+(k<e.l?' class="on"':'')+'></b>'}).join('')+'</i>'+EVL[e.l]+'</div><p>'+esc(e.t)+'</p>'+
+    '<ul class="refs">'+e.r.filter(function(k){return REF[k]}).map(function(k){var r=REF[k];return '<li><a href="'+esc(r.u)+'" target="_blank" rel="noopener">'+esc(r.t)+'</a><span>'+esc(r.a)+' \u00b7 '+esc(r.j)+'</span></li>'}).join('')+'</ul></div>';
+}
 function exSheet(id,key){
   var x=EX[id],mode=S.profile.mode,it=key?itemByKey(key):null,eq=S.profile.equip;
   if(!x)return;
@@ -3243,6 +3351,7 @@ function exSheet(id,key){
   h+='<ol class="steps">'+x.s.map(function(s){return '<li><span>'+rich(s,id)+'</span></li>'}).join('')+'</ol>';
   h+='<p class="cue">'+rich(x.cue,id)+'</p>';
   h+='<div class="exs"><h3>Why it matters</h3><p>'+rich(x.why,id)+'</p></div>';
+  h+=evHTML(id);
   if(x.m&&x.m[mode])h+='<div class="mnote"><b>For '+esc(MODES[mode].n.toLowerCase())+': </b>'+rich(x.m[mode],id)+'</div>';
   h+='<div class="vary"><div><h3>Easier</h3><p>'+rich(x.ez,id)+'</p></div><div><h3>Harder</h3><p>'+rich(x.hd,id)+'</p></div></div>';
   if(it)h+='<div class="shacts"><button type="button" class="btn '+(v===1?'ghost':'blue')+'" data-act="ck" data-k="'+esc(it.key)+'" data-close="1">'+(v===1?'Mark not done':'Mark done')+'</button><button type="button" class="btn ghost" data-act="skip" data-k="'+esc(it.key)+'">'+(v===2?'Unskip':'Skip today')+'</button></div>';
