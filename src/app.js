@@ -1085,6 +1085,7 @@ function viewSettings(){
      '<div class="shacts" style="margin-top:0"><button type="button" class="btn ghost sm" data-act="restart">Restart cycle from this week</button>'+(cw>=2?'<button type="button" class="btn ghost sm" data-act="cycle">Cycle check-in</button>':'')+'</div>')+'</section>';
   h+='<section class="set"><h2 class="disp">Data</h2>'+field('Erase everything','Removes your plan, check-offs and trophies from this device and your account.','<button type="button" class="btn ghost sm danger" data-act="erase">'+(UI.erase?'Tap again to erase everything':'Erase all data')+'</button>')+'</section>';
   h+='<div class="about"><p><b>Second Half</b> is training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor before you train through it.</p><p>Your progress saves to this device and, when you are signed in, syncs to your account.</p></div>';
+  h+='<footer class="credit"><p>Developed by Ben Popken with Claude Code.</p><p>Feedback: <a href="mailto:ben@bpopken.com">ben@bpopken.com</a></p></footer>';
   return h;
 }
 

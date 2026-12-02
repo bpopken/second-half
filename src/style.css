@@ -929,3 +929,5 @@ section.fuel.now .tk{color:#fff;opacity:.85}
 .appn{display:block;margin-top:12px}
 .appn span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
 .appn i{font-style:normal;font-weight:500;color:var(--ink3)}
+.credit{margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--ink3);text-align:center}
+.credit a{color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
