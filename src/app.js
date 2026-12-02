@@ -357,7 +357,8 @@ function checkAch(){
   if(items.length)celebrate(items);
 }
 var CQ=[],celLast=null,cel=$('#cel'),celBody=$('#celbody'),celGo=$('#celgo');
-function celebrate(items){CQ=CQ.concat(items);if(cel.hidden){celLast=document.activeElement;nextCel()}else celGo.textContent='Next'}
+function celSound(it,k){if(!it)return;if(it.type==='game'){var d=plan(k);sfx(d&&d.type==='pickup'?'pickup_played':'league_roar');return}sfx('celebrate')}
+function celebrate(items,k){CQ=CQ.concat(items);if(cel.hidden){celSound(items[0],k||D.today());celLast=document.activeElement;nextCel()}else celGo.textContent='Next'}
 function hexBadge(n){var r='';for(var i=0;i<16;i++){var a=i*22.5*Math.PI/180;r+='<line x1="'+(89+Math.cos(a)*74).toFixed(1)+'" y1="'+(89+Math.sin(a)*74).toFixed(1)+'" x2="'+(89+Math.cos(a)*(i%2?82:88)).toFixed(1)+'" y2="'+(89+Math.sin(a)*(i%2?82:88)).toFixed(1)+'"/>'}
   var hx='89,14 154,51.5 154,126.5 89,164 24,126.5 24,51.5';
   return '<div class="hex"><svg viewBox="0 0 178 178" aria-hidden="true"><g class="rays" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7">'+r+'</g><polygon points="'+hx+'" fill="#0b0d12" opacity=".25" transform="translate(5 7)"/><polygon points="'+hx+'" fill="#fff"/><g transform="translate(53 53) scale(3)" fill="none" stroke="#2448ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+ICP[n]+'</g></svg></div>'}
@@ -503,8 +504,8 @@ function sessHTML(s,day){
   var miss='';
   if(s.missed){var v=s.missed;miss='<div class="note '+(v.kind==='drop'?'amber':'blue')+'" style="margin:10px 0 0"><div class="ic">'+(v.kind==='drop'?'\u2212':'\u2192')+'</div><div><h3>'+(v.kind==='move'?'Missed. Moved to '+D.DOWL[D.dow(v.to)]:v.kind==='fold'?'Missed. Key lifts moved to '+D.DOWL[D.dow(v.to)]:'Missed. Dropped this week')+'</h3><p>'+(v.kind==='drop'?'No safe day was left before the next game. Next week picks up as planned.':'Checking anything off here still counts, and the moved copy disappears.')+'</p></div></div>'}
   var solo=day.sessions.length===1&&s.title.toLowerCase()===day.title.toLowerCase();
-  return '<section class="sess'+(solo?' solo':'')+'" data-sid="'+s.id+'"><div class="sh">'+(solo?'<h2 class="sr">'+esc(s.title)+'</h2><span class="slab">The workout</span>':'<span class="si">'+icon(SESSI[s.id])+'</span><h2 class="disp">'+esc(s.title)+'</h2><span class="mut">'+(s.mins?'About '+s.mins+' min · ':'')+n+' '+(n===1?'item':'items')+'</span>')+acts+'</div>'+
-    (s.lead?'<p class="lead">'+rich(s.lead)+'</p>':'')+miss+appBanner(s)+'<ul class="items">'+s.items.map(function(i){return itemRow(i,day)}).join('')+'</ul></section>';
+  return '<section class="sess'+(solo?' solo':'')+'" data-sid="'+s.id+'"><div class="sh">'+(solo?'<h2 class="sr">'+esc(s.title)+'</h2><span class="slab">The workout</span>':'<span class="si">'+icon(SESSI[s.id])+'</span><h2 class="disp">'+esc(s.title)+'</h2><span class="mut">'+(s.mins?'About '+s.mins+' min · ':'')+n+' '+(n===1?'item':'items')+'</span>')+'</div>'+
+    (s.lead?'<p class="lead">'+rich(s.lead)+'</p>':'')+miss+appBanner(s)+'<div class="ilist">'+acts+'<ul class="items">'+s.items.map(function(i){return itemRow(i,day)}).join('')+'</ul></div></section>';
 }
 function checkinCard(g){
   var a=UI.ci[g]||{},q=function(id,label,opts){return '<div class="q" role="radiogroup" aria-label="'+label+'"><div class="ql">'+label+'</div><div class="seg">'+opts.map(function(o,i){return '<button type="button" role="radio" aria-checked="'+(a[id]===i)+'" data-act="ci" data-g="'+g+'" data-q="'+id+'" data-v="'+i+'">'+o+'</button>'}).join('')+'</div></div>'};
@@ -850,7 +851,45 @@ function silentWav(){var sr=8000,n=400,buf=new ArrayBuffer(44+n*2),v=new DataVie
   return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))}
 // unlock the audio element during the tap with a tiny silent clip, so starting a timer makes no sound
 function alarmPrime(){if(S.flags.snd==='off'||S.flags.snd==='soft')return;try{if(!alarmEl){alarmEl=new Audio();alarmEl.preload='auto'}if(alarmEl.__primed)return;alarmEl.__primed=1;silentUrl=silentUrl||silentWav();alarmEl.src=silentUrl;var p=alarmEl.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}
-function alarm(){if(S.flags.snd==='off')return;if(S.flags.snd==='soft'){beep(1046,.35);return}try{chimeUrl=chimeUrl||alarmWav();if(!alarmEl)alarmEl=new Audio();alarmEl.src=chimeUrl;alarmEl.muted=false;alarmEl.currentTime=0;var p=alarmEl.play();if(p&&p.catch)p.catch(function(){beep(1046,.5)})}catch(e){beep(1046,.5)}}
+/* ---- app sounds: small rewards that answer a tap, never on their own ---- */
+var SFX={buf:{},last:{},crowdAt:0,loading:null};
+var CROWD={league_walk:1,league_roar:1,pickup_walk:1,pickup_played:1,legs_ohh:1,celebrate:1};
+var SFX_ON=typeof SFXD!=='undefined';
+function sfxMode(){return SFX_ON?(S.flags.sfx||'on'):'off'}
+function sfxCtx(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}return actx}
+function sfxSession(t){try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}}
+function sfxLoad(){
+  if(SFX.loading)return SFX.loading;var c=sfxCtx();if(!c||typeof SFXD==='undefined')return Promise.resolve();
+  SFX.loading=Promise.all(Object.keys(SFXD).map(function(n){return Promise.all(SFXD[n].map(function(b,i){
+    var bin=atob(b),u=new Uint8Array(bin.length);for(var j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);
+    return new Promise(function(res){try{var p=c.decodeAudioData(u.buffer,function(x){res(x)},function(){res(null)});if(p&&p.then)p.then(res,function(){res(null)})}catch(e){res(null)}}).then(function(x){if(x){(SFX.buf[n]=SFX.buf[n]||[])[i]=x}})}))}));
+  return SFX.loading}
+function sfx(name,opt){
+  opt=opt||{};var m=sfxMode();if(m==='off')return;
+  if(CROWD[name]&&gym&&!gym.hidden)name='finish';
+  if(name==='tap'){sfxTap(m);return}
+  var c=sfxCtx();if(!c)return;sfxSession('ambient');
+  sfxLoad().then(function(){
+    var L=(SFX.buf[name]||[]).filter(Boolean);if(!L.length)return;
+    var i=L.length>1?(SFX.last[name]===0?1:SFX.last[name]===1?0:Math.floor(Math.random()*L.length)):0;SFX.last[name]=i;
+    var src=c.createBufferSource(),g=c.createGain();src.buffer=L[i];
+    src.playbackRate.value=CROWD[name]?0.96+Math.random()*0.08:1;
+    g.gain.value=(m==='quiet'?0.4:1)*(opt.gain||1);src.connect(g);g.connect(c.destination);
+    if(CROWD[name]){var o=SFX.cur;if(o){try{o.g.gain.setTargetAtTime(0,c.currentTime,0.06);o.s.stop(c.currentTime+0.4)}catch(e){}}SFX.cur={s:src,g:g}}
+    src.start();
+  });
+}
+// a soft "tock", like the inside of the foot on a ball: built live so it lands with the tap
+function sfxTap(m){var c=sfxCtx();if(!c)return;sfxSession('ambient');try{var t=c.currentTime,o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
+  o.type='sine';o.frequency.setValueAtTime(320,t);o.frequency.exponentialRampToValueAtTime(150,t+0.05);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime((m==='quiet'?0.18:0.45),t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+0.12);
+  f.type='lowpass';f.frequency.value=1800;o.connect(f);f.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.14)}catch(e){}}
+// first tap on a game day plays the walkout, once per game
+function sfxWalk(){if(!UI.mday||UI.date&&UI.date!==D.today())return;var k=D.today(),d=plan(k);if(!d||d.role!=='G')return;
+  var f='sfxw',seen='';try{seen=localStorage.getItem(f)||''}catch(e){}if(seen===k)return;try{localStorage.setItem(f,k)}catch(e){}
+  sfx(d.type==='league'?'league_walk':'pickup_walk')}
+document.addEventListener('pointerdown',function(){if(sfxMode()!=='off'){sfxLoad();try{if(UI.tab==='today'&&$('#setup').hidden)sfxWalk()}catch(e){}}},true);
+function alarm(){if(S.flags.snd==='off')return;sfxSession('auto');if(S.flags.snd==='soft'){beep(1046,.35);return}try{chimeUrl=chimeUrl||alarmWav();if(!alarmEl)alarmEl=new Audio();alarmEl.src=chimeUrl;alarmEl.muted=false;alarmEl.currentTime=0;var p=alarmEl.play();if(p&&p.catch)p.catch(function(){beep(1046,.5)})}catch(e){beep(1046,.5)}}
 function tTap(key){
   alarmPrime();
   var it=itemByKey(key);if(!it)return;var P=tParse(it.dose);if(!P)return;
@@ -944,7 +983,7 @@ function gymMark(val){
   if(val===1&&cur===1){toggle(it.key,0);gymRender();return}
   if(val===2&&cur===2){toggle(it.key,0);gymRender();return}
   if(val===1&&WT[it.ex]){var wb=$('.wbox',gym);if(wb){var r0=wRead(wb);if(r0.w!=null)wSave(it.ex,GYM.k,r0.w,r0.e)}}
-  toggle(it.key,val);
+  toggle(it.key,val);if(val===1)sfx('tap');
   if(val===1){var b=$('.gok',gym);if(b){var r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2)}}
   var nx=nextUndone(L,GYM.i);
   if(nx<0){var key=it.key;setTimeout(function(){closeGym();afterCheck(key,null)},val===1?450:0);return}
@@ -1078,6 +1117,7 @@ function viewSettings(){
   h+='<section class="set"><h2 class="disp">Your other apps</h2>'+field('I already use an app or plan for','On those days Second Half points you to it, plus a 10-minute soccer add-on. Turn one off if you stop using it.',CTL.apps(p))+'</section>';
   h+='<section class="set"><h2 class="disp">Focus</h2>'+focusCtl(c)+'</section>';
   h+='<section class="set"><h2 class="disp">Weight loss</h2>'+field('Weight-loss mode','Adds easy walks on recovery and rest days, a daily step goal, and steadier lifting progress while you eat less. Keep tracking food in your food logging app, if you use one.',optList('wl',S.flags.wl?'1':'0',[['0','Off','Standard plan.'],['1','On','Walks, step goal, steadier lifts.']]))+'</section>';
+  if(SFX_ON)h+='<section class="set"><h2 class="disp">App sounds</h2>'+field('Sounds when you check things off','A soft tap for each exercise, a net swish when a workout is done, and the crowd on game days. They follow your phone\u2019s silent switch.',optList('sfx',sfxMode(),[['on','On','Taps, finishes and the crowd.'],['quiet','Quiet','Same sounds, softer.'],['off','Off','No app sounds. Timers still use the setting below.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Timer sound</h2>'+field('When a timer ends','Plays through your phone speaker at its media volume.',optList('snd',S.flags.snd||'loud',[['loud','Chime','A clear three-note chime, plus vibration.'],['soft','Soft','A single quiet beep.'],['off','Off','Vibration only.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Ankle + get-up</h2>'+field('Ankle + get-up track','About 12 minutes on recovery and upper body days: balance, ankle strength, landing control and getting up from the floor without bracing. Extra work on the right ankle.',optList('ank',S.ank&&S.ank.on?String(S.ank.lvl):'0',[['0','Off','Not included.'],['1','Level 1','Steady: eyes open, half-kneeling.'],['2','Level 2','Eyes closed, floor rise with one hand.'],['3','Level 3','Pillow, hops, no-hands rise.'],['4','Level 4','Game ready: all directions, weighted.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Training</h2>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+'</section>';
@@ -1220,10 +1260,10 @@ function afterCheck(key,el){
   if(/\|game:played$/.test(key)&&S.log[key]===1){items.push({type:'game',n:counts().games})}
   var mon=D.monday(k),ws=weekStat(mon),wc=cycFor(mon);
   if(ws.t&&ws.p>=.8&&!S.flags['w'+mon]&&wc){S.flags['w'+mon]=1;var gw=0;for(var gi=0;gi<7;gi++)if(S.log[D.add(mon,gi)+'|game:played']===1)gw++;items.push({type:'week',w:Math.min(3,Math.floor(D.diff(wc.start,mon)/7)),d:ws.d,g:gw,p:ws.p});save()}
-  if(items.length){celebrate(items);checkAch();return}
+  if(items.length){celebrate(items,k);checkAch();return}
   if(s.t&&s.d+s.s===s.t&&s.d>0&&S.log[key]===1){
     var r=el&&el.getBoundingClientRect?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
-    burst(r.left+r.width/2,r.top+r.height/2);
+    burst(r.left+r.width/2,r.top+r.height/2);sfx('finish');
     var d=plan(k);toast(d&&d.role==='G'?'Game logged. Check in tomorrow.':'Day done. That is how the second half is won.');
   }
   checkAch();
@@ -1268,7 +1308,7 @@ document.addEventListener('click',function(e){
     case 'date':{var v=el.getAttribute('data-v'),cur=UI.date||D.today();UI.date=v==='today'?null:D.add(cur,+v);if(UI.date===D.today())UI.date=null;render();break}
     case 'day':UI.date=el.getAttribute('data-v');if(UI.date===D.today())UI.date=null;go('today');break;
     case 'week':UI.week=+el.getAttribute('data-v');render();break;
-    case 'ck':{var key=el.getAttribute('data-k');toggle(key);if(el.getAttribute('data-close'))closeSheet();if(gym&&!gym.hidden){gymAfter(key);break}updateRow(key);var nb=document.querySelector('[data-act="ck"][data-k="'+CSS.escape(key)+'"]');afterCheck(key,nb||el);listAdvance(key);break}
+    case 'ck':{var key=el.getAttribute('data-k');toggle(key);if(S.log[key]===1&&!/\|game:played$/.test(key))sfx('tap');if(el.getAttribute('data-close'))closeSheet();if(gym&&!gym.hidden){gymAfter(key);break}updateRow(key);var nb=document.querySelector('[data-act="ck"][data-k="'+CSS.escape(key)+'"]');afterCheck(key,nb||el);listAdvance(key);break}
     case 'skip':{var k2=el.getAttribute('data-k');toggle(k2,S.log[k2]===2?0:2);closeSheet();updateRow(k2);break}
     case 'sall':case 'sclear':{var sid=el.getAttribute('data-sid'),dk=UI.date||D.today(),d=plan(dk),last=null;
       d.sessions.forEach(function(s){if(s.id!==sid)return;s.items.forEach(function(it){if(it.tip||!it.key)return;if(a==='sall'){if(!S.log[it.key]){S.log[it.key]=1;last=it.key}}else delete S.log[it.key]})});
@@ -1286,7 +1326,7 @@ document.addEventListener('click',function(e){
     case 'ankwait':{S.ank.since=D.today();save();var ya2=scrollY;render();scrollTo(0,ya2);toast('Staying at level '+S.ank.lvl+'. We will check again in a few sessions.');break}
     case 'srtlog':srtSheet(el.getAttribute('data-d'),el.getAttribute('data-k'));break;
     case 'srtset':{var sd=el.getAttribute('data-d'),sk=el.getAttribute('data-k');S.srt[sd]=+el.getAttribute('data-v');if(sk&&!S.log[sk])S.log[sk]=1;save();closeSheet();if(!gymAfter(sk||'')){var ys=scrollY;render();scrollTo(0,ys)}toast('Sit-to-rise score saved: '+S.srt[sd]+' / 10.');break}
-    case 'legs':{var lg=el.getAttribute('data-d');S.gl[lg]=+el.getAttribute('data-v');save();var yl=scrollY;render();scrollTo(0,yl);toast(S.gl[lg]>=4?'Strong finish. That is the training showing up.':'Saved. This is what we are building toward.');break}
+    case 'legs':{var lg=el.getAttribute('data-d');S.gl[lg]=+el.getAttribute('data-v');sfx(S.gl[lg]>=4?'legs_ohh':'tap');save();var yl=scrollY;render();scrollTo(0,yl);toast(S.gl[lg]>=4?'Strong finish. That is the training showing up.':'Saved. This is what we are building toward.');break}
     case 'legskip':{S.flags['gls'+el.getAttribute('data-d')]=1;save();var yl2=scrollY;render();scrollTo(0,yl2);break}
     case 'recap':openRecap(el.getAttribute('data-v'));break;
     case 'recapshare':recapCard(el.getAttribute('data-v'));break;
@@ -1340,6 +1380,7 @@ document.addEventListener('click',function(e){
 });
 function target(){return UI.draft||S.profile}
 function onSet(f,v){
+  if(f==='sfx'){if(v==='on')delete S.flags.sfx;else S.flags.sfx=v;changed();if(v!=='off')setTimeout(function(){sfx('finish')},120);return}
   if(f==='snd'){if(v==='loud')delete S.flags.snd;else S.flags.snd=v;changed();if(v!=='off'){alarmPrime();setTimeout(alarm,150)}return}
   if(f==='ank'){if(v==='0')S.ank=Object.assign({},S.ank||{},{on:false});else S.ank={on:true,lvl:+v,since:D.today()};changed();return}
   if(f==='wl'){if(v==='1')S.flags.wl=1;else delete S.flags.wl;changed();return}
