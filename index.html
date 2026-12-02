@@ -1230,6 +1230,15 @@ var MOVES=(function(){
     stepup:{props:[['box',128,156,56]],hi:['nT'],k:[
       {h:[106,103],t:6,fa:[142,151],ta:22,fb:[102,177],tb:25,ha:[112,100],hb:[100,100],d:900,hold:200},
       {h:[140,75],t:4,fa:[143,151],fb:[158,122],tb:45,ha:[158,54],hb:[130,72],d:900,hold:300}]},
+    bike:{props:[['rail',96,110,128,160],['rail',128,160,146,92],['rail',140,90,158,90],['rail',104,177,128,160],['rail',152,177,128,160],['poly','82,104 108,104 106,110 86,110']],hi:['nT'],k:[
+      {h:[96,104],t:40,hd:10,fa:[142,160],ta:0,fb:[114,160],tb:0,ha:[150,92],hb:[147,94],kn:[1,-.6],kf:[1,-.6],en:[0,1],ef:[0,1],d:120},
+      {fa:[138,170],fb:[118,150],d:120},
+      {fa:[128,174],fb:[128,146],d:120},
+      {fa:[118,170],fb:[138,150],d:120},
+      {fa:[114,160],fb:[142,160],d:120},
+      {fa:[118,150],fb:[138,170],d:120},
+      {fa:[128,146],fb:[128,174],d:120},
+      {fa:[138,150],fb:[118,170],d:120}]},
     bridge:{hi:['nT'],k:[
       {h:[120,172],t:-90,hd:0,fa:[150,177],ta:22,fb:[184,138],tb:-35,ha:[117,179],hb:[113,179],kn:[0,-1],kf:[0,-1],en:[0,-1],ef:[0,-1],d:1000,hold:200},
       {h:[118,150],t:-118,hd:28,fb:[192,118],tb:-40,d:1000,hold:500}]},
@@ -1307,7 +1316,7 @@ var MOVES=(function(){
   M._gait=gait;M._off=off;
   M.test10=M.accel;M.test5105=M.shuttle;
   M.bwsquat=Object.assign({},M.squat,{gob:0});M.bprow=M.row;
-  M.heeltoe=M.walk;M.cooldown=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
+  M.heeltoe=M.walk;M.bikeeasy=M.bike;M.biketempo=M.bike;M.bikeint=M.bike;M.cooldown=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
   M.slstand={hi:['nS','nT'],k:[
     {h:[120,101],t:3,fa:[121,177],ta:25,fb:[110,156],tb:50,ha:[96,120],hb:[144,120],d:900,hold:300},
     {h:[122,101],t:5,fa:[121,177],ta:25,fb:[112,154],tb:50,ha:[94,114],hb:[146,124],d:900,hold:300},
@@ -1746,6 +1755,21 @@ var EX={
     cue:'Springy, not stompy. Like the floor is hot.',
     why:'Builds the stiff, springy calves and Achilles you need for quick first steps.',
     ez:'Smaller hops on a soft surface such as grass.',hd:'Hop forward and back over a line.'},
+  bikeeasy:{n:'Easy bike',c:'run',eq:'A bike or stationary bike',
+    s:['Ride at an easy, steady effort for the same time as the run.','Keep a light gear and a smooth 80 to 90 pedal turns a minute.','You should be able to talk in full sentences the whole way.'],
+    cue:'Easy and steady. Same effort as an easy run, less pounding.',
+    why:'Builds your aerobic base without the impact of running, so your knees, shins and calves get a break.',
+    ez:'Ride 10 minutes less.',hd:'Add 10 minutes, still at an easy effort.'},
+  biketempo:{n:'Bike surges',c:'run',eq:'A bike or stationary bike',
+    s:['Warm up with 5 minutes of easy riding.','Ride 30 seconds strong, about 7 out of 10 effort, then 60 seconds easy.','Repeat for the set count.','Finish with 3 to 5 minutes easy.'],
+    cue:'Strong but smooth. Keep the pedal stroke round, not choppy.',
+    why:'Repeated hard efforts like a game, with almost no impact on your joints.',
+    ez:'Do 6 surges instead of 8.',hd:'Make each surge 40 seconds.'},
+  bikeint:{n:'Bike intervals',c:'run',eq:'A bike or stationary bike',
+    s:['Warm up with 5 minutes of easy riding.','Ride hard for the work time, about 8 or 9 out of 10, breathing hard.','Spin easily for the rest time.','Repeat for the set count, then cool down for 3 to 5 minutes.'],
+    cue:'Hard enough that talking is tough, steady enough to finish every rep.',
+    why:'The same high-intensity work that builds soccer fitness, without the pounding of running.',
+    ez:'Cut one rep.',hd:'Add one rep, or make the rest 30 seconds shorter.'},
   zone2:{n:'Easy run',c:'run',eq:'Running shoes',
     s:['Run at a pace where you can talk in full sentences.','If you can breathe through your nose, you are probably at the right effort.','Slow down on hills so the effort stays the same.','Walk breaks are fine.'],
     cue:'Slower than you think. This is Zone 2: easy, conversational effort.',
@@ -2112,6 +2136,7 @@ var REF={
   brito2014:{a:'Brito et al., 2014',j:'European Journal of Preventive Cardiology',t:'Getting up from the floor without help was linked to longer life in adults 51 to 80',u:'https://doi.org/10.1177/2047487312471759'},
   core2022:{a:'Systematic review and meta-analysis, 2022',j:'Isokinetics and Exercise Science',t:'Prevention programmes that include core work lowered knee injuries',u:'https://doi.org/10.3233/IES-220038'},
   luo2023:{a:'Luo et al., 2023',j:'Frontiers in Public Health',t:'Core training improved power, speed, balance and agility in soccer players',u:'https://doi.org/10.3389/fpubh.2022.1046456'},
+  broich2023:{a:'Holger Broich, FC Bayern head of fitness',j:'Interview reported by web.de',t:'Bayern players do much of their conditioning on the bike, not only running',u:'https://web.de/magazine/sport/fussball/bundesliga/fc-bayern/fcb-fitness-experte-broich-skepsis-hoeness-ueberwinden-38900368'},
   poehling2018:{a:'Poehling, 2018',j:'University of British Columbia thesis',t:'In young female players, sprint times tracked training fatigue better than jump tests',u:'https://open.library.ubc.ca/collections/24/items/1.0371208'}
 };
 var EVD={
@@ -2152,6 +2177,9 @@ var EVD={
   pushup:{l:0,t:'General upper-body strength for shielding and holding off defenders. Strength training lowers injury rates across sports.',r:['lauersen2018']},
   row:{l:0,t:'General upper-back strength for posture and shielding. Strength training lowers injury rates across sports.',r:['lauersen2018']},
   bprow:{l:0,t:'Bodyweight-friendly upper-back strength. Strength training lowers injury rates across sports.',r:['lauersen2018']},
+  bikeeasy:{l:1,t:'Easy aerobic work builds a base. There is little research comparing bike and run training in soccer players, but cycling keeps the heart and lungs working with far less impact. FC Bayern says its players do much of their conditioning on the bike.',r:['helgerud2001','broich2023']},
+  biketempo:{l:1,t:'Repeated hard efforts train the stop-start demands of games. Bike versions are less studied in soccer, but they spare your joints the impact of running.',r:['helgerud2001','broich2023']},
+  bikeint:{l:1,t:'High-intensity intervals raise soccer fitness; the classic study used running. On a bike you get similar heart and lung work with far less impact on knees, shins and calves.',r:['helgerud2001','broich2023']},
   zone2:{l:1,t:'Easy running builds an aerobic base and keeps you healthy. The strongest soccer evidence is for harder intervals, which the plan uses on other days.',r:['helgerud2001','milanovic2018']},
   tempo:{l:2,t:'Hard aerobic work raised fitness and the distance players covered in matches by about 20%.',r:['helgerud2001']},
   intervals:{l:2,t:'Ball-based intervals and small-group play can deliver the same heart rates as running intervals, with ball touches built in.',r:['hoff2002','helgerud2001','hillhaas2011']},
@@ -2844,12 +2872,14 @@ function fuelCard(day,k,st){
 
 /* ---- EQUIPMENT-FREE SWAPS ---- */
 var NOEQ={bbsquat:['bwsquat','split','stepup'],legpress:['split','bwsquat','stepup'],squat:['bwsquat','split','stepup'],rdl:['bridge','nordic'],legcurl:['bridge','nordic'],row:['bprow']};
-var NOEQD={bwsquat:'3 \u00d7 15, 3 seconds down',split:'3 \u00d7 10 each leg, 3 seconds down',stepup:'3 \u00d7 10 each leg',bridge:'3 \u00d7 12 each leg',nordic:'2 \u00d7 4',bprow:'3 \u00d7 12 each arm'};
+var BIKE={zone2:'bikeeasy',tempo:'biketempo',intervals:'bikeint'};
+var NOEQD={biketempo:'8 \u00d7 30 s strong, 60 s easy',bikeint:'8 \u00d7 20 s hard, 40 s easy',bwsquat:'3 \u00d7 15, 3 seconds down',split:'3 \u00d7 10 each leg, 3 seconds down',stepup:'3 \u00d7 10 each leg',bridge:'3 \u00d7 12 each leg',nordic:'2 \u00d7 4',bprow:'3 \u00d7 12 each arm'};
 function swOpts(it,k){var L=NOEQ[it.ex];if(!L)return [];var d=plan(k),have=d?d.list.map(function(x){return x.ex}):[];return L.filter(function(e){return EX[e]&&have.indexOf(e)<0})}
 function swInfo(it,k){var a=S.adj[k];return a&&!a.off&&a.sw&&a.sw[it.ex]?a.sw[it.ex]:null}
 function swBtn(it,k){if(!it.key||it.test)return '';var si=swInfo(it,k);
   if(si)return '<span class="swd">Swapped from '+esc(EX[si.from]?EX[si.from].n:si.from)+' <button type="button" class="link xs" data-act="swundo" data-k="'+esc(it.key)+'">Undo</button></span>';
-  return swOpts(it,k).length?'<button type="button" class="swb" data-act="swopen" data-k="'+esc(it.key)+'" aria-label="Swap for a no-equipment version"><span aria-hidden="true">\u21c4</span> No equipment</button>':''}
+  var bk=BIKE[it.ex]&&EX[BIKE[it.ex]]?'<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+BIKE[it.ex]+'" aria-label="Swap for a bike version"><span aria-hidden="true">\u21c4</span> Bike instead</button>':'';
+  return bk+(swOpts(it,k).length?'<button type="button" class="swb" data-act="swopen" data-k="'+esc(it.key)+'" aria-label="Swap for a no-equipment version"><span aria-hidden="true">\u21c4</span> No equipment</button>':'')}
 function swSheet(key){
   var it=itemByKey(key);if(!it)return;var k=key.split('|')[0],O=swOpts(it,k);if(!O.length)return;
   openSheet('<div class="exh"><div class="cat">No equipment</div><h2 class="disp">Swap '+esc(EX[it.ex].n)+'</h2><p class="mut" style="margin-top:6px">Pick a version you can do anywhere. You can switch back any time.</p></div><div class="swl">'+

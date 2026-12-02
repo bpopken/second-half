@@ -30,6 +30,7 @@ var REF={
   brito2014:{a:'Brito et al., 2014',j:'European Journal of Preventive Cardiology',t:'Getting up from the floor without help was linked to longer life in adults 51 to 80',u:'https://doi.org/10.1177/2047487312471759'},
   core2022:{a:'Systematic review and meta-analysis, 2022',j:'Isokinetics and Exercise Science',t:'Prevention programmes that include core work lowered knee injuries',u:'https://doi.org/10.3233/IES-220038'},
   luo2023:{a:'Luo et al., 2023',j:'Frontiers in Public Health',t:'Core training improved power, speed, balance and agility in soccer players',u:'https://doi.org/10.3389/fpubh.2022.1046456'},
+  broich2023:{a:'Holger Broich, FC Bayern head of fitness',j:'Interview reported by web.de',t:'Bayern players do much of their conditioning on the bike, not only running',u:'https://web.de/magazine/sport/fussball/bundesliga/fc-bayern/fcb-fitness-experte-broich-skepsis-hoeness-ueberwinden-38900368'},
   poehling2018:{a:'Poehling, 2018',j:'University of British Columbia thesis',t:'In young female players, sprint times tracked training fatigue better than jump tests',u:'https://open.library.ubc.ca/collections/24/items/1.0371208'}
 };
 var EVD={
@@ -70,6 +71,9 @@ var EVD={
   pushup:{l:0,t:'General upper-body strength for shielding and holding off defenders. Strength training lowers injury rates across sports.',r:['lauersen2018']},
   row:{l:0,t:'General upper-back strength for posture and shielding. Strength training lowers injury rates across sports.',r:['lauersen2018']},
   bprow:{l:0,t:'Bodyweight-friendly upper-back strength. Strength training lowers injury rates across sports.',r:['lauersen2018']},
+  bikeeasy:{l:1,t:'Easy aerobic work builds a base. There is little research comparing bike and run training in soccer players, but cycling keeps the heart and lungs working with far less impact. FC Bayern says its players do much of their conditioning on the bike.',r:['helgerud2001','broich2023']},
+  biketempo:{l:1,t:'Repeated hard efforts train the stop-start demands of games. Bike versions are less studied in soccer, but they spare your joints the impact of running.',r:['helgerud2001','broich2023']},
+  bikeint:{l:1,t:'High-intensity intervals raise soccer fitness; the classic study used running. On a bike you get similar heart and lung work with far less impact on knees, shins and calves.',r:['helgerud2001','broich2023']},
   zone2:{l:1,t:'Easy running builds an aerobic base and keeps you healthy. The strongest soccer evidence is for harder intervals, which the plan uses on other days.',r:['helgerud2001','milanovic2018']},
   tempo:{l:2,t:'Hard aerobic work raised fitness and the distance players covered in matches by about 20%.',r:['helgerud2001']},
   intervals:{l:2,t:'Ball-based intervals and small-group play can deliver the same heart rates as running intervals, with ball touches built in.',r:['hoff2002','helgerud2001','hillhaas2011']},

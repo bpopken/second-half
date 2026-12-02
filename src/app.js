@@ -677,12 +677,14 @@ function fuelCard(day,k,st){
 
 /* ---- EQUIPMENT-FREE SWAPS ---- */
 var NOEQ={bbsquat:['bwsquat','split','stepup'],legpress:['split','bwsquat','stepup'],squat:['bwsquat','split','stepup'],rdl:['bridge','nordic'],legcurl:['bridge','nordic'],row:['bprow']};
-var NOEQD={bwsquat:'3 \u00d7 15, 3 seconds down',split:'3 \u00d7 10 each leg, 3 seconds down',stepup:'3 \u00d7 10 each leg',bridge:'3 \u00d7 12 each leg',nordic:'2 \u00d7 4',bprow:'3 \u00d7 12 each arm'};
+var BIKE={zone2:'bikeeasy',tempo:'biketempo',intervals:'bikeint'};
+var NOEQD={biketempo:'8 \u00d7 30 s strong, 60 s easy',bikeint:'8 \u00d7 20 s hard, 40 s easy',bwsquat:'3 \u00d7 15, 3 seconds down',split:'3 \u00d7 10 each leg, 3 seconds down',stepup:'3 \u00d7 10 each leg',bridge:'3 \u00d7 12 each leg',nordic:'2 \u00d7 4',bprow:'3 \u00d7 12 each arm'};
 function swOpts(it,k){var L=NOEQ[it.ex];if(!L)return [];var d=plan(k),have=d?d.list.map(function(x){return x.ex}):[];return L.filter(function(e){return EX[e]&&have.indexOf(e)<0})}
 function swInfo(it,k){var a=S.adj[k];return a&&!a.off&&a.sw&&a.sw[it.ex]?a.sw[it.ex]:null}
 function swBtn(it,k){if(!it.key||it.test)return '';var si=swInfo(it,k);
   if(si)return '<span class="swd">Swapped from '+esc(EX[si.from]?EX[si.from].n:si.from)+' <button type="button" class="link xs" data-act="swundo" data-k="'+esc(it.key)+'">Undo</button></span>';
-  return swOpts(it,k).length?'<button type="button" class="swb" data-act="swopen" data-k="'+esc(it.key)+'" aria-label="Swap for a no-equipment version"><span aria-hidden="true">\u21c4</span> No equipment</button>':''}
+  var bk=BIKE[it.ex]&&EX[BIKE[it.ex]]?'<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+BIKE[it.ex]+'" aria-label="Swap for a bike version"><span aria-hidden="true">\u21c4</span> Bike instead</button>':'';
+  return bk+(swOpts(it,k).length?'<button type="button" class="swb" data-act="swopen" data-k="'+esc(it.key)+'" aria-label="Swap for a no-equipment version"><span aria-hidden="true">\u21c4</span> No equipment</button>':'')}
 function swSheet(key){
   var it=itemByKey(key);if(!it)return;var k=key.split('|')[0],O=swOpts(it,k);if(!O.length)return;
   openSheet('<div class="exh"><div class="cat">No equipment</div><h2 class="disp">Swap '+esc(EX[it.ex].n)+'</h2><p class="mut" style="margin-top:6px">Pick a version you can do anywhere. You can switch back any time.</p></div><div class="swl">'+
