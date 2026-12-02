@@ -25,7 +25,7 @@ function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=alias
 /* ---- state ---- */
 function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},last:'',updated:0}}
 var S=fresh();
-var APPS={str:['Strength','strength app','Lifting and gym programs'],run:['Running','running app','Runs, intervals and race plans'],ball:['Ball work','ball-skills app','Touches, juggling and drills']};
+var APPS={str:['Strength','strength app or plan','Lifting and gym programs'],run:['Running','running app or plan','Runs, intervals and race plans'],ball:['Ball work','ball-skills app or plan','Touches, juggling and drills']};
 var APPF={H:'str',Hm:'str',mH:'str',mHm:'str',E:'run',mE:'run',S:'ball'};
 function cleanApps(a){var r={};if(a&&typeof a==='object')Object.keys(APPS).forEach(function(k){if(typeof a[k]==='string')r[k]=a[k].replace(/[\u0000-\u001f<>]/g,'').slice(0,24)});return r}
 function clean(o){
@@ -226,7 +226,7 @@ function applyApps(day,k){
   });
 }
 function appBanner(s){
-  if(s.app){var L=appLabel(s.app.cat);return '<div class="appb"><b>Use '+esc(L)+' today</b><span>Do your usual '+esc(APPS[s.app.cat][0].toLowerCase())+' session there, then the 10-minute soccer add-on below. It covers what general apps usually skip.</span><button type="button" class="link" data-act="appx" data-f="'+esc(s.app.fk)+'" data-v="1">Use Second Half exercises instead</button></div>'}
+  if(s.app){var L=appLabel(s.app.cat);return '<div class="appb"><b>Use '+esc(L)+' today</b><span>Do your usual '+esc(APPS[s.app.cat][0].toLowerCase())+' session, then the 10-minute soccer add-on below. It covers what general programs usually skip.</span><button type="button" class="link" data-act="appx" data-f="'+esc(s.app.fk)+'" data-v="1">Use Second Half exercises instead</button></div>'}
   if(s.appBack)return '<div class="appb plain"><span>Second Half exercises today instead of '+esc(appLabel(s.appBack.cat))+'.</span><button type="button" class="link" data-act="appx" data-f="'+esc(s.appBack.fk)+'" data-v="0">Back to '+esc(appLabel(s.appBack.cat))+'</button></div>';
   return '';
 }
@@ -1056,7 +1056,7 @@ var CTL={
   equip:function(p){return optList('equip',p.equip,[['gym','Gym','Barbells, dumbbells, benches.'],['db','Dumbbells at home','A pair of dumbbells or a kettlebell.'],['bw','Bodyweight only','No equipment. We adjust the lifts.']])},
   age:function(p){return segList('age',p.age,[['25','Under 30'],['35','30 to 39'],['45','40 to 49'],['50','50+']])},
   apps:function(p){var a=p.apps||{};return '<div class="multi" role="group" aria-label="Other apps">'+Object.keys(APPS).map(function(c){return '<button type="button" data-act="appt" data-v="'+c+'" aria-pressed="'+(c in a)+'">'+esc(APPS[c][0])+'</button>'}).join('')+'</div>'+
-    Object.keys(APPS).filter(function(c){return c in a}).map(function(c){return '<label class="appn"><span>'+esc(APPS[c][0])+' app name <i>(optional)</i></span><input class="txt" id="an_'+c+'" type="text" maxlength="24" autocomplete="off" value="'+esc(a[c])+'" placeholder="'+(c==='str'?'e.g. Strong':c==='run'?'e.g. Strava':'e.g. your ball app')+'"></label>'}).join('')},
+    Object.keys(APPS).filter(function(c){return c in a}).map(function(c){return '<label class="appn"><span>'+esc(APPS[c][0])+' app or plan name <i>(optional)</i></span><input class="txt" id="an_'+c+'" type="text" maxlength="24" autocomplete="off" value="'+esc(a[c])+'" placeholder="'+(c==='str'?'e.g. Strong':c==='run'?'e.g. Strava':'e.g. your ball app')+'"></label>'}).join('')},
   spots:function(p){return '<div class="multi" role="group" aria-label="Trouble spots">'+Object.keys(SPOTS).map(function(s){return '<button type="button" data-act="spot" data-v="'+s+'" aria-pressed="'+(p.spots.indexOf(s)>=0)+'">'+esc(SPOTS[s])+'</button>'}).join('')+'</div>'}
 };
 function focusCtl(c,setup){
@@ -1075,7 +1075,7 @@ function viewSettings(){
   var h='<div class="backbar"><button type="button" class="link" data-act="tab" data-v="'+(UI.prev||'today')+'">'+IC.left.replace('<svg','<svg style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2"')+'Back</button></div><div class="ph" style="padding-top:4px"><h1 class="disp">Settings</h1><p>Every change rebuilds your plan instantly. Your check-offs stay put.</p></div>';
   h+='<section class="set"><h2 class="disp">You</h2>'+field('Name','Optional. Shown in your trophy room.','<input class="txt" id="nm" type="text" maxlength="24" autocomplete="given-name" value="'+esc(p.name)+'" placeholder="First name">')+field('Age',' We go easier on jumps at 50+.',CTL.age(p))+field('Trouble spots','We add protection for these and swap out risky moves.',CTL.spots(p))+'</section>';
   h+='<section class="set"><h2 class="disp">Your game</h2>'+field('Format','Changes the running, the drills and the advice.',CTL.mode(p))+field('Game days','',CTL.games(p))+'</section>';
-  h+='<section class="set"><h2 class="disp">Your other apps</h2>'+field('I already use an app for','On those days Second Half points you to your app, plus a 10-minute soccer add-on. Turn one off if you stop using it.',CTL.apps(p))+'</section>';
+  h+='<section class="set"><h2 class="disp">Your other apps</h2>'+field('I already use an app or plan for','On those days Second Half points you to it, plus a 10-minute soccer add-on. Turn one off if you stop using it.',CTL.apps(p))+'</section>';
   h+='<section class="set"><h2 class="disp">Focus</h2>'+focusCtl(c)+'</section>';
   h+='<section class="set"><h2 class="disp">Weight loss</h2>'+field('Weight-loss mode','Adds easy walks on recovery and rest days, a daily step goal, and steadier lifting progress while you eat less. Keep tracking food in your food logging app, if you use one.',optList('wl',S.flags.wl?'1':'0',[['0','Off','Standard plan.'],['1','On','Walks, step goal, steadier lifts.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Timer sound</h2>'+field('When a timer ends','Plays through your phone speaker at its media volume.',optList('snd',S.flags.snd||'loud',[['loud','Chime','A clear three-note chime, plus vibration.'],['soft','Soft','A single quiet beep.'],['off','Off','Vibration only.']]))+'</section>';
@@ -1470,7 +1470,7 @@ function renderSetup(){
   if(st==='games'){h+='<div class="pillk"><b>Crush your games</b><span>Stronger week by week. Best legs at kickoff.</span></div>'+'<h1 class="disp">When are your games?</h1><p>The whole week is built around these. League games are the ones that matter; pickup is where we pace you.</p>'+CTL.games(p);
     if(!p.games.some(Boolean))h+='<p class="hint">No regular games right now? That works too. We will space your sessions evenly.</p>'}
   if(st==='train'){h+='<div class="pillk"><b>Train smarter</b><span>A plan that adapts to work, family and game night.</span></div>'+'<h1 class="disp">How much time do you have?</h1><p>Be realistic. A plan you finish beats a plan you skip.</p>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+focusCtl(p,true)}
-  if(st==='apps'){h+='<div class="pillk"><b>Works with your apps</b><span>No more plans that fight each other.</span></div><h1 class="disp">Already using other apps?</h1><p>Most of us already have a lifting app, a running app or a ball-skills app, and each one wants the same days. Tell us what you use. On those days we point you to your app instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
+  if(st==='apps'){h+='<div class="pillk"><b>Works with your apps</b><span>No more plans that fight each other.</span></div><h1 class="disp">Do you use other apps or workout plans?</h1><p>You might already follow a lifting app, a running plan or a ball-skills program. Tell us what you use. On those days we point you to it instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app or plan for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that have bothered you in the last couple of years.',CTL.spots(p))}
   if(st==='ready'){
     var tmp=D.template(p);
