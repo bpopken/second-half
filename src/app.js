@@ -1167,10 +1167,11 @@ function closeSheet(){
   if(lastFocus&&lastFocus.isConnected)lastFocus.focus({preventScroll:true});
 }
 function itemByKey(key){var k=key.split('|')[0],d=plan(k);if(!d)return null;var f=null;d.sessions.forEach(function(s){s.items.forEach(function(i){if(i.key===key)f=i})});return f}
-var EVL=['General training','Some evidence','Good evidence','Strong evidence'];
+var EVL=['General training','Some soccer evidence','Good soccer evidence','Strong soccer evidence'];
+var EVX=['Little research in soccer players on this exercise itself. It is here as sound general training.','Some soccer-related research: small effects, studies in other athletes, or links rather than proof.','Good soccer research: studies in soccer players showing better speed, power or fitness, or clear links to them. Some injury findings come from other sports.','Strong soccer research: randomised trials in soccer players showing fewer injuries, confirmed by reviews.'];
 function evHTML(id){
   if(typeof EVD==='undefined'||!EVD[id])return '';var e=EVD[id];
-  return '<div class="exs ev"><h3>The research</h3><div class="evl l'+e.l+'"><i>'+[0,1,2].map(function(k){return '<b'+(k<e.l?' class="on"':'')+'></b>'}).join('')+'</i>'+EVL[e.l]+'</div><p>'+esc(e.t)+'</p>'+
+  return '<div class="exs ev"><h3>The research</h3><div class="evl l'+e.l+'"><i>'+[0,1,2].map(function(k){return '<b'+(k<e.l?' class="on"':'')+'></b>'}).join('')+'</i>'+EVL[e.l]+'</div><p class="evx">'+EVX[e.l]+' The rating is about soccer evidence, not how hard or important the exercise is.</p><p>'+esc(e.t)+'</p>'+
     '<ul class="refs">'+e.r.filter(function(k){return REF[k]}).map(function(k){var r=REF[k];return '<li><a href="'+esc(r.u)+'" target="_blank" rel="noopener">'+esc(r.t)+'</a><span>'+esc(r.a)+' \u00b7 '+esc(r.j)+'</span></li>'}).join('')+'</ul></div>';
 }
 function exSheet(id,key){
