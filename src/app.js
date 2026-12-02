@@ -171,7 +171,7 @@ function plan(k){
   var list=[],seen={};
   day.sessions.forEach(function(s){s.items.forEach(function(it){
     if(it.tip)return;
-    var base=s.id+':'+(it.game?'played':it.ex),key=base,n=2;
+    var base=s.id+':'+(it.game?'played':(it.kx||it.ex)),key=base,n=2;
     while(seen[key])key=base+'#'+(n++);seen[key]=1;it.key=k+'|'+key;
     if(day.role==='X'&&!s.from)it.opt=1;else if(!(s.missed&&s.missed.kind!=='drop'))list.push(it);
   })});
@@ -1167,6 +1167,12 @@ function closeSheet(){
   if(lastFocus&&lastFocus.isConnected)lastFocus.focus({preventScroll:true});
 }
 function itemByKey(key){var k=key.split('|')[0],d=plan(k);if(!d)return null;var f=null;d.sessions.forEach(function(s){s.items.forEach(function(i){if(i.key===key)f=i})});return f}
+var EVL=['General training','Some evidence','Good evidence','Strong evidence'];
+function evHTML(id){
+  if(typeof EVD==='undefined'||!EVD[id])return '';var e=EVD[id];
+  return '<div class="exs ev"><h3>The research</h3><div class="evl l'+e.l+'"><i>'+[0,1,2].map(function(k){return '<b'+(k<e.l?' class="on"':'')+'></b>'}).join('')+'</i>'+EVL[e.l]+'</div><p>'+esc(e.t)+'</p>'+
+    '<ul class="refs">'+e.r.filter(function(k){return REF[k]}).map(function(k){var r=REF[k];return '<li><a href="'+esc(r.u)+'" target="_blank" rel="noopener">'+esc(r.t)+'</a><span>'+esc(r.a)+' \u00b7 '+esc(r.j)+'</span></li>'}).join('')+'</ul></div>';
+}
 function exSheet(id,key){
   var x=EX[id],mode=S.profile.mode,it=key?itemByKey(key):null,eq=S.profile.equip;
   if(!x)return;
@@ -1179,6 +1185,7 @@ function exSheet(id,key){
   h+='<ol class="steps">'+x.s.map(function(s){return '<li><span>'+rich(s,id)+'</span></li>'}).join('')+'</ol>';
   h+='<p class="cue">'+rich(x.cue,id)+'</p>';
   h+='<div class="exs"><h3>Why it matters</h3><p>'+rich(x.why,id)+'</p></div>';
+  h+=evHTML(id);
   if(x.m&&x.m[mode])h+='<div class="mnote"><b>For '+esc(MODES[mode].n.toLowerCase())+': </b>'+rich(x.m[mode],id)+'</div>';
   h+='<div class="vary"><div><h3>Easier</h3><p>'+rich(x.ez,id)+'</p></div><div><h3>Harder</h3><p>'+rich(x.hd,id)+'</p></div></div>';
   if(it)h+='<div class="shacts"><button type="button" class="btn '+(v===1?'ghost':'blue')+'" data-act="ck" data-k="'+esc(it.key)+'" data-close="1">'+(v===1?'Mark not done':'Mark done')+'</button><button type="button" class="btn ghost" data-act="skip" data-k="'+esc(it.key)+'">'+(v===2?'Unskip':'Skip today')+'</button></div>';

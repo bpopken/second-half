@@ -344,7 +344,7 @@ table.dials{width:100%;border-collapse:collapse;font-size:15px}
 .backbar{display:flex;align-items:center;gap:6px;padding-top:6px}
 
 /* ---- sheet ---- */
-.sheet{position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center}
+.sheet{color:var(--ink);position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
 .sheet .bd{position:absolute;inset:0;background:rgba(5,7,12,.45);opacity:0;transition:opacity .3s}
 .sheet.on .bd{opacity:1}
@@ -935,3 +935,15 @@ section.fuel.now .tk{color:#fff;opacity:.85}
 .credit{margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--ink3);text-align:center}
 .credit a{color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
 .sact:empty{display:none}
+
+.ev .evl{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin:2px 0 8px}
+.ev .evl i{display:inline-flex;gap:3px}
+.ev .evl i b{width:14px;height:6px;border-radius:3px;background:var(--line)}
+.ev .evl i b.on{background:var(--blue)}
+.ev .evl.l0{color:var(--ink3)}
+.ev .refs{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+.ev .refs li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}
+.ev .refs a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--blue);text-underline-offset:3px}
+.ev .refs span{display:block;margin-top:3px;font-size:12.5px;color:var(--ink3)}
+body.mday .hmenu,body.mday #gym{color:var(--ink)}
+body.mday .top .gear[aria-expanded=true]{color:var(--blue)}

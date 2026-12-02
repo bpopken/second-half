@@ -180,7 +180,7 @@ var ENG=(function(){
     var lead=MODES[c.mode].game+(r.type==='pickup'&&near?' This is pickup next to a league game: play at about 80%.':'');
     sessions.push(sess('pre','Before the game',12,[warm(c,10),it('wgs','3 each side'),it('accel','3 build-ups','Easy to 80%, last one near game speed.')]));
     sessions.push(sess('game',r.type==='league'?'League game':'Pickup game',0,[{ex:null,game:1,dose:'',note:''}],lead));
-    sessions.push(sess('post','After the game',15,[it('walk','5 min cool-down'),it('foamroll','5 to 10 min'),{ex:null,dose:'',note:'Eat a real meal with protein. Drink water. Aim for a full night of sleep.',tip:1}]));
+    sessions.push(sess('post','After the game',15,[{ex:'cooldown',kx:'walk',dose:'5 min',note:''},it('foamroll','5 to 10 min'),{ex:null,dose:'',note:'Eat a real meal with protein. Drink water. Aim for a full night of sleep.',tip:1}]));
     return sessions;
   }
   function build(p,cyc,dateK){
