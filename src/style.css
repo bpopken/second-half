@@ -920,3 +920,12 @@ section.fuel.now .tk{color:#fff;opacity:.85}
 .bklink{display:block;margin:4px auto 0;font-size:14px;font-weight:600;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
 .pvbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(16px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top));background:#0b0d12;color:#fff;font-size:13px;font-weight:600}
 .pvbar button{background:#fff;color:#0b0d12;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
+
+.appb{margin:12px 0 4px;padding:14px 16px;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 12px 12px 0}
+.appb b{display:block;font-family:var(--disp);font-weight:900;font-style:italic;text-transform:uppercase;font-size:22px;line-height:1.05;color:var(--blue)}
+.appb span{display:block;font-size:14px;line-height:1.45;color:var(--ink2);margin-top:4px}
+.appb .link{margin-top:8px;font-size:14px;font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.appb.plain{background:var(--bg2);border-left-color:var(--line)}
+.appn{display:block;margin-top:12px}
+.appn span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.appn i{font-style:normal;font-weight:500;color:var(--ink3)}

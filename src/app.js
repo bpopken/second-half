@@ -25,6 +25,9 @@ function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=alias
 /* ---- state ---- */
 function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},last:'',updated:0}}
 var S=fresh();
+var APPS={str:['Strength','strength app','Lifting and gym programs'],run:['Running','running app','Runs, intervals and race plans'],ball:['Ball work','ball-skills app','Touches, juggling and drills']};
+var APPF={H:'str',Hm:'str',mH:'str',mHm:'str',E:'run',mE:'run',S:'ball'};
+function cleanApps(a){var r={};if(a&&typeof a==='object')Object.keys(APPS).forEach(function(k){if(typeof a[k]==='string')r[k]=a[k].replace(/[\u0000-\u001f<>]/g,'').slice(0,24)});return r}
 function clean(o){
   var s=fresh();if(!o||typeof o!=='object')return s;
   var p=o.profile;
@@ -32,7 +35,7 @@ function clean(o){
     var g=Array.isArray(p.games)&&p.games.length===7?p.games.map(function(x){return x==='league'||x==='pickup'?x:null}):[null,null,null,null,null,null,null];
     s.profile={mode:p.mode,games:g,days:[2,3,4].indexOf(+p.days)>=0?+p.days:3,len:[20,35,50].indexOf(+p.len)>=0?+p.len:35,
       equip:['gym','db','bw'].indexOf(p.equip)>=0?p.equip:'db',age:['25','35','45','50'].indexOf(String(p.age))>=0?String(p.age):String(p.age)==='40'?'45':'35',
-      spots:Array.isArray(p.spots)?p.spots.filter(function(x){return SPOTS[x]}):[],name:typeof p.name==='string'?p.name.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24):''};
+      spots:Array.isArray(p.spots)?p.spots.filter(function(x){return SPOTS[x]}):[],name:typeof p.name==='string'?p.name.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24):'',apps:cleanApps(p.apps)};
   }
   if(Array.isArray(o.cyc))s.cyc=o.cyc.filter(function(c){return c&&/^\d{4}-\d\d-\d\d$/.test(c.start)}).map(function(c,i){return {n:i+1,start:D.monday(c.start),intensity:[-1,0,1].indexOf(+c.intensity)>=0?+c.intensity:0,focus:FOCUS[c.focus]?c.focus:null,light:FOCUS[c.light]&&c.light!==c.focus?c.light:null,plyo:clamp(c.plyo||1,1,4)}});
   ['log','checks','over','seen','ach','flags'].forEach(function(k){var src=o[k];if(src&&typeof src==='object')Object.keys(src).forEach(function(x){if(x.length<64)s[k][x]=src[x]})});
@@ -160,6 +163,7 @@ function plan(k){
   applyMoves(day,k,c);
   var r=readinessFor(k);
   if(r.lvl>0)D.adjust(day,r.lvl);
+  applyApps(day,k);
   if(S.ank&&S.ank.on)applyAnk(day,k);
   if(S.flags.wl)applyWL(day);
   applyAdj(day,k);
@@ -203,6 +207,29 @@ function srtSheet(k,key){
 }
 function srtHist(){var K=Object.keys(S.srt).sort();return K.length?'<p class="mut" style="margin-top:14px">History: '+K.map(function(k){return esc(fmtDate(k).replace(/^\w+,? /,''))+' '+S.srt[k]}).join(' \u00b7 ')+'</p>':''}
 
+/* ---- other apps: point to them on the right days, plus a short soccer add-on ---- */
+var APPADD={
+  str:[['copenhagen','2 \u00d7 20 s each side','Groin strength. Most lifting programs skip it, and it is one of the best-studied ways to protect the groin in soccer.'],['calf','2 \u00d7 12 each leg, 3 seconds down','Calves take a beating in cutting sports.'],['balance','2 \u00d7 6 each leg','Ankle and knee control on one leg.']],
+  run:[['copenhagen','2 \u00d7 20 s each side','Groin strength that straight-line running does not build.'],['nordic','2 \u00d7 4, slow','Hamstrings take the hit when you sprint.'],['slstand','2 \u00d7 30 s each leg','Ankle control for cutting and landing.']],
+  ball:[['copenhagen','2 \u00d7 20 s each side','Groin strength for passing and shooting.'],['calf','2 \u00d7 12 each leg, 3 seconds down','Calf strength for quick feet.'],['slstand','2 \u00d7 30 s each leg','Ankle control for cutting and landing.']]};
+function appLabel(cat){var n=(S.profile&&S.profile.apps||{})[cat];return n?n:'your '+APPS[cat][1]}
+function applyApps(day,k){
+  var ap=S.profile&&S.profile.apps;if(!ap||!Object.keys(ap).length)return;
+  day.sessions.forEach(function(s){
+    var cat=APPF[s.id];if(!cat||!(cat in ap)||(s.missed&&s.missed.kind==='drop'))return;
+    var fk='appx:'+k+':'+s.id;if(S.flags[fk]){s.appBack={cat:cat,fk:fk};return}
+    var have={};day.sessions.forEach(function(o){if(o!==s)o.items.forEach(function(i){have[i.ex]=1})});
+    s.app={cat:cat,fk:fk};
+    var nm=S.profile.apps[cat];s.items=[{ex:'app'+cat,nm:nm?'Your session in '+nm:'',dose:'Your usual workout',note:''}].concat(APPADD[cat].filter(function(x){return !have[x[0]]}).map(function(x){return {ex:x[0],dose:x[1],note:x[2]}}));
+    s.mins=(s.id==='Hm'||s.id==='mHm')?10:s.mins;
+    if(cat==='str'){var t0=s.title;s.title=s.title.replace(/ \+ power$/i,'');if(day.title===t0)day.title=s.title}
+  });
+}
+function appBanner(s){
+  if(s.app){var L=appLabel(s.app.cat);return '<div class="appb"><b>Use '+esc(L)+' today</b><span>Do your usual '+esc(APPS[s.app.cat][0].toLowerCase())+' session there, then the 10-minute soccer add-on below. It covers what general apps usually skip.</span><button type="button" class="link" data-act="appx" data-f="'+esc(s.app.fk)+'" data-v="1">Use Second Half exercises instead</button></div>'}
+  if(s.appBack)return '<div class="appb plain"><span>Second Half exercises today instead of '+esc(appLabel(s.appBack.cat))+'.</span><button type="button" class="link" data-act="appx" data-f="'+esc(s.appBack.fk)+'" data-v="0">Back to '+esc(appLabel(s.appBack.cat))+'</button></div>';
+  return '';
+}
 /* ---- weight-loss mode ---- */
 function applyWL(day){
   day.wl=1;
@@ -477,7 +504,7 @@ function sessHTML(s,day){
   if(s.missed){var v=s.missed;miss='<div class="note '+(v.kind==='drop'?'amber':'blue')+'" style="margin:10px 0 0"><div class="ic">'+(v.kind==='drop'?'\u2212':'\u2192')+'</div><div><h3>'+(v.kind==='move'?'Missed. Moved to '+D.DOWL[D.dow(v.to)]:v.kind==='fold'?'Missed. Key lifts moved to '+D.DOWL[D.dow(v.to)]:'Missed. Dropped this week')+'</h3><p>'+(v.kind==='drop'?'No safe day was left before the next game. Next week picks up as planned.':'Checking anything off here still counts, and the moved copy disappears.')+'</p></div></div>'}
   var solo=day.sessions.length===1&&s.title.toLowerCase()===day.title.toLowerCase();
   return '<section class="sess'+(solo?' solo':'')+'" data-sid="'+s.id+'"><div class="sh">'+(solo?'<h2 class="sr">'+esc(s.title)+'</h2><span class="slab">The workout</span>':'<span class="si">'+icon(SESSI[s.id])+'</span><h2 class="disp">'+esc(s.title)+'</h2><span class="mut">'+(s.mins?'About '+s.mins+' min · ':'')+n+' '+(n===1?'item':'items')+'</span>')+acts+'</div>'+
-    (s.lead?'<p class="lead">'+rich(s.lead)+'</p>':'')+miss+'<ul class="items">'+s.items.map(function(i){return itemRow(i,day)}).join('')+'</ul></section>';
+    (s.lead?'<p class="lead">'+rich(s.lead)+'</p>':'')+miss+appBanner(s)+'<ul class="items">'+s.items.map(function(i){return itemRow(i,day)}).join('')+'</ul></section>';
 }
 function checkinCard(g){
   var a=UI.ci[g]||{},q=function(id,label,opts){return '<div class="q" role="radiogroup" aria-label="'+label+'"><div class="ql">'+label+'</div><div class="seg">'+opts.map(function(o,i){return '<button type="button" role="radio" aria-checked="'+(a[id]===i)+'" data-act="ci" data-g="'+g+'" data-q="'+id+'" data-v="'+i+'">'+o+'</button>'}).join('')+'</div></div>'};
@@ -636,12 +663,12 @@ function fuelCard(day,k,st){
   if(!fuelDay(day,k))return '';var F=S.fuel[k]||{},P=FUEL[F.p],g=day.role==='G',played=S.log[k+'|game:played']===1;
   var after=g?played:(st.t&&st.d>0&&st.d+st.s>=st.t);
   var carbs=g?'Add a second fist of carbs after a game.':day.role==='H'||day.role==='E'?'Hard day: include a fist of carbs.':'Lighter day: keep carbs to a small portion.';
-  if(F.done)return '<div class="fuel done"><span class="fi" aria-hidden="true">'+IC.check+'</span><div><b>Refueled</b><span>'+esc(P?P.n:'Meal')+' · logged in Noom</span></div><button type="button" class="link xs" data-act="fuelundo" data-d="'+k+'">Undo</button></div>';
+  if(F.done)return '<div class="fuel done"><span class="fi" aria-hidden="true">'+IC.check+'</span><div><b>Refueled</b><span>'+esc(P?P.n:'Meal')+' · logged in your food app</span></div><button type="button" class="link xs" data-act="fuelundo" data-d="'+k+'">Undo</button></div>';
   if(after||UI.fuelOpen===k){
     return '<section class="fuel'+(after?' now':'')+'" aria-label="Refuel"><div class="fh"><span class="tk">'+(after?'Refuel now':'Plan your refuel')+'</span><h2>'+(after?(P?esc(P.n):'Pick your recovery meal'):'What will you eat after?')+'</h2>'+
       '<p>'+(after?(P?esc(P.d)+' ':'')+'Aim for 30 to 40 g of protein within about an hour. '+carbs:'Deciding now means you are not deciding hungry. Aim for 30 to 40 g of protein. '+carbs)+'</p></div>'+
       (!P||UI.fuelOpen===k?'<div class="fpick" role="radiogroup" aria-label="Recovery meal">'+Object.keys(FUEL).map(function(id){return '<button type="button" role="radio" aria-checked="'+(F.p===id)+'" data-act="fuelpick" data-d="'+k+'" data-v="'+id+'"><b>'+esc(FUEL[id].n)+'</b><span>'+esc(FUEL[id].d)+'</span></button>'}).join('')+'</div>':'')+
-      (after?'<ol class="fsteps"><li>Log it in Noom before you eat, so it fits your budget.</li><li>Sit down and eat it as a full meal, not a snack on the go.</li><li>Kitchen closed until your next planned meal.</li></ol><div class="fact"><button type="button" class="btn sm" data-act="fueldone" data-d="'+k+'">'+IC.check+' Refueled</button>'+(P&&UI.fuelOpen!==k?'<button type="button" class="link xs" data-act="fuelopen" data-d="'+k+'">Change meal</button>':'')+'</div>':(P?'<div class="fact"><button type="button" class="link xs" data-act="fuelclose" data-d="'+k+'">Done</button></div>':''))+
+      (after?'<ol class="fsteps"><li>Log it in your food app before you eat, so it fits your budget.</li><li>Sit down and eat it as a full meal, not a snack on the go.</li><li>Kitchen closed until your next planned meal.</li></ol><div class="fact"><button type="button" class="btn sm" data-act="fueldone" data-d="'+k+'">'+IC.check+' Refueled</button>'+(P&&UI.fuelOpen!==k?'<button type="button" class="link xs" data-act="fuelopen" data-d="'+k+'">Change meal</button>':'')+'</div>':(P?'<div class="fact"><button type="button" class="link xs" data-act="fuelclose" data-d="'+k+'">Done</button></div>':''))+
       '</section>';
   }
   return '<button type="button" class="fuel row" data-act="fuelopen" data-d="'+k+'"><span class="fi" aria-hidden="true">🍽️</span><div><b>'+(P?'Refuel plan: '+esc(P.n):'Plan your refuel meal')+'</b><span>'+(P?'Ready for after '+(g?'the game':'your workout')+'. Tap to change.':'Decide now so you are not deciding hungry after '+(g?'the game':'training')+'.')+'</span></div><span class="chev" aria-hidden="true">'+IC.right+'</span></button>';
@@ -1028,6 +1055,8 @@ var CTL={
   len:function(p){return segList('len',p.len,[[20,'20 min'],[35,'35 min'],[50,'50 min']])},
   equip:function(p){return optList('equip',p.equip,[['gym','Gym','Barbells, dumbbells, benches.'],['db','Dumbbells at home','A pair of dumbbells or a kettlebell.'],['bw','Bodyweight only','No equipment. We adjust the lifts.']])},
   age:function(p){return segList('age',p.age,[['25','Under 30'],['35','30 to 39'],['45','40 to 49'],['50','50+']])},
+  apps:function(p){var a=p.apps||{};return '<div class="multi" role="group" aria-label="Other apps">'+Object.keys(APPS).map(function(c){return '<button type="button" data-act="appt" data-v="'+c+'" aria-pressed="'+(c in a)+'">'+esc(APPS[c][0])+'</button>'}).join('')+'</div>'+
+    Object.keys(APPS).filter(function(c){return c in a}).map(function(c){return '<label class="appn"><span>'+esc(APPS[c][0])+' app name <i>(optional)</i></span><input class="txt" id="an_'+c+'" type="text" maxlength="24" autocomplete="off" value="'+esc(a[c])+'" placeholder="'+(c==='str'?'e.g. Strong':c==='run'?'e.g. Strava':'e.g. your ball app')+'"></label>'}).join('')},
   spots:function(p){return '<div class="multi" role="group" aria-label="Trouble spots">'+Object.keys(SPOTS).map(function(s){return '<button type="button" data-act="spot" data-v="'+s+'" aria-pressed="'+(p.spots.indexOf(s)>=0)+'">'+esc(SPOTS[s])+'</button>'}).join('')+'</div>'}
 };
 function focusCtl(c,setup){
@@ -1046,8 +1075,9 @@ function viewSettings(){
   var h='<div class="backbar"><button type="button" class="link" data-act="tab" data-v="'+(UI.prev||'today')+'">'+IC.left.replace('<svg','<svg style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2"')+'Back</button></div><div class="ph" style="padding-top:4px"><h1 class="disp">Settings</h1><p>Every change rebuilds your plan instantly. Your check-offs stay put.</p></div>';
   h+='<section class="set"><h2 class="disp">You</h2>'+field('Name','Optional. Shown in your trophy room.','<input class="txt" id="nm" type="text" maxlength="24" autocomplete="given-name" value="'+esc(p.name)+'" placeholder="First name">')+field('Age',' We go easier on jumps at 50+.',CTL.age(p))+field('Trouble spots','We add protection for these and swap out risky moves.',CTL.spots(p))+'</section>';
   h+='<section class="set"><h2 class="disp">Your game</h2>'+field('Format','Changes the running, the drills and the advice.',CTL.mode(p))+field('Game days','',CTL.games(p))+'</section>';
+  h+='<section class="set"><h2 class="disp">Your other apps</h2>'+field('I already use an app for','On those days Second Half points you to your app, plus a 10-minute soccer add-on. Turn one off if you stop using it.',CTL.apps(p))+'</section>';
   h+='<section class="set"><h2 class="disp">Focus</h2>'+focusCtl(c)+'</section>';
-  h+='<section class="set"><h2 class="disp">Weight loss</h2>'+field('Weight-loss mode','Adds easy walks on recovery and rest days, a daily step goal, and steadier lifting progress while you eat less. Food stays in Noom.',optList('wl',S.flags.wl?'1':'0',[['0','Off','Standard plan.'],['1','On','Walks, step goal, steadier lifts.']]))+'</section>';
+  h+='<section class="set"><h2 class="disp">Weight loss</h2>'+field('Weight-loss mode','Adds easy walks on recovery and rest days, a daily step goal, and steadier lifting progress while you eat less. Keep tracking food in your food logging app, if you use one.',optList('wl',S.flags.wl?'1':'0',[['0','Off','Standard plan.'],['1','On','Walks, step goal, steadier lifts.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Timer sound</h2>'+field('When a timer ends','Plays through your phone speaker at its media volume.',optList('snd',S.flags.snd||'loud',[['loud','Chime','A clear three-note chime, plus vibration.'],['soft','Soft','A single quiet beep.'],['off','Off','Vibration only.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Ankle + get-up</h2>'+field('Ankle + get-up track','About 12 minutes on recovery and upper body days: balance, ankle strength, landing control and getting up from the floor without bracing. Extra work on the right ankle.',optList('ank',S.ank&&S.ank.on?String(S.ank.lvl):'0',[['0','Off','Not included.'],['1','Level 1','Steady: eyes open, half-kneeling.'],['2','Level 2','Eyes closed, floor rise with one hand.'],['3','Level 3','Pillow, hops, no-hands rise.'],['4','Level 4','Game ready: all directions, weighted.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Training</h2>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+'</section>';
@@ -1297,6 +1327,8 @@ document.addEventListener('click',function(e){
     case 'ccgo':cycleResult();break;
     case 'filter':UI.filter=el.getAttribute('data-v');$$('.chips button').forEach(function(b){b.setAttribute('aria-pressed',b===el)});refreshGrid();break;
     case 'set':onSet(el.getAttribute('data-f'),el.getAttribute('data-v'));break;
+    case 'appx':{S.flags[el.getAttribute('data-f')]=+el.getAttribute('data-v');save();var y=scrollY;render();scrollTo(0,y);toast(el.getAttribute('data-v')==='1'?'Second Half exercises are back for today.':'Back to your app for today.')}break;
+    case 'appt':{var tg=target(),c=el.getAttribute('data-v');tg.apps=Object.assign({},tg.apps||{});if(c in tg.apps)delete tg.apps[c];else tg.apps[c]='';changed()}break;
     case 'gday':{var tgt=target(),i=+el.getAttribute('data-i'),cur2=tgt.games[i];tgt.games=tgt.games.slice();tgt.games[i]=cur2==null?'league':cur2==='league'?'pickup':null;changed()}break;
     case 'spot':{var tg=target(),sp=el.getAttribute('data-v'),ix=tg.spots.indexOf(sp);tg.spots=tg.spots.slice();if(ix>=0)tg.spots.splice(ix,1);else tg.spots.push(sp);changed()}break;
     case 'restart':curCyc().start=D.monday(D.today());UI.week=null;save();render();toast('Cycle '+curCyc().n+' restarted from this week.');break;
@@ -1326,6 +1358,7 @@ function refreshGrid(){var g=$('#dgrid');if(!g)return;var mode=S.profile.mode,f=
 var nmT=0;
 document.addEventListener('input',function(e){
   if(e.target.id==='q'){UI.q=e.target.value;refreshGrid()}
+  if(/^an_/.test(e.target.id)){var c=e.target.id.slice(3),tg=target();if(tg.apps&&c in tg.apps){tg.apps[c]=e.target.value.replace(/[\u0000-\u001f<>]/g,'').slice(0,24);if(!UI.draft){clearTimeout(nmT);nmT=setTimeout(function(){save()},400)}}}
   if(e.target.id==='nm'){var v=e.target.value.replace(/[\u0000-\u001f<>]/g,'').slice(0,24);target().name=v;if(!UI.draft){clearTimeout(nmT);nmT=setTimeout(function(){save()},400)}}
 });
 document.addEventListener('submit',function(e){
@@ -1363,9 +1396,9 @@ sheet.addEventListener('click',function(e){if(e.target.classList.contains('bd'))
 window.addEventListener('scroll',function(){$('#top').classList.toggle('scrolled',scrollY>4)},{passive:true});
 
 /* ---- setup ---- */
-var STEPS=['welcome','mode','games','train','body','ready'];
+var STEPS=['welcome','mode','games','train','apps','body','ready'];
 function openSetup(){
-  if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:''};
+  if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:'',apps:{}};
   $('#setup').hidden=false;renderSetup();
 }
 /* ---- back up and restore: a JSON copy of S that survives deleting the app ---- */
@@ -1425,17 +1458,18 @@ function renderSetup(){
       '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p>'+
       '<div class="stage scene" id="scene"></div>'+
       '</div>'+
-      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Five quick questions. About a minute. A free web app: save it to your Home Screen at the end.</span>'+(UI.preview?'':'<button type="button" class="bklink" data-act="mbk">Restore from a backup</button>')+'</div></div>';
+      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Six quick questions. About a minute. A free web app: save it to your Home Screen at the end.</span>'+(UI.preview?'':'<button type="button" class="bklink" data-act="mbk">Restore from a backup</button>')+'</div></div>';
     el.innerHTML=pvBar()+h;figs(el);SCENE.mount($('#scene',el));return;
   }
   var n=STEPS.indexOf(st);
-  h='<div class="sbar"><button type="button" class="link" data-act="sback" aria-label="Back">'+IC.left.replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2"')+'</button><div class="prog" aria-label="Step '+n+' of 5">'+[1,2,3,4,5].map(function(i){return '<i class="'+(i<=n?'on':'')+'"></i>'}).join('')+'</div></div><div class="sbody"><div class="step'+(UI.dir<0?' back':'')+'">';
+  h='<div class="sbar"><button type="button" class="link" data-act="sback" aria-label="Back">'+IC.left.replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2"')+'</button><div class="prog" aria-label="Step '+n+' of '+(STEPS.length-1)+'">'+STEPS.slice(1).map(function(x,i){return i+1}).map(function(i){return '<i class="'+(i<=n?'on':'')+'"></i>'}).join('')+'</div></div><div class="sbody"><div class="step'+(UI.dir<0?' back':'')+'">';
   var ok=true;
   if(st==='mode'){h+='<h1 class="disp">What do you play?</h1><p>Futsal, small-sided and full field ask different things of your legs. You can change this any time.</p>'+CTL.mode(p);ok=!!p.mode;
     if(p.mode)h+='<p class="hint" style="margin-top:14px">'+esc(MODES[p.mode].demand)+'</p>'}
   if(st==='games'){h+='<div class="pillk"><b>Crush your games</b><span>Stronger week by week. Best legs at kickoff.</span></div>'+'<h1 class="disp">When are your games?</h1><p>The whole week is built around these. League games are the ones that matter; pickup is where we pace you.</p>'+CTL.games(p);
     if(!p.games.some(Boolean))h+='<p class="hint">No regular games right now? That works too. We will space your sessions evenly.</p>'}
   if(st==='train'){h+='<div class="pillk"><b>Train smarter</b><span>A plan that adapts to work, family and game night.</span></div>'+'<h1 class="disp">How much time do you have?</h1><p>Be realistic. A plan you finish beats a plan you skip.</p>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+focusCtl(p,true)}
+  if(st==='apps'){h+='<div class="pillk"><b>Works with your apps</b><span>No more plans that fight each other.</span></div><h1 class="disp">Already using other apps?</h1><p>Most of us already have a lifting app, a running app or a ball-skills app, and each one wants the same days. Tell us what you use. On those days we point you to your app instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that have bothered you in the last couple of years.',CTL.spots(p))}
   if(st==='ready'){
     var tmp=D.template(p);
