@@ -37,7 +37,7 @@ var SCENE=(function(){
   var WGOALS=[16300,21350,25500],BGOALS=[2450,6150],GTXT=['GOAL.','GOLAZO','WINNER.'];
   var LAUGH={d1:[[2600,3700],[6300,9300]],d2:[[2700,3700],[6400,9300]]};
   var CELEB=[[16800,18500],[21800,23500],[26000,28600]];
-  var CAPS=[[0,'So you got back into soccer.',0],[1200,'It\u2019s a blast!',0],[2400,'Until younger, faster players blow past you.',0],[4300,'And you\u2019re sore for days.',0],[6200,'\u201cUnc.\u201d',0],[7300,'Train harder? Flat on game day.',0],[8500,'Rest more? You stall.',0],[10000,'You need a plan that fits work, family and your games.',1],[11800,'And any training you already do.',1],[13400,'Second Half is your second chance.',1],[15400,'Get stronger and faster every week.',1],[17800,'Backed by real sports science.',1],[19800,'So you show up fresh on game day.',1],[22000,'And school the young guns.',1],[25500,'Age is just a number. The pitch is calling.',1]];
+  var CAPS=[[0,'So you got back into soccer',0],[1200,'It\u2019s a blast!',0],[2400,'Until younger, faster players blow past you',0],[4300,'And you\u2019re sore for days',0],[6200,'\u201cUnc\u201d',0],[7300,'Train harder? Flat on game day',0],[8500,'Rest more? You stall',0],[10000,'You need a plan that fits work, family and your games',1],[11800,'And any training you already do',1],[13400,'Second Half is your second chance',1],[15400,'Get stronger and faster every week',1],[17800,'Backed by real sports science',1],[19800,'So you show up fresh on game day',1],[22000,'And school the young guns',1],[25500,'Age is just a number\nThe pitch is calling',1]];
   var PUFF0=2500,PUFFEND=9300,PUFFDT=420,PUFFLIFE=1300;
   var IP={dumbbell:'M6.5 6.5v11M17.5 6.5v11M3.5 9.2v5.6M20.5 9.2v5.6M6.5 12h11',bolt:'M13.5 2L4.5 13.5h6.8L10.5 22l9-11.5h-6.8z',
     shield:'M12 2.8l8 3v6.1c0 4.6-3.4 8.4-8 9.3-4.6-.9-8-4.7-8-9.3V5.8z',moon:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'};
@@ -160,7 +160,7 @@ var SCENE=(function(){
   }
   function mount(stage){
     var S=build(stage),st={hist:[],rot:0,prev:null,key:'',ci:-1,first:true},t0=performance.now(),last=-1;
-    if(FIG.reduce()){draw(S,26900,st);S.cap.textContent='Train smarter. Recover faster. Crush your games.';return}
+    if(FIG.reduce()){draw(S,26900,st);S.cap.textContent='Age is just a number\nThe pitch is calling';return}
     (function loop(){
       if(!stage.isConnected)return;
       var t=((performance.now()-t0)/SLOW)%T;

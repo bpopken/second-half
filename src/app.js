@@ -1507,7 +1507,7 @@ function renderSetup(){
   FIG.unmountWithin(el);
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
-      '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p><p class="credit2">Built by a working parent for players who aren\u2019t ready to hang up their cleats.</p>'+
+      '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p>'+
       '<div class="stage scene" id="scene"></div>'+
       '</div>'+
       '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Six quick questions.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
