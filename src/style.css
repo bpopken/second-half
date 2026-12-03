@@ -948,3 +948,6 @@ section.fuel.now .tk{color:#fff;opacity:.85}
 body.mday .hmenu,body.mday #gym{color:var(--ink)}
 body.mday .top .gear[aria-expanded=true]{color:var(--blue)}
 .ev .evx{font-size:12.5px;line-height:1.45;color:var(--ink3);margin:-2px 0 10px}
+.welcome .credit2{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--ink2);font-style:italic;max-width:42ch}
+.bklink.inl{display:inline;margin:0;font-size:inherit}
+@media (max-height:1000px){.welcome .big{font-size:clamp(52px,14vw,148px)}.welcome .tag{margin-top:10px}.welcome .hero2{padding:10px 0}}

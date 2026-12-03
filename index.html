@@ -965,6 +965,9 @@ section.fuel.now .tk{color:#fff;opacity:.85}
 body.mday .hmenu,body.mday #gym{color:var(--ink)}
 body.mday .top .gear[aria-expanded=true]{color:var(--blue)}
 .ev .evx{font-size:12.5px;line-height:1.45;color:var(--ink3);margin:-2px 0 10px}
+.welcome .credit2{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--ink2);font-style:italic;max-width:42ch}
+.bklink.inl{display:inline;margin:0;font-size:inherit}
+@media (max-height:1000px){.welcome .big{font-size:clamp(52px,14vw,148px)}.welcome .tag{margin-top:10px}.welcome .hero2{padding:10px 0}}
 
 </style>
 </head>
@@ -1393,7 +1396,7 @@ var SCENE=(function(){
   var WGOALS=[16300,21350,25500],BGOALS=[2450,6150],GTXT=['GOAL.','GOLAZO','WINNER.'];
   var LAUGH={d1:[[2600,3700],[6300,9300]],d2:[[2700,3700],[6400,9300]]};
   var CELEB=[[16800,18500],[21800,23500],[26000,28600]];
-  var CAPS=[[0,'You\u2019re not over the hill.',0],[2300,'You\u2019re not trying to go pro.',0],[5000,'You just want to have fun, stay injury-free and get better.',0],[8300,'Training harder won\u2019t cut it. You need to train smarter.',0],[11000,'You need a plan that adapts to your schedule, your games and your recovery.',1],[14800,'Train smarter. Recover faster.',1],[20800,'Get stronger week by week.',1],[25300,'And start crushing your games.',1]];
+  var CAPS=[[0,'You finally got back into soccer.',0],[2300,'It\u2019s a blast. Until younger, faster players blow past you.',0],[4600,'And you\u2019re sore for days.',0],[6600,'Train harder: flat on game day. Rest more: you stall.',0],[9000,'And work and family still come first.',0],[11000,'You need a plan that fits your life, your games and any training you already do.',1],[14800,'Get stronger and faster every week.',1],[19500,'Show up fresh on game day.',1],[25300,'Age is just a number. The pitch is calling.',1]];
   var PUFF0=2500,PUFFEND=9300,PUFFDT=420,PUFFLIFE=1300;
   var IP={dumbbell:'M6.5 6.5v11M17.5 6.5v11M3.5 9.2v5.6M20.5 9.2v5.6M6.5 12h11',bolt:'M13.5 2L4.5 13.5h6.8L10.5 22l9-11.5h-6.8z',
     shield:'M12 2.8l8 3v6.1c0 4.6-3.4 8.4-8 9.3-4.6-.9-8-4.7-8-9.3V5.8z',moon:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'};
@@ -3702,10 +3705,10 @@ function renderSetup(){
   FIG.unmountWithin(el);
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
-      '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p>'+
+      '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p><p class="credit2">Built by a working parent for grown-ups who aren\u2019t done yet. Stanley Matthews played in England\u2019s top flight at 50.</p>'+
       '<div class="stage scene" id="scene"></div>'+
       '</div>'+
-      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Six quick questions. About a minute. A free web app: save it to your Home Screen at the end.</span>'+(UI.preview?'':'<button type="button" class="bklink" data-act="mbk">Restore from a backup</button>')+'</div></div>';
+      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Six quick questions. Free. Save it to your Home Screen at the end.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
     el.innerHTML=pvBar()+h;figs(el);SCENE.mount($('#scene',el));return;
   }
   var n=STEPS.indexOf(st);

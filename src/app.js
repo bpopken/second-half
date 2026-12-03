@@ -1507,10 +1507,10 @@ function renderSetup(){
   FIG.unmountWithin(el);
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
-      '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p>'+
+      '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p><p class="credit2">Built by a working parent for grown-ups who aren\u2019t done yet. Stanley Matthews played in England\u2019s top flight at 50.</p>'+
       '<div class="stage scene" id="scene"></div>'+
       '</div>'+
-      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Six quick questions. About a minute. A free web app: save it to your Home Screen at the end.</span>'+(UI.preview?'':'<button type="button" class="bklink" data-act="mbk">Restore from a backup</button>')+'</div></div>';
+      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Six quick questions. Free. Save it to your Home Screen at the end.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
     el.innerHTML=pvBar()+h;figs(el);SCENE.mount($('#scene',el));return;
   }
   var n=STEPS.indexOf(st);
