@@ -1,14 +1,14 @@
 /* ---------- Content: formats, exercises, levels, achievements ---------- */
 var MODES={
-  futsal:{n:'Futsal',sub:'Hard court, five a side, rolling subs.',
+  futsal:{n:'Futsal',sub:'Five a side on a hard court',
     demand:'Short all-out bursts, constant changes of direction and close control under pressure. The hard court is tough on ankles, knees and calves.',
     game:'Futsal is shift work. Go flat out for your shift, then sub off and breathe through your nose. Stay on your toes and keep your hips low when you defend.',
     spots:['ankles','knees','calves']},
-  small:{n:'Small-sided',sub:'5v5 to 8v8, usually on turf.',
+  small:{n:'Small-sided',sub:'5v5 to 8v8, usually on turf',
     demand:'Repeated sprints of 10 to 20 m, lots of turns and quick one- and two-touch passing. Few breaks, so your engine matters.',
     game:'Small fields punish standing still. Take short sharp sprints, recover at a walk, and ask for the ball early so you can play it quickly.',
     spots:['hamstrings','groin','ankles']},
-  full:{n:'Full field',sub:'11v11 on a full-size pitch.',
+  full:{n:'Full field',sub:'11v11 on a full-size pitch',
     demand:'More total running, longer sprints at top speed, plus long passing and striking. Hamstrings and groins take the most strain.',
     game:'Pace your 90. Jog the transitions you do not need to win and save top speed for the runs that matter. Stay compact so you are not chasing.',
     spots:['hamstrings','groin','calves']}

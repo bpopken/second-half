@@ -1450,7 +1450,7 @@ sheet.addEventListener('click',function(e){if(e.target.classList.contains('bd'))
 window.addEventListener('scroll',function(){$('#top').classList.toggle('scrolled',scrollY>4)},{passive:true});
 
 /* ---- setup ---- */
-var STEPS=['welcome','why1','why2','why3','mode','games','train','where','apps','body','install','ready'];
+var STEPS=['welcome','why1','why2','whyr','why3','mode','games','train','where','apps','body','install','ready'];
 function openSetup(){
   if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:'',apps:{}};
   $('#setup').hidden=false;renderSetup();
@@ -1504,6 +1504,12 @@ document.addEventListener('change',function(e){
 function pvBar(){return UI.preview?'<div class="pvbar"><span>Intro preview. Your plan is safe.</span><button type="button" data-act="pvexit">Exit</button></div>':''}
 function endPreview(){UI.preview=false;UI.draft=null;UI.step=0;var el=$('#setup');el.hidden=true;FIG.unmountWithin(el);el.innerHTML='';render();toast('Intro preview closed. Your plan was not changed.')}
 var stageFig=null;
+var PHASES=[['Why',['why1','why2','whyr','why3']],['You',['mode','games','train','where','apps','body']],['Plan',['install','ready']]];
+function phaseBar(st){
+  var cur=0;PHASES.forEach(function(ph,i){if(ph[1].indexOf(st)>=0)cur=i});
+  return '<div class="phz" aria-label="'+PHASES[cur][0]+', step '+(PHASES[cur][1].indexOf(st)+1)+' of '+PHASES[cur][1].length+'">'+PHASES.map(function(ph,i){var k=ph[1].indexOf(st),f=i<cur?1:i>cur?0:(k+1)/ph[1].length;
+    return '<div class="ph'+(i===cur?' on':'')+'" style="flex:1"><i><em style="width:'+Math.round(f*100)+'%"></em></i><span>'+ph[0]+(i===cur?' \u00b7 '+(k+1)+' of '+ph[1].length:'')+'</span></div>'}).join('')+'</div>';
+}
 function renderSetup(){
   var el=$('#setup'),st=STEPS[UI.step],p=UI.draft,h='';
   FIG.unmountWithin(el);
@@ -1516,11 +1522,13 @@ function renderSetup(){
     el.innerHTML=pvBar()+h;figs(el);SCENE.mount($('#scene',el),{nocap:1});return;
   }
   var n=STEPS.indexOf(st);
-  h='<div class="sbar"><button type="button" class="link" data-act="sback" aria-label="Back">'+IC.left.replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2"')+'</button><div class="prog" aria-label="Step '+n+' of '+(STEPS.length-1)+'">'+STEPS.slice(1).map(function(x,i){return i+1}).map(function(i){return '<i class="'+(i<=n?'on':'')+'"></i>'}).join('')+'</div></div><div class="sbody"><div class="step'+(UI.dir<0?' back':'')+'">';
+  h='<div class="sbar"><button type="button" class="link" data-act="sback" aria-label="Back">'+IC.left.replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2"')+'</button>'+phaseBar(st)+'</div><div class="sbody"><div class="step'+(UI.dir<0?' back':'')+'">';
   var ok=true;
   if(st==='why1'){h+='<div class="pillk"><b>The problem</b><span>Grown-up soccer has a grown-up problem.</span></div><h1 class="disp">They call you Unc.</h1><p>Soccer is a blast. Until you\u2019re sore for days and flat on game night.</p><div class="stage scene obscene" id="scene"></div>'}
   if(st==='why2'){var WK=[['Mon','Primer','bolt',''],['Tue','Game night','net','g'],['Wed','Recovery','moon',''],['Thu','Run','speed',''],['Fri','Rest','','o'],['Sat','Leg day','dumbbell',''],['Sun','Ball work','ball','']];
     h+='<div class="pillk"><b>The fix</b><span>A plan that fits your life.</span></div><h1 class="disp">A week built around your games.</h1><p>Hard days early. A light day before. Fresh legs at kickoff. All of it around work, family and any training you already do.</p><ul class="obwk">'+WK.map(function(w,i){return '<li class="'+w[3]+'" style="animation-delay:'+(150+i*160)+'ms"><b>'+w[0]+'</b>'+(w[2]?icon(w[2]):'<i class="icn"></i>')+'<span>'+w[1]+'</span></li>'}).join('')+'</ul>'}
+  if(st==='whyr'){var RC=[['moon','Sleep','Your number one recovery tool.'],['flame','Refuel','Protein and carbs after you play.'],['pulse','Move easy','Walks, light spins and foam rolling ease soreness.'],['cal','Plan it','Hard days land far from game night.']];
+    h+='<div class="pillk"><b>The secret</b><span>Fresh legs are made between games.</span></div><h1 class="disp">Win the 48 hours after.</h1><p>Soreness isn\u2019t lactic acid. It\u2019s tiny muscle damage your body repairs. Recovery sets the pace.</p><ul class="obrc">'+RC.map(function(r,i){return '<li style="animation-delay:'+(150+i*160)+'ms">'+icon(r[0])+'<div><b>'+r[1]+'</b><span>'+r[2]+'</span></div></li>'}).join('')+'</ul>'}
   if(st==='why3'){var PR=[['Nordic curls','About half as many hamstring injuries',51],['Copenhagen plank','41% fewer groin problems',41],['Balance training','35% fewer repeat ankle sprains',35]];
     h+='<div class="pillk"><b>The proof</b><span>No fads. No guesswork.</span></div><h1 class="disp">Backed by real sports science.</h1><p>Every exercise shows the studies behind it. A few of the big ones:</p><ul class="obpr">'+PR.map(function(r,i){return '<li><b>'+r[0]+'</b><span>'+r[1]+'</span><i><em style="--w:'+r[2]+'%;animation-delay:'+(250+i*250)+'ms"></em></i></li>'}).join('')+'</ul><p class="hint">From trials in soccer players and other athletes. Sources are in each exercise guide.</p>'}
   if(st==='mode'){h+='<h1 class="disp">What do you play?</h1><p>Futsal, small-sided and full field ask different things of your legs. You can change this any time.</p>'+CTL.mode(p);ok=!!p.mode;
@@ -1531,13 +1539,14 @@ function renderSetup(){
   if(st==='where'){h+='<h1 class="disp">Where do you train?</h1><p>We pick exercises that match what you have. Every gym exercise also has a no-equipment swap.</p>'+field('Equipment','',CTL.equip(p))}
   if(st==='apps'){h+='<div class="pillk"><b>Works with your plans</b><span>No more plans that fight each other.</span></div><h1 class="disp">Do you use other apps or workout plans?</h1><p>You might already follow a lifting app, a running plan or a ball-skills program. Tell us what you use. On those days we point you to it instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app or plan for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that have bothered you in the last couple of years.',CTL.spots(p))}
-  if(st==='install'){h+='<h1 class="disp">Save it to your Home Screen.</h1><p>Second Half is a free web app. Saving it to your Home Screen gives it an icon and keeps your plan and progress safe on this phone. Otherwise your browser can clear it.</p><div class="obinst">'+homeCard(false)+'</div>'}
+  if(st==='install'){var SH='<svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 11v9h14v-9"/></svg>',DT='<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>',PL='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+    h+='<h1 class="disp">Save it to your Home Screen.</h1><p>It opens like an app and keeps your plan safe.</p><ol class="obhs"><li><div class="fr br"><span class="bar">'+SH+DT+'</span></div><b>Tap Share or \u22ee</b></li><li><div class="fr mn"><i></i><span>'+PL+'</span><i></i></div><b>Add to Home Screen</b></li><li><div class="fr hs"><i></i><i class="me">'+MARK+'</i><i></i><i></i><i></i><i></i></div><b>Open it from the icon</b></li></ol><p class="hint">Works in any browser. On a computer, skip this step.</p>'}
   if(st==='ready'){
     var tmp=D.template(p);
     h+='<div class="pillk"><b>Every great comeback happens in the second half</b><span>Yours starts now.</span></div><h1 class="disp">Your first week'+(p.name?', '+esc(p.name):'')+'</h1><p>Hard days land furthest from your games. Recovery comes the day after.</p>'+field('Your first name','Optional.','<input class="txt" id="nm" type="text" maxlength="24" autocomplete="given-name" value="'+esc(p.name)+'" placeholder="First name">')+'<ul class="preview">'+tmp.roles.map(function(r,i){var c={n:1,start:D.monday(D.today()),intensity:0,focus:null};var d=D.build(p,c,D.add(c.start,i));return '<li class="'+(r.k==='G'?'g':'')+'"><b>'+D.DOW[i]+'</b><span>'+esc(d.title)+'</span></li>'}).join('')+'</ul>'+
       (tmp.notes.length?'<p class="hint">'+tmp.notes.map(esc).join(' ')+'</p>':'');
   }
-  h+='</div></div><div class="sfoot"><button type="button" class="btn blue" data-act="snext"'+(ok?'':' disabled')+'>'+(st==='ready'?(UI.preview?'Finish preview':'Start today'):st==='install'?'I\u2019ve saved it, or I\u2019ll do it later':'Continue')+'</button>'+(st==='ready'&&!UI.preview?'<button type="button" class="link sfalt" data-act="stmrw">Start tomorrow</button>':'')+'</div>';
+  h+='</div></div><div class="sfoot"><button type="button" class="btn blue" data-act="snext"'+(ok?'':' disabled')+'>'+(st==='ready'?(UI.preview?'Finish preview':'Start today'):st==='install'?'Done, or I\u2019ll do it later':'Continue')+'</button>'+(st==='ready'&&!UI.preview?'<button type="button" class="link sfalt" data-act="stmrw">Start tomorrow</button>':'')+'</div>';
   el.innerHTML=pvBar()+h;el.scrollTop=0;
   if(st==='why1')SCENE.mount($('#scene',el),{nocap:1,a:1800,b:9400,still:7000});
 }
