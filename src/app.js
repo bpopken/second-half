@@ -1515,10 +1515,10 @@ function renderSetup(){
   FIG.unmountWithin(el);
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
-      '<div class="hero2"><h1 class="big hook">You\u2019re not done with soccer <span>You\u2019re in the second half</span></h1><p class="tag tag2">Training that adapts to your real life. Balance and optimize training and recovery so you\u2019re always getting better <b>AND</b> fresh on game day.</p>'+
+      '<div class="hero2"><h1 class="big hook">You\u2019re not done with soccer <span>You\u2019re in the second half</span></h1><p class="tag tag2"><span>Training that adapts to your real, grown-up life.</span><span>Balance and optimize training and recovery.</span><span>Always improve. Always fresh on game day.</span></p>'+
       '<div class="stage scene" id="scene"></div>'+
       '</div>'+
-      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Let\u2019s go</button><span class="mut">Takes about a minute.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
+      '<div class="cta"><button type="button" class="btn blue go" data-act="snext">Let\u2019s go!</button><span class="mut">Takes about a minute.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
     el.innerHTML=pvBar()+h;figs(el);SCENE.mount($('#scene',el),{nocap:1});return;
   }
   var n=STEPS.indexOf(st);
