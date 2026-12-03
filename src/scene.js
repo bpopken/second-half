@@ -159,15 +159,16 @@ var SCENE=(function(){
     S.svg.style.opacity=t>T-450?Math.max(0,(T-t)/450):t<250?t/250:1;
   }
   function mount(stage,o){
-    o=o||{};var a=o.a||0,b=o.b||T,L=b-a;
+    o=o||{};var a=o.a||0,b=o.b||T,L=b-a,sl=o.slow||SLOW;
     var S=build(stage),st={hist:[],rot:0,prev:null,key:'',ci:-1,first:true},t0=performance.now(),last=-1;
     if(o.nocap){S.cap.style.display='none';st.ci=-2}
     if(FIG.reduce()){draw(S,o.still||26900,st);if(!o.nocap)S.cap.textContent='Age is just a number\nThe pitch is calling';return}
     (function loop(){
       if(!stage.isConnected)return;
-      var t=a+((performance.now()-t0)/SLOW)%L;
+      var el=(performance.now()-t0)/sl;if(o.once&&el>=L){draw(S,b,st);S.svg.style.opacity=1;return}
+      var t=a+el%L;
       if(t<last){st.hist=[];st.prev=null}last=t;
-      draw(S,t,st);if(a||b<T)S.svg.style.opacity=t>b-400?Math.max(0,(b-t)/400):t<a+250?(t-a)/250:1;requestAnimationFrame(loop);
+      draw(S,t,st);if(!o.once&&(a||b<T))S.svg.style.opacity=t>b-400?Math.max(0,(b-t)/400):t<a+250?(t-a)/250:1;requestAnimationFrame(loop);
     })();
   }
   return {mount:mount};

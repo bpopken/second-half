@@ -1017,3 +1017,30 @@ body.mday .top .gear[aria-expanded=true]{color:var(--blue)}
 .welcome .tag2 span{display:block;white-space:nowrap}
 .welcome .tag.tag2{font-size:clamp(13px,3.85vw,18px);max-width:none}
 .welcome .btn.go{min-height:64px;font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:30px;letter-spacing:.01em}
+.welcome .btn.go{min-height:80px;font-size:40px;border-radius:999px}
+
+.obbuild{min-height:60vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.obbuild .spin .mark{width:56px;height:56px;animation:obspin 1.2s linear infinite}
+@keyframes obspin{to{transform:rotate(360deg)}}
+.obbuild h1{margin:18px 0 14px}
+.obbuild ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.obbuild li{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600;opacity:.25;animation:obtick .35s ease forwards}
+.obbuild li svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:3;background:var(--blue);border-radius:50%;padding:3px;transform:scale(.6);animation:obpop .35s ease forwards;animation-delay:inherit}
+@keyframes obtick{to{opacity:1}}
+@keyframes obpop{to{transform:none}}
+@media (prefers-reduced-motion:reduce){.obbuild .spin .mark{animation:none}.obbuild li,.obbuild li svg{animation:none;opacity:1;transform:none}}
+
+.obwp{list-style:none;margin:18px 0 0;padding:0 0 0 18px;border-left:3px solid var(--line);display:grid;gap:18px}
+.obwp li{position:relative;opacity:0;transform:translateY(6px);animation:obin .45s ease forwards}
+.obwp li::before{content:'';position:absolute;left:-27px;top:4px;width:15px;height:15px;border-radius:50%;background:var(--bg);border:3px solid var(--blue)}
+.obwp li:last-child::before{background:var(--blue)}
+.obwp b{display:block;font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:22px;line-height:1;color:var(--blue)}
+.obwp span{display:block;font-size:15px;line-height:1.45;color:var(--ink2);margin-top:4px;text-wrap:pretty}
+@media (prefers-reduced-motion:reduce){.obwp li{animation:none;opacity:1;transform:none}}
+
+.gameon{position:fixed;inset:0;z-index:80;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;transition:opacity .45s ease}
+.gameon.out{opacity:0}
+.gameon b{display:block;font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:clamp(72px,24vw,150px);line-height:.85;animation:goslam .5s cubic-bezier(.2,1.4,.4,1) both}
+.gameon span{display:block;margin-top:14px;font-size:18px;font-weight:600;opacity:0;animation:obtick .4s ease .35s forwards}
+@keyframes goslam{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.gameon b,.gameon span{animation:none;opacity:1}}
