@@ -1078,3 +1078,30 @@ body.mday .top .gear[aria-expanded=true]{color:var(--blue)}
 .welcome .cta{position:relative;margin-top:32px;background:none;padding-top:0}
 .welcome{display:flex;flex-direction:column;justify-content:center}
 .welcome .hero2{margin-top:22px;align-self:stretch}
+/* Hall of Unc */
+.unc{position:relative;margin:14px 0 6px;padding:20px 20px 16px;border-radius:18px;background:#2448ff;color:#fff;overflow:hidden}
+body.mday .unc{background:#0b0d12;box-shadow:0 10px 30px rgba(0,0,30,.25)}
+.unc.unlock{animation:cardin .7s cubic-bezier(.2,1.3,.4,1) .35s both}
+.unck{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.unck span+span{color:#c9d3ff}
+.uncn{font-family:var(--disp);font-style:italic;font-weight:900;font-size:104px;line-height:.82;margin-top:16px;letter-spacing:-.01em}
+.unc.unlock .uncn{animation:uncslam .55s cubic-bezier(.2,1.4,.4,1) .8s both}
+@keyframes uncslam{0%{transform:scale(2.2) translateX(-12px);opacity:0}100%{transform:none;opacity:1}}
+.unch{font-family:var(--disp);font-style:italic;font-weight:900;font-size:36px;line-height:.92;text-transform:uppercase;margin-top:6px}
+.uncr{display:block;width:44px;height:3px;background:#fff;margin:16px 0 12px}
+.unc .uncw{font-size:15px;font-weight:600;margin:0}
+.unc .unct{font-size:14.5px;line-height:1.5;margin:6px 0 0;color:#e6eaff}
+.uncs{margin:16px 2px 0;padding:11px 14px;background:#0b0d12;transform:skewX(-8deg)}
+body.mday .uncs{background:#2448ff}
+.uncs b{display:block;transform:skewX(8deg);font-family:var(--disp);font-style:italic;font-weight:900;font-size:21px;line-height:1.04;text-transform:uppercase}
+.unc .uncsrc{font-size:11.5px;margin:14px 0 0;color:#c9d3ff}
+.unc .uncsrc a{color:#fff;text-decoration:underline;text-underline-offset:2px}
+.uncsv{font-size:13px;margin:6px 4px 0;opacity:.85}
+.uncsheet .unc{margin:16px 0}
+.uncleft{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.unc.unlock,.unc.unlock .uncn{animation:none}}
+.obunc{margin-top:14px;border-left:3px solid var(--blue);padding:3px 0 3px 12px}
+.obunc b{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue)}
+.obunc p{font-size:15px;line-height:1.45;margin:3px 0 0}
+body.mday .uncsheet .unc,.uncsheet .unc{background:#2448ff;box-shadow:none}
+body.mday .uncsheet .uncs,.uncsheet .uncs{background:#0b0d12}

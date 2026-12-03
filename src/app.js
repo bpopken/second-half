@@ -525,7 +525,7 @@ function viewToday(){
   if(day.role==='G'){
     var gn=Object.keys(S.log).filter(function(x){return S.log[x]===1&&/\|game:played$/.test(x)}).length+(S.log[k+'|game:played']===1?0:1);
     var lines=k===t?(day.type==='league'?'Tonight is what the whole week was for. Warm up like you mean it, play hard, log it after.':'Pickup tonight. Sharp touches, smart sprints. Save the heroics for league night.'):'Matchday. Everything this week builds to this.';
-    return nav+'<div class="match">'+icon('net','bgnet')+'<span class="kick">Matchday · Game '+gn+'</span><h1 class="disp">'+(day.type==='league'?'League<br>night.':'Pickup<br>night.')+'</h1>'+(st.t?ring(st.d,st.t,'done'):'<span></span>')+'<p>'+esc(lines)+'</p></div>'+(k===t?legsCard(k)+(function(){var pq=pendingLegs(t);return pq?legsCard(pq):''})()+fuelCard(day,k,st):'')+hypeCard(k,k,0)+restToday(day,k,t);
+    return nav+'<div class="match">'+icon('net','bgnet')+'<span class="kick">Matchday · Game '+gn+'</span><h1 class="disp">'+(day.type==='league'?'League<br>night':'Pickup<br>night')+'</h1>'+(st.t?ring(st.d,st.t,'done'):'<span></span>')+'<p>'+esc(lines)+'</p></div>'+(k===t?legsCard(k)+(function(){var pq=pendingLegs(t);return pq?legsCard(pq):''})()+fuelCard(day,k,st):'')+hypeCard(k,k,0)+uncGame(k)+restToday(day,k,t);
   }
   var ng=nextGame(k);
   if(ng){var dd=D.diff(k,ng),road='';for(var ri=0;ri<dd;ri++){var rk=D.add(k,ri),rs=stat(rk),rc=rs.t&&rs.d>=rs.t?'d':rs.d>0?'p':'';road+='<i class="'+rc+(ri===0?' t':'')+'" title="'+esc(fmtDate(rk))+'"></i>'}
@@ -555,6 +555,30 @@ var TACT={
  full:['Check your shoulder before every receive. Know your next pass before the ball arrives.','Stay compact when defending. Keep the gaps between your lines short.','Switch play when one side gets crowded. The far side is usually open.','Jog the recoveries you can, sprint the ones that matter.','When your winger cuts inside, the fullback overlaps outside.','Defend goal side. Do not dive in; delay until help arrives.','On long balls, win the first header or be first to the second ball.','Set pieces win rec games. Agree on one corner routine before kickoff.']};
 var GPLAN=['Win every 50/50','Two touches max','Talk on every play','Sprint back after losing it','Shoot when you see the goal','Check your shoulder every time'];
 var GCHK=['Kit laid out: boots, shin guards, socks','Water bottle ready','Primer done, legs feel light','A real dinner with carbs and protein','In bed 8 hours before your alarm'];
+/* ---- HALL OF UNC: real older players, each checked against news sources ---- */
+var UNC=[
+ {n:'90',hd:'And still<br>scoring',who:'Mike Fisher',at:'Walsall, England',txt:'Played until his 40s, then stopped. Came back at 82 through walking football. Now he plays three times a week, and his teammates call him Ninja.',tie:'Your legs are younger.<br>Go use them',src:'Express & Star, 2024',url:'https://www.expressandstar.com/entertainment/2024/02/26/its-a-goal-ninja-mikes-still-banging-them-in-on-his-90th-birthday',one:'Mike Fisher came back to soccer at 82. At 90, he still plays three times a week.'},
+ {n:'59',hd:'Still<br>a pro',who:'Kazu Miura',at:'Fukushima, Japan',txt:'The world’s oldest pro scored for Fukushima United in July 2026, his first competitive goal in nearly four years. He’s now in his 42nd season.',tie:'Still in it.<br>So are you',src:'Reuters via South China Morning Post, 2026',url:'https://www.scmp.com/sport/football/article/3361885/japan-great-kazuyoshi-miura-scores-first-competitive-goal-after-four-years-59',one:'Kazu Miura is 59 and still playing pro soccer in Japan.'},
+ {n:'84',hd:'They call<br>her Bull',who:'Anna Vuma',at:'Limpopo, South Africa',txt:'She plays midfield for Vakhegula Vakhegula, which means “Grandmothers Grandmothers.” Her teammates range in age from 51 to 84.',tie:'Play like Bull<br>tonight',src:'Daily Maverick, 2024',url:'https://www.dailymaverick.co.za/article/2024-07-16-gran-old-time-soccer-gogos-of-limpopo-are-alive-and-kicking',one:'Anna Vuma plays midfield at 84. On the field, they call her Bull.'},
+ {n:'50',hd:'Top flight<br>at 50',who:'Sir Stanley Matthews',at:'Stoke-on-Trent, England',txt:'He played his last top-flight match for Stoke City five days after his 50th birthday, in 1965. He was knighted a month before it.',tie:'The original<br>“not done yet”',src:'UEFA',url:'https://www.uefa.com/news-media/news/021e-0f8a84ac44d9-bf9f306f255c-1000--the-wizard-of-dribble-sir-stanley-matthews/',one:'Stanley Matthews played top-flight soccer five days after turning 50.'},
+ {n:'93',hd:'Over-80<br>league',who:'Shingo Shiozawa',at:'Tokyo, Japan',txt:'Tokyo’s Soccer For Life league opened an over-80 division in 2023. Its oldest player was 93, still turning out with a team of men in their 80s.',tie:'What’s your<br>excuse again?',src:'AFP via Taipei Times, 2023',url:'https://www.taipeitimes.com/News/sport/archives/2023/04/21/2003798347',one:'Tokyo has an over-80 soccer league. Its oldest player was 93.'},
+ {n:'45',hd:'World Cup<br>debut',who:'Essam El-Hadary',at:'Egypt',txt:'In 2018 he became the oldest player in World Cup history, in his first World Cup match. Then he saved a penalty in the first half.',tie:'Make the big<br>save tonight',src:'FIFA, 2018',url:'https://www.fifa.com/tournaments/mens/worldcup/2018russia/news/el-hadary-world-cup-history-2968573',one:'Essam El-Hadary was 45 when he saved a World Cup penalty.'},
+ {n:'74',hd:'Pro debut,<br>first goal',who:'Ezzeldin Bahader',at:'Cairo, Egypt',txt:'A retired civil engineer and grandfather of six, he signed as a pro and scored a penalty in his first match. Guinness World Records made it official in 2020.',tie:'It’s never<br>too late',src:'Guinness World Records, 2020',url:'https://guinnessworldrecords.com/world-records/370408-oldest-active-football-soccer-player',one:'Ezzeldin Bahader made his pro debut at 74, and scored.'},
+ {n:'42',hd:'Oldest World<br>Cup scorer',who:'Roger Milla',at:'Cameroon',txt:'He scored against Russia at the 1994 World Cup, aged 42 years and 39 days. More than 30 years later, nobody older has scored at one.',tie:'Your best goal<br>may be ahead',src:'Guinness World Records',url:'https://www.guinnessworldrecords.com/world-records/oldest-goalscorer-in-a-football-(soccer)-fifa-world-cup',one:'Roger Milla scored at a World Cup at 42.'},
+ {n:'41',hd:'Scored at six<br>World Cups',who:'Cristiano Ronaldo',at:'Portugal',txt:'In 2026 he became the first player to score at six World Cups, and the oldest to score in a World Cup knockout game.',tie:'Still hungry?<br>Good',src:'Fox Sports, 2026',url:'https://www.foxsports.com/stories/soccer/cristiano-ronaldo-oldest-player-world-cup-knockout-stage',one:'Cristiano Ronaldo scored at his sixth World Cup at 41.'}
+];
+function uncSeen(){var o={};Object.keys(S.flags).forEach(function(f){if(f.slice(0,2)==='u:'&&UNC[S.flags[f]])o[S.flags[f]]=f.slice(2)});return o}
+function uncFor(k){var f='u:'+k;if(S.flags[f]!=null&&UNC[S.flags[f]])return S.flags[f];if(k>D.today())return null;
+  var seen=uncSeen(),i=0;while(i<UNC.length&&(i in seen))i++;if(i>=UNC.length)i=Object.keys(S.flags).filter(function(x){return x.slice(0,2)==='u:'}).length%UNC.length;
+  S.flags[f]=i;setTimeout(save,50);return i}
+function uncCard(i,fresh){var u=UNC[i];if(!u)return '';
+  return '<section class="unc'+(fresh?' unlock':'')+'" aria-label="Hall of Unc: '+esc(u.who)+'"><div class="unck"><span>Big Unc energy</span><span>Hall of Unc</span></div><div class="uncn">'+u.n+'</div><div class="unch">'+u.hd+'</div><i class="uncr"></i>'+
+    '<p class="uncw">'+esc(u.who)+' · '+esc(u.at)+'</p><p class="unct">'+esc(u.txt)+'</p><div class="uncs"><b>'+u.tie+'</b></div><p class="uncsrc">Source: <a href="'+u.url+'" target="_blank" rel="noopener">'+esc(u.src)+'</a></p></section>'}
+function uncGame(k){var fresh=S.flags['u:'+k]==null,i=uncFor(k);if(i==null)return '';return uncCard(i,fresh)+(fresh?'<p class="uncsv">Saved to your Hall of Unc. Find it in the menu.</p>':'')}
+function uncSheet(){var seen=uncSeen(),ids=Object.keys(seen).map(Number).sort(function(a,b){return seen[b]<seen[a]?-1:1}),left=UNC.length-ids.length;
+  openSheet('<div class="sbody uncsheet"><span class="kick">Big Unc energy</span><h2 class="disp">Hall of Unc</h2><p>Real players who kept playing long after people said they were done. A new story unlocks on each game day.</p>'+
+    (ids.length?ids.map(function(i){return uncCard(i)}).join(''):'<p class="mut">Your first story unlocks on your next game day.</p>')+
+    (left>0?'<p class="mut uncleft">'+left+' more '+(left===1?'story':'stories')+' to unlock.</p>':'')+'</div>','Hall of Unc');rag(panel)}
 function hypeCard(k,g,dd){
   var first=!S.flags['h'+k],cls='hype'+(first?' unlock':''),h='';
   if(first&&k===D.today()){S.flags['h'+k]=1;setTimeout(save,50)}
@@ -807,7 +831,7 @@ function homeSheet(){
   openSheet('<div class="exh"><div class="cat">Your data</div></div>'+homeCard(false)+
     '<div class="homec plain"><b>Where your data is saved</b><span>'+(synced?'You are signed in through Claude, so your plan also syncs across your devices.':'Your plan is saved on this device only. If you clear your browser data or switch phones, it starts fresh.')+' Using the same browser and the Home Screen icon every time keeps everything in one place.</span></div>','Save to Home Screen');
 }
-function menuHTML(){return '<button type="button" role="menuitem" data-act="medit">'+IC.gear+'<span>Edit plan</span></button><button type="button" role="menuitem" data-act="mhome"><span class="mi">➕</span><span>Save to Home Screen'+(isStandalone()?' ✓':'')+'</span></button><button type="button" role="menuitem" data-act="mintro"><span class="mi">▶</span><span>Replay intro</span></button><button type="button" role="menuitem" data-act="mbk"><span class="mi">⇅</span><span>Back up or restore data</span></button>'}
+function menuHTML(){return '<button type="button" role="menuitem" data-act="medit">'+IC.gear+'<span>Edit plan</span></button><button type="button" role="menuitem" data-act="mhome"><span class="mi">➕</span><span>Save to Home Screen'+(isStandalone()?' ✓':'')+'</span></button><button type="button" role="menuitem" data-act="munc"><span class="mi">★</span><span>Hall of Unc</span></button><button type="button" role="menuitem" data-act="mintro"><span class="mi">▶</span><span>Replay intro</span></button><button type="button" role="menuitem" data-act="mbk"><span class="mi">⇅</span><span>Back up or restore data</span></button>'}
 function menuToggle(open){var m=$('#hmenu'),b=$('#gear');if(open==null)open=m.hidden;if(open){m.innerHTML=menuHTML();m.hidden=false;b.setAttribute('aria-expanded','true');var f=$('button',m);if(f)f.focus()}else{m.hidden=true;b.setAttribute('aria-expanded','false')}}
 document.addEventListener('click',function(e){var m=$('#hmenu');if(m&&!m.hidden&&!e.target.closest('.mwrapr'))menuToggle(false)},true);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist()}).catch(function(){})}catch(e){}
@@ -1144,7 +1168,7 @@ function render(){
   FIG.unmountWithin(main);
   document.body.classList.toggle('mday',UI.tab==='today'&&!!UI.mday);if(UI.tab!=='today')UI.mday=false;
   main.innerHTML='<div class="'+(anim?'view':'')+'">'+h+'</div>';
-  figs(main);
+  figs(main);if($('.unc',main))rag(main);
 }
 function go(tab){if(tab==='settings'&&UI.tab!=='settings')UI.prev=UI.tab;UI.tab=tab;UI.erase=false;render();window.scrollTo({top:0,behavior:'instant' in window?'instant':'auto'})}
 
@@ -1309,6 +1333,7 @@ document.addEventListener('click',function(e){
     case 'mintro':menuToggle(false);UI.preview=true;UI.draft=null;UI.step=0;UI.dir=1;openSetup();break;
     case 'pvexit':endPreview();break;
     case 'mbk':menuToggle(false);bkSheet();break;
+    case 'munc':menuToggle(false);uncSheet();break;
     case 'bksave':bkFile('second-half-backup-'+D.today()+'.json',bkText());break;
     case 'bkcopy':bkCopy(bkText());break;
     case 'bkpaste':{var pt=$('#bkin');bkCheck(pt?pt.value:'');break}
@@ -1508,7 +1533,7 @@ var stageFig=null;
 function lastLineWords(el){var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n,tops=[];
   while(n=tw.nextNode()){var re=/\S+/g,m;while(m=re.exec(n.data)){var r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);var rc=r.getClientRects();if(rc.length)tops.push(Math.round(rc[rc.length-1].top))}}
   if(tops.length<4)return 9;var last=tops[tops.length-1],first=tops[0];if(last-first<4)return 9;return tops.filter(function(t){return Math.abs(t-last)<4}).length}
-function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
+function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.unc p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
   if(!el.offsetParent)return;el.style.maxWidth='';if(lastLineWords(el)>2)return;var w=el.getBoundingClientRect().width,k=0.96;
   while(k>0.55){el.style.maxWidth=Math.floor(w*k)+'px';if(lastLineWords(el)>2)return;k-=0.04}el.style.maxWidth=''})};
   go();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go)}
@@ -1550,7 +1575,7 @@ function renderSetup(){
     h+='<div class="obbuild"><div class="spin" aria-hidden="true">'+MARK+'</div><h1 class="disp">Building your plan</h1><ul>'+BL.map(function(x,i){return '<li style="animation-delay:'+(300+i*550)+'ms">'+IC.check+'<span>'+x+'</span></li>'}).join('')+'</ul></div>';ok=false}
   if(st==='promise'){var WP=[['Week 1','You won\u2019t feel much yet. That\u2019s normal. Your body is learning the moves.'],['Week 2','Less soreness after the same work. Your legs are adapting.'],['Week 3','You start to notice. A quicker first step. More left late in games.'],['Week 4','We retest your speed, so you can see the gains for yourself.']];
     h+='<div class="pillk"><b>What to expect</b><span>Change is quiet, then it isn\u2019t.</span></div><h1 class="disp">Give it 4 weeks</h1><ol class="obwp">'+WP.map(function(w,i){return '<li style="animation-delay:'+(150+i*220)+'ms"><b>'+w[0]+'</b><span>'+w[1]+'</span></li>'}).join('')+'</ol>'}
-  if(st==='comeback'){h+='<div class="pillk"><b>The second half</b><span>Your comeback starts now.</span></div><h1 class="disp">Who\u2019s Unc now?</h1><p>Stronger and faster every week. Fresh when it counts.</p><div class="stage scene obscene" id="scene"></div>'}
+  if(st==='comeback'){h+='<div class="pillk"><b>The second half</b><span>Your comeback starts now.</span></div><h1 class="disp">Who\u2019s Unc now?</h1><p>Stronger and faster every week. Fresh when it counts.</p><div class="stage scene obscene" id="scene"></div>'+(function(){if(UI.uncI==null)UI.uncI=Math.floor(Math.random()*UNC.length);return '<div class="obunc"><b>Big Unc energy</b><p>'+esc(UNC[UI.uncI].one)+'</p></div>'})()}
   if(st==='install'){var SH='<svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 11v9h14v-9"/></svg>',DT='<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>',PL='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
     h+='<h1 class="disp">Save it to<br>your Home Screen</h1><p>It opens like an app and keeps your plan safe.</p><ol class="obhs"><li><div class="fr br"><span class="bar">'+SH+DT+'</span></div><b>Tap Share or \u22ee</b></li><li><div class="fr mn"><i></i><span>'+PL+'</span><i></i></div><b>Add to Home Screen</b></li><li><div class="fr hs"><i></i><i class="me">'+MARK+'</i><i></i><i></i><i></i><i></i></div><b>Open it from the icon</b></li></ol><p class="hint">Works in any browser. On a computer, skip this step.</p>'}
   if(st==='ready'){
