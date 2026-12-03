@@ -955,3 +955,26 @@ body.mday .top .gear[aria-expanded=true]{color:var(--blue)}
 .welcome .tag{white-space:nowrap;max-width:none;font-size:clamp(14px,4.3vw,22px)}
 .welcome .hero2{align-self:start;padding-top:4px}
 .welcome .cap2{font-size:clamp(28px,8.4vw,40px);line-height:1.04;margin-top:10px}
+
+.welcome .big.hook{font-size:clamp(40px,11.2vw,72px);line-height:.92;text-wrap:balance}
+.welcome .big.hook span{display:block;margin-top:4px}
+.obscene{margin:18px 0 0}
+.stage.scene.obscene svg{width:100%;height:auto;max-height:320px}
+.obwk{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:6px}
+.obwk li{display:grid;grid-template-columns:44px 26px 1fr;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--bg2);font-weight:600;opacity:0;transform:translateX(-10px);animation:obin .4s ease forwards}
+.obwk li b{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:18px;color:var(--ink3)}
+.obwk li .icn{width:22px;height:22px;fill:none;stroke:var(--blue);stroke-width:2}
+.obwk li.g{background:var(--blue);color:#fff}.obwk li.g b{color:#fff}.obwk li.g .icn{stroke:#fff}
+.obwk li.o{color:var(--ink3);background:transparent;border:1px dashed var(--line)}
+@keyframes obin{to{opacity:1;transform:none}}
+.obpr{list-style:none;margin:18px 0 10px;padding:0;display:grid;gap:18px}
+.obpr li b{display:block;font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:22px}
+.obpr li span{display:block;font-size:15px;color:var(--ink2);margin:2px 0 8px}
+.obpr li i{display:block;height:12px;border-radius:6px;background:var(--bg2);overflow:hidden}
+.obpr li em{display:block;height:100%;width:0;background:var(--blue);border-radius:6px;animation:obbar 1s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes obbar{to{width:var(--w)}}
+.sfoot .sfalt{display:block;margin:10px auto 0;font-weight:600;color:var(--ink2);min-height:40px}
+@media (prefers-reduced-motion:reduce){.obwk li{animation:none;opacity:1;transform:none}.obpr li em{animation:none;width:var(--w)}}
+.prog{display:flex}.prog i{flex:1}
+.obinst .homec>b,.obinst .homec>span{display:none}.obinst .homec{margin-top:16px}
+.sfoot{flex-wrap:wrap}.sfoot .sfalt{flex-basis:100%;text-align:center}

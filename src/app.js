@@ -1377,6 +1377,7 @@ document.addEventListener('click',function(e){
     case 'cc':{UI.cc[el.getAttribute('data-q')]=el.getAttribute('data-v');radio(el);var C=UI.cc,gb=$('[data-act=ccgo]',panel);if(gb)gb.disabled=!(C.legs&&C.sore&&C.pain&&C.focus);break}
     case 'ccgo':cycleResult();break;
     case 'filter':UI.filter=el.getAttribute('data-v');$$('.chips button').forEach(function(b){b.setAttribute('aria-pressed',b===el)});refreshGrid();break;
+    case 'stmrw':UI.tmrw=1;setupNext(1);break;
     case 'set':onSet(el.getAttribute('data-f'),el.getAttribute('data-v'));break;
     case 'appx':{S.flags[el.getAttribute('data-f')]=+el.getAttribute('data-v');save();var y=scrollY;render();scrollTo(0,y);toast(el.getAttribute('data-v')==='1'?'Second Half exercises are back for today.':'Back to your app for today.')}break;
     case 'appt':{var tg=target(),c=el.getAttribute('data-v');tg.apps=Object.assign({},tg.apps||{});if(c in tg.apps)delete tg.apps[c];else tg.apps[c]='';changed()}break;
@@ -1411,6 +1412,7 @@ var nmT=0;
 document.addEventListener('input',function(e){
   if(e.target.id==='q'){UI.q=e.target.value;refreshGrid()}
   if(/^an_/.test(e.target.id)){var c=e.target.id.slice(3),tg=target();if(tg.apps&&c in tg.apps){tg.apps[c]=e.target.value.replace(/[\u0000-\u001f<>]/g,'').slice(0,24);if(!UI.draft){clearTimeout(nmT);nmT=setTimeout(function(){save()},400)}}}
+  if(e.target.id==='nm'&&UI.draft){var hh=$('#setup .step h1.disp');if(hh&&STEPS[UI.step]==='ready')hh.textContent='Your first week'+(e.target.value.trim()?', '+e.target.value.trim().slice(0,24):'')}
   if(e.target.id==='nm'){var v=e.target.value.replace(/[\u0000-\u001f<>]/g,'').slice(0,24);target().name=v;if(!UI.draft){clearTimeout(nmT);nmT=setTimeout(function(){save()},400)}}
 });
 document.addEventListener('submit',function(e){
@@ -1448,7 +1450,7 @@ sheet.addEventListener('click',function(e){if(e.target.classList.contains('bd'))
 window.addEventListener('scroll',function(){$('#top').classList.toggle('scrolled',scrollY>4)},{passive:true});
 
 /* ---- setup ---- */
-var STEPS=['welcome','mode','games','train','apps','body','ready'];
+var STEPS=['welcome','why1','why2','why3','mode','games','train','where','apps','body','install','ready'];
 function openSetup(){
   if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:'',apps:{}};
   $('#setup').hidden=false;renderSetup();
@@ -1507,39 +1509,49 @@ function renderSetup(){
   FIG.unmountWithin(el);
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
-      '<div class="hero2"><h1 class="big">Second<br><span>Half</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p>'+
+      '<div class="hero2"><h1 class="big hook">You\u2019re not done with soccer. <span>You\u2019re in the second half.</span></h1><p class="tag">Soccer and futsal training for grown-ups.</p>'+
       '<div class="stage scene" id="scene"></div>'+
       '</div>'+
-      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Build my plan</button><span class="mut">Six quick questions.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
-    el.innerHTML=pvBar()+h;figs(el);SCENE.mount($('#scene',el));return;
+      '<div class="cta"><button type="button" class="btn blue" data-act="snext">Let\u2019s go</button><span class="mut">Takes about a minute.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
+    el.innerHTML=pvBar()+h;figs(el);SCENE.mount($('#scene',el),{nocap:1});return;
   }
   var n=STEPS.indexOf(st);
   h='<div class="sbar"><button type="button" class="link" data-act="sback" aria-label="Back">'+IC.left.replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2"')+'</button><div class="prog" aria-label="Step '+n+' of '+(STEPS.length-1)+'">'+STEPS.slice(1).map(function(x,i){return i+1}).map(function(i){return '<i class="'+(i<=n?'on':'')+'"></i>'}).join('')+'</div></div><div class="sbody"><div class="step'+(UI.dir<0?' back':'')+'">';
   var ok=true;
+  if(st==='why1'){h+='<div class="pillk"><b>The problem</b><span>Grown-up soccer has a grown-up problem.</span></div><h1 class="disp">They call you Unc.</h1><p>Soccer is a blast. Until you\u2019re sore for days and flat on game night.</p><div class="stage scene obscene" id="scene"></div>'}
+  if(st==='why2'){var WK=[['Mon','Primer','bolt',''],['Tue','Game night','net','g'],['Wed','Recovery','moon',''],['Thu','Run','speed',''],['Fri','Rest','','o'],['Sat','Leg day','dumbbell',''],['Sun','Ball work','ball','']];
+    h+='<div class="pillk"><b>The fix</b><span>A plan that fits your life.</span></div><h1 class="disp">A week built around your games.</h1><p>Hard days early. A light day before. Fresh legs at kickoff. All of it around work, family and any training you already do.</p><ul class="obwk">'+WK.map(function(w,i){return '<li class="'+w[3]+'" style="animation-delay:'+(150+i*160)+'ms"><b>'+w[0]+'</b>'+(w[2]?icon(w[2]):'<i class="icn"></i>')+'<span>'+w[1]+'</span></li>'}).join('')+'</ul>'}
+  if(st==='why3'){var PR=[['Nordic curls','About half as many hamstring injuries',51],['Copenhagen plank','41% fewer groin problems',41],['Balance training','35% fewer repeat ankle sprains',35]];
+    h+='<div class="pillk"><b>The proof</b><span>No fads. No guesswork.</span></div><h1 class="disp">Backed by real sports science.</h1><p>Every exercise shows the studies behind it. A few of the big ones:</p><ul class="obpr">'+PR.map(function(r,i){return '<li><b>'+r[0]+'</b><span>'+r[1]+'</span><i><em style="--w:'+r[2]+'%;animation-delay:'+(250+i*250)+'ms"></em></i></li>'}).join('')+'</ul><p class="hint">From trials in soccer players and other athletes. Sources are in each exercise guide.</p>'}
   if(st==='mode'){h+='<h1 class="disp">What do you play?</h1><p>Futsal, small-sided and full field ask different things of your legs. You can change this any time.</p>'+CTL.mode(p);ok=!!p.mode;
     if(p.mode)h+='<p class="hint" style="margin-top:14px">'+esc(MODES[p.mode].demand)+'</p>'}
   if(st==='games'){h+='<div class="pillk"><b>Crush your games</b><span>Stronger week by week. Best legs at kickoff.</span></div>'+'<h1 class="disp">When are your games?</h1><p>The whole week is built around these. League games are the ones that matter; pickup is where we pace you.</p>'+CTL.games(p);
     if(!p.games.some(Boolean))h+='<p class="hint">No regular games right now? That works too. We will space your sessions evenly.</p>'}
-  if(st==='train'){h+='<div class="pillk"><b>Train smarter</b><span>A plan that adapts to work, family and game night.</span></div>'+'<h1 class="disp">How much time do you have?</h1><p>Be realistic. A plan you finish beats a plan you skip.</p>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+focusCtl(p,true)}
+  if(st==='train'){h+='<div class="pillk"><b>Train smarter</b><span>A plan that adapts to work, family and game night.</span></div>'+'<h1 class="disp">How much time do you have?</h1><p>Be realistic. A plan you finish beats a plan you skip.</p>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+focusCtl(p,true)}
+  if(st==='where'){h+='<h1 class="disp">Where do you train?</h1><p>We pick exercises that match what you have. Every gym exercise also has a no-equipment swap.</p>'+field('Equipment','',CTL.equip(p))}
   if(st==='apps'){h+='<div class="pillk"><b>Works with your plans</b><span>No more plans that fight each other.</span></div><h1 class="disp">Do you use other apps or workout plans?</h1><p>You might already follow a lifting app, a running plan or a ball-skills program. Tell us what you use. On those days we point you to it instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app or plan for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that have bothered you in the last couple of years.',CTL.spots(p))}
+  if(st==='install'){h+='<h1 class="disp">Save it to your Home Screen.</h1><p>Second Half is a free web app. Saving it to your Home Screen gives it an icon and keeps your plan and progress safe on this phone. Otherwise your browser can clear it.</p><div class="obinst">'+homeCard(false)+'</div>'}
   if(st==='ready'){
     var tmp=D.template(p);
-    h+='<h1 class="disp">Your week</h1><p>Hard days land furthest from your games. Recovery comes the day after. Here is week 1:</p><ul class="preview">'+tmp.roles.map(function(r,i){var c={n:1,start:D.monday(D.today()),intensity:0,focus:null};var d=D.build(p,c,D.add(c.start,i));return '<li class="'+(r.k==='G'?'g':'')+'"><b>'+D.DOW[i]+'</b><span>'+esc(d.title)+'</span></li>'}).join('')+'</ul>'+
-      (tmp.notes.length?'<p class="hint">'+tmp.notes.map(esc).join(' ')+'</p>':'')+homeCard(false)+field('Your first name','Optional.','<input class="txt" id="nm" type="text" maxlength="24" autocomplete="given-name" value="'+esc(p.name)+'" placeholder="First name">');
+    h+='<div class="pillk"><b>Every great comeback happens in the second half</b><span>Yours starts now.</span></div><h1 class="disp">Your first week'+(p.name?', '+esc(p.name):'')+'</h1><p>Hard days land furthest from your games. Recovery comes the day after.</p>'+field('Your first name','Optional.','<input class="txt" id="nm" type="text" maxlength="24" autocomplete="given-name" value="'+esc(p.name)+'" placeholder="First name">')+'<ul class="preview">'+tmp.roles.map(function(r,i){var c={n:1,start:D.monday(D.today()),intensity:0,focus:null};var d=D.build(p,c,D.add(c.start,i));return '<li class="'+(r.k==='G'?'g':'')+'"><b>'+D.DOW[i]+'</b><span>'+esc(d.title)+'</span></li>'}).join('')+'</ul>'+
+      (tmp.notes.length?'<p class="hint">'+tmp.notes.map(esc).join(' ')+'</p>':'');
   }
-  h+='</div></div><div class="sfoot"><button type="button" class="btn blue" data-act="snext"'+(ok?'':' disabled')+'>'+(st==='ready'?(UI.preview?'Finish preview':'Start week 1'):'Continue')+'</button></div>';
+  h+='</div></div><div class="sfoot"><button type="button" class="btn blue" data-act="snext"'+(ok?'':' disabled')+'>'+(st==='ready'?(UI.preview?'Finish preview':'Start today'):st==='install'?'I\u2019ve saved it, or I\u2019ll do it later':'Continue')+'</button>'+(st==='ready'&&!UI.preview?'<button type="button" class="link sfalt" data-act="stmrw">Start tomorrow</button>':'')+'</div>';
   el.innerHTML=pvBar()+h;el.scrollTop=0;
+  if(st==='why1')SCENE.mount($('#scene',el),{nocap:1,a:1800,b:9400,still:7000});
 }
 function setupNext(dir){
   UI.dir=dir;
   if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
     var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
-    S.flags.since=D.today();UI.draft=null;UI.step=0;UI.tab='today';UI.date=null;save();
-    $('#setup').hidden=true;FIG.unmountWithin($('#setup'));$('#setup').innerHTML='';render();toast('Week 1 is ready. Let’s go.');return;
+    S.flags.since=D.today();UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?D.add(D.today(),1):null;var tm=UI.tmrw;UI.tmrw=0;save();
+    $('#setup').hidden=true;FIG.unmountWithin($('#setup'));$('#setup').innerHTML='';render();toast(tm?'Day 1 is tomorrow. Here it is.':'Week 1 is ready. Let’s go.');return;
   }
-  UI.step=Math.max(0,Math.min(STEPS.length-1,UI.step+dir));renderSetup();
+  UI.step=Math.max(0,Math.min(STEPS.length-1,UI.step+dir));
+  if(STEPS[UI.step]==='install'&&isStandalone()&&!UI.preview)UI.step=Math.max(0,Math.min(STEPS.length-1,UI.step+dir));
+  renderSetup();
 }
 
 /* ---- merge two copies of the state so an older device never wipes newer data ---- */
