@@ -1516,10 +1516,9 @@ function renderSetup(){
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
       '<div class="hero2"><h1 class="big hook h2l">Soccer training that adapts to your adult life</h1><p class="tag tag3">Balance training and recovery. Always improve. Always fresh on game day.</p><div class="slab" aria-label="You\u2019re not done with soccer. You\u2019re in the second half."><span>You\u2019re not done with soccer</span><b>You\u2019re in the second half</b></div>'+
-      '<div class="stage scene" id="scene"></div>'+
       '</div>'+
-      '<div class="cta"><button type="button" class="btn blue go" data-act="snext">Let\u2019s go!</button><span class="mut">Takes about a minute.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
-    el.innerHTML=pvBar()+h;figs(el);SCENE.mount($('#scene',el),{nocap:1,a:20300,b:27400,slow:1,once:1,still:27400});return;
+      '<div class="cta"><button type="button" class="btn blue go" data-act="snext"><span>Let\u2019s go!</span>'+icon('ball','goball')+'</button><span class="mut">Takes about a minute.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
+    el.innerHTML=pvBar()+h;figs(el);return;
   }
   var n=STEPS.indexOf(st);
   h='<div class="sbar"><button type="button" class="link" data-act="sback" aria-label="Back">'+IC.left.replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2"')+'</button>'+phaseBar(st)+'</div><div class="sbody"><div class="step'+(UI.dir<0?' back':'')+'">';
