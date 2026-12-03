@@ -1070,3 +1070,11 @@ body.mday .top .gear[aria-expanded=true]{color:var(--blue)}
 .welcome .slab span{font-size:clamp(18px,5.3vw,28px)}
 .welcome .tag.tag3{font-size:clamp(16px,4.8vw,21px)}
 @media (max-height:720px){.welcome .big.h2l{font-size:clamp(42px,12.5vw,76px)}}
+.welcome .hero2{align-self:start;margin-top:clamp(16px,4vh,40px)}
+.welcome .big.h2l{text-wrap:balance}
+.welcome .big.h2l{font-size:clamp(44px,12.6vw,84px);white-space:nowrap}
+@media (max-height:720px){.welcome .big.h2l{font-size:clamp(40px,11.4vw,70px)}}
+.welcome{grid-template-rows:auto auto auto 1fr}
+.welcome .cta{position:relative;margin-top:32px;background:none;padding-top:0}
+.welcome{display:flex;flex-direction:column;justify-content:center}
+.welcome .hero2{margin-top:22px;align-self:stretch}
