@@ -1012,3 +1012,5 @@ body.mday .top .gear[aria-expanded=true]{color:var(--blue)}
 .welcome .big.hook + .tag{margin-top:14px}
 .obpr .cite{display:block;margin-top:6px;font-size:12px;color:var(--ink3);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;text-wrap:pretty}
 .obpr{gap:16px}
+.welcome .tag.tag2{white-space:normal;font-size:clamp(15px,4.2vw,19px);font-weight:500;line-height:1.4;color:var(--ink2);text-wrap:pretty;max-width:36ch}
+.welcome .tag2 b{color:var(--ink);font-weight:800}
