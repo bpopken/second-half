@@ -1515,7 +1515,7 @@ function renderSetup(){
   FIG.unmountWithin(el);
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
-      '<div class="hero2"><h1 class="big hook">You\u2019re not done with soccer <span>You\u2019re in the second half</span></h1><p class="tag tag2"><span>Training that adapts to your real, grown-up life.</span><span>Balance and optimize training and recovery.</span><span>So you\u2019re always improving.</span><span>And always fresh on game day.</span></p>'+
+      '<div class="hero2"><h1 class="big hook h2l">Soccer training that adapts to your adult life</h1><p class="tag tag3">Balance training and recovery. Always improve. Always fresh on game day.</p><div class="slab" aria-label="You\u2019re not done with soccer. You\u2019re in the second half."><span>You\u2019re not done with soccer</span><b>You\u2019re in the second half</b></div>'+
       '<div class="stage scene" id="scene"></div>'+
       '</div>'+
       '<div class="cta"><button type="button" class="btn blue go" data-act="snext">Let\u2019s go!</button><span class="mut">Takes about a minute.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
