@@ -199,7 +199,7 @@ var MOVES=(function(){
   M.uncdribble=Object.assign({},M.dribbling);M.uncpass=Object.assign({},M.wallpass);
   ['uncwalk','uncvolley','unctackle','uncpen','uncdive','uncdance','unchead','uncdribble','uncpass'].forEach(function(k){M[k].vb='22 14 218 174'});
   M._gait=gait;M._off=off;
-  M.test10=M.accel;M.test5105=M.shuttle;
+  M.test10=M.accel;M.test20=M.accel;M.test5105=M.shuttle;
   M.bwsquat=Object.assign({},M.squat,{gob:0});M.bprow=M.row;
   M.heeltoe=M.walk;M.bikeeasy=M.bike;M.biketempo=M.bike;M.bikeint=M.bike;M.cooldown=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
   M.slstand={hi:['nS','nT'],k:[

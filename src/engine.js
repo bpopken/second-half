@@ -89,9 +89,9 @@ var ENG=(function(){
       items.push(warm(c));
       if(c.wk===0||c.wk===3){
         var re=c.wk===3;
-        items.push(it('test10','Best of 3',re?'Retest: same surface, same timing method as week 1.':'Your baseline. Full rest, about 2 minutes, between tries.'));
+        items.push(it('test20','Best of 3',re?'Retest: same surface, same start, same timing method as week 1.':'Your baseline. Full rest, about 2 minutes, between tries.'));
         items.push(it('test5105','Best of 2 each way',re?'Retest: same cones, same timing method.':'Your baseline. Walk back and rest fully.'));
-        items[items.length-1].test='a5105';items[items.length-2].test='d10';
+        items[items.length-1].test='a5105';items[items.length-2].test='d20';
       }
       if(c.focus==='plyo'){items=items.concat(plyoBlock(c,'main'))}else{
       items.push(it('snapdown','2'+X+'5','Freeze each landing for 2 seconds.'));
@@ -236,7 +236,7 @@ var ENG=(function(){
     var changed=false;
     day.sessions.forEach(function(s){
       if(hard.indexOf(s.id)<0)return;
-      s.items=s.items.filter(function(x){return TRIM.concat(['test10','test5105']).indexOf(x.ex)<0||(changed=true,false)});
+      s.items=s.items.filter(function(x){return TRIM.concat(['test10','test20','test5105']).indexOf(x.ex)<0||(changed=true,false)});
       s.items.forEach(function(x){var m=/^(\d+)( × .*)$/.exec(x.dose||'');if(m&&+m[1]>1&&x.ex!=='warmup'){x.dose=(+m[1]-1)+m[2];changed=true}});
     });
     if(changed){day.adjusted=1;day.load=Math.max(1,day.load-1.5)}

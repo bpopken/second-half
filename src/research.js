@@ -86,3 +86,4 @@ var EVD={
   test10:{l:2,t:'Sprint times are a simple way to track progress and fatigue. In a 14-week study of young female players, sprint times reflected training load better than jump tests.',r:['poehling2018']},
   test5105:{l:2,t:'A standard test of change-of-direction speed. Sprint tests can also flag building fatigue across a season.',r:['poehling2018']}
 };
+if(typeof EVD!=='undefined'&&EVD.test10&&!EVD.test20)EVD.test20=EVD.test10;

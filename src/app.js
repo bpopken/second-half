@@ -43,7 +43,7 @@ function clean(o){
     s.moves[m]={to:/^\d{4}-\d\d-\d\d$/.test(v.to)?v.to:null,kind:['move','fold','drop'].indexOf(v.kind)>=0?v.kind:'drop',trim:!!v.trim};if(!s.moves[m].to)s.moves[m].kind='drop'});
   ['gp','gc'].forEach(function(f){if(o[f]&&typeof o[f]==='object')Object.keys(o[f]).forEach(function(k){if(/^\d{4}-\d\d-\d\d$/.test(k)){var v=clamp(o[f][k],0,f==='gp'?5:31);s[f][k]=v}})});
   if(o.tests&&typeof o.tests==='object')Object.keys(o.tests).forEach(function(n){if(!/^\d{1,3}$/.test(n))return;var t=o.tests[n],out={};
-    ['base','re'].forEach(function(sl){var x=t&&t[sl];if(!x)return;var y={};['d10','a5105'].forEach(function(f){var v=+x[f];if(v>=1&&v<=15)y[f]=Math.round(v*100)/100});if(Object.keys(y).length){y.date=typeof x.date==='string'?x.date.slice(0,10):'';out[sl]=y}});
+    ['base','re'].forEach(function(sl){var x=t&&t[sl];if(!x)return;var y={};['d10','d20','a5105'].forEach(function(f){var v=+x[f];if(v>=1&&v<=15)y[f]=Math.round(v*100)/100});if(Object.keys(y).length){y.date=typeof x.date==='string'?x.date.slice(0,10):'';out[sl]=y}});
     if(Object.keys(out).length)s.tests[n]=out});
   Object.keys(s.checks).forEach(function(k){var c=s.checks[k];if(!c||typeof c!=='object')delete s.checks[k];else s.checks[k]={legs:clamp(c.legs,0,3),sleep:clamp(c.sleep,0,2),pain:clamp(c.pain,0,2)}});
   Object.keys(s.log).forEach(function(k){if(s.log[k]!==1&&s.log[k]!==2)delete s.log[k]});
@@ -117,7 +117,7 @@ function cleanAdj(a){
   if(a.sw&&typeof a.sw==='object'){r.sw={};Object.keys(a.sw).forEach(function(e){var v=a.sw[e];if(!okx(e)||!v||!okx(v.from))return;var o={from:v.from,base:okx(v.base)?v.base:v.from,add:!!v.add};if(v.prev&&okx(v.prev.ex))o.prev={ex:v.prev.ex,dose:str(v.prev.dose,40),note:str(v.prev.note,160)};r.sw[e]=o})}
   if(a.dose&&typeof a.dose==='object')Object.keys(a.dose).forEach(function(e){if(okx(e))r.dose[e]=str(a.dose[e],40)});
   if(a.swap&&typeof a.swap==='object')Object.keys(a.swap).forEach(function(e){var v=a.swap[e];if(okx(e)&&v&&okx(v.ex))r.swap[e]={ex:v.ex,dose:str(v.dose,40),note:str(v.note,160)}});
-  if(Array.isArray(a.add))a.add.slice(0,12).forEach(function(x){if(x&&okx(x.ex)){var o={ex:x.ex,dose:str(x.dose,40),note:str(x.note,160),at:x.at==='start'?'start':x.at==='afterwarm'?'afterwarm':'end'};if(['d10','a5105'].indexOf(x.test)>=0)o.test=x.test;var nm=str(x.nm||x.name,48);if(nm)o.nm=nm;r.add.push(o)}});
+  if(Array.isArray(a.add))a.add.slice(0,12).forEach(function(x){if(x&&okx(x.ex)){var o={ex:x.ex,dose:str(x.dose,40),note:str(x.note,160),at:x.at==='start'?'start':x.at==='afterwarm'?'afterwarm':'end'};if(['d10','d20','a5105'].indexOf(x.test)>=0)o.test=x.test;var nm=str(x.nm||x.name,48);if(nm)o.nm=nm;r.add.push(o)}});
   return r;
 }
 function clamp(v,a,b){v=Math.round(+v||0);return Math.max(a,Math.min(b,v))}
@@ -332,7 +332,7 @@ function earned(){
   var c=counts(),e={};
   if(c.done)e.first=1;if(c.games)e.game=1;if(c.checks>=5)e.checkin=1;if(c.proof>=10)e.proof=1;if(c.run>=10)e.engine=1;if(c.done>=100)e.hundred=1;
   if(Object.keys(S.seen).length>=12)e.scholar=1;if(S.cyc.length>=2)e.cycle=1;if(S.cyc.length>=4)e.cycles3=1;
-  Object.keys(S.tests).forEach(function(n){var T=S.tests[n];if(T.base&&T.re&&T.base.d10&&T.re.d10&&T.re.d10<T.base.d10)e.faster=1});
+  Object.keys(S.tests).forEach(function(n){var T=S.tests[n];var sf=sprF(T);if(sf&&T.re[sf]<T.base[sf])e.faster=1});
   if(S.cyc.some(function(c){return (c.plyo||1)>=2}))e.levelup=1;
   if(S.flags.early)e.early=1;if(S.flags.comeback)e.comeback=1;
   if(!S.cyc.length)return e;
@@ -469,7 +469,7 @@ function testRow(it,day){
   var x=EX[it.ex],sl=day.wk===3?'re':'base',n=day.cyc.n,cur=(S.tests[n]&&S.tests[n][sl]&&S.tests[n][sl][it.test]),v=S.log[it.key];
   return '<li class="item test'+(v===1?' done':'')+'"><button type="button" class="open" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'" aria-label="Open '+esc(x.n)+' guide"></button>'+
     '<div class="th"><svg data-th="'+it.ex+'" aria-hidden="true"></svg></div><div class="it"><div class="nm">'+esc(x.n)+'</div><div class="ds">'+esc(it.dose)+'</div>'+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+
-    '<form class="tin" data-k="'+esc(it.key)+'" data-test="'+it.test+'" data-sl="'+sl+'" data-n="'+n+'"><label class="sr" for="t'+it.test+n+sl+'">Best time in seconds</label><input id="t'+it.test+n+sl+'" inputmode="decimal" autocomplete="off" placeholder="'+(it.test==='d10'?'1.95':'5.10')+'" value="'+(cur||'')+'"><span>s</span><button type="submit" class="btn sm '+(cur?'ghost':'blue')+'">'+(cur?'Update':'Save')+'</button></form><div class="terr" role="alert"></div></div>'+
+    '<form class="tin" data-k="'+esc(it.key)+'" data-test="'+it.test+'" data-sl="'+sl+'" data-n="'+n+'"><label class="sr" for="t'+it.test+n+sl+'">Best time in seconds</label><input id="t'+it.test+n+sl+'" inputmode="decimal" autocomplete="off" placeholder="'+(it.test==='d20'?'3.40':it.test==='d10'?'1.95':'5.10')+'" value="'+(cur||'')+'"><span>s</span><button type="submit" class="btn sm '+(cur?'ghost':'blue')+'">'+(cur?'Update':'Save')+'</button></form><div class="terr" role="alert"></div></div>'+
     '<span class="tok'+(v===1?'':' hide')+'" aria-hidden="true"><i>'+IC.check+'</i></span></li>';
 }
 // exercises checked off before (any day except the one shown): first-timers get steps open
@@ -618,6 +618,12 @@ function trophy(k,cls){return TROPHY[k]?'<svg class="trophy'+(cls?' '+cls:'')+'"
 function cycRing(n){return '<svg class="cring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" class="cr0"/>'+[0,1,2,3].map(function(i){return '<circle cx="60" cy="60" r="44" class="cr q'+i+'" pathLength="400" stroke-dasharray="94 306" stroke-dashoffset="'+(-(i*100+3))+'" transform="rotate(-90 60 60)"/>'}).join('')+'<text x="60" y="78" text-anchor="middle" class="crn">'+n+'</text></svg>'}
 function wrCycle(){var c=curCyc();if(!c)return null;var cw=Math.floor(D.diff(c.start,D.today())/7);
   if(cw>=3)return {c:c,live:true};return S.cyc.length>1?{c:S.cyc[S.cyc.length-2],live:false}:null}
+function sprF(T){var b=T&&T.base,r=T&&T.re;if(!b||!r)return null;return b.d20&&r.d20?'d20':b.d10&&r.d10?'d10':null}
+function testDue(){var c=curCyc();if(!c||UI.preview)return '';var t=D.today(),cw=Math.floor(D.diff(c.start,t)/7),sl=cw<=1?'base':cw>=3?'re':null;if(!sl)return '';
+  var T=(S.tests[c.n]||{})[sl]||{};if(T.d20||T.d10)return '';var wk=sl==='base'?0:3,when=null;
+  for(var i=0;i<7;i++){var k=D.add(c.start,wk*7+i),d=plan(k);if(d&&d.list.some(function(it){return it.test}))when=k}
+  if(when&&when>=t)return '';var done=cw>=4;
+  return '<div class="note blue tnote"><div class="ic">'+icon('watch')+'</div><div><h3>'+(done?'Test before your next cycle':sl==='base'?'Speed test still to do':'Retest still to do')+'</h3><p>'+(done?'Do your 20 m sprint and shuttle now. They set the comparison for cycle '+(c.n+1)+'.':sl==='base'?'Your week 1 numbers are the starting line. Do it on any fresh day, never the day after a game.':'Your week 4 numbers show how much faster you got. Do it on any fresh day, never the day after a game.')+'</p></div><div class="acts"><button type="button" class="btn blue sm" data-act="logtest" data-v="'+sl+'">Log my test</button></div></div>'}
 function wrData(c){
   var t=D.today(),end=D.add(c.start,27),ex={},days=0,dt=0,tot=0,dn=0,games=0,runs=0,proof=0,legs=[0,0,0,0],pain=0,wk=[],nchk=0;
   for(var w=0;w<4;w++){var m=D.add(c.start,w*7),ws={t:0,d:0};
@@ -632,12 +638,12 @@ function wrData(c){
   var skip=['warmup','cooldown','walk','mobility','foamroll','wgs','heeltoe'],top=null,tn=0;
   Object.keys(ex).forEach(function(id){var n=Object.keys(ex[id]).length;if(skip.indexOf(id)<0&&EX[id]&&n>tn){tn=n;top=id}});
   var T=S.tests[c.n]||{},b=T.base||{},r=T.re||{},sp=null;
-  if(b.d10&&r.d10)sp={b:b.d10,r:r.d10,d:b.d10-r.d10,sb:b.a5105,sr:r.a5105};
+  var sf=sprF(T);if(sf)sp={b:b[sf],r:r[sf],d:b[sf]-r[sf],sb:b.a5105,sr:r.a5105,m:sf==='d20'?20:10};
   var pct=tot?dn/tot:0,best=-1,bp=-1;wk.forEach(function(x,i){var p=x.t?x.d/x.t:0;if(x.t&&p>bp){bp=p;best=i}});
   var perfect=wk.filter(function(x){return x.t&&x.d>=x.t}).length;
   return {c:c,tot:tot,dn:dn,pct:pct,days:days,dt:dt,games:games,runs:runs,proof:proof,top:top,tn:tn,sp:sp,legs:legs,nchk:nchk,pain:pain,wk:wk,best:best,bp:bp,perfect:perfect}}
 function wrType(d){var e=d.wk,early=(e[0].t+e[1].t)?(e[0].d+e[1].d)/(e[0].t+e[1].t):0,late=(e[2].t+e[3].t)?(e[2].d+e[3].d)/(e[2].t+e[3].t):0,fresh=d.nchk?d.legs[0]/d.nchk:0;
-  if(d.sp&&d.sp.d>=0.03)return ['rocket','The rocket','Your 10 m sprint dropped by '+d.sp.d.toFixed(2)+' seconds. That’s the step that wins you the loose ball.'];
+  if(d.sp&&d.sp.d>=(d.sp.m===20?0.05:0.03))return ['rocket','The rocket','Your '+d.sp.m+' m sprint dropped by '+d.sp.d.toFixed(2)+' seconds. That’s the step that wins you the loose ball.'];
   if(early<0.6&&late>=0.8)return ['comeback','The comeback','A slow start, then you finished strong. That’s the whole idea of the second half.'];
   if(d.pct>=0.9)return ['metronome','The metronome','You checked off '+Math.round(d.pct*100)+'% of your plan. Consistency beats intensity, and you proved it.'];
   if(d.runs>=6&&fresh>=0.5)return ['engine','The engine',d.runs+' runs done, and your legs felt fresh after most games. You’re the one still pressing late.'];
@@ -666,10 +672,10 @@ function wrSlides(){var d=WR.d,c=d.c,n=c.n,sl=[],low=d.pct<0.4,fmt=function(k){v
     (d.best>=0&&d.bp>0?'<p>Your best week: '+esc(D.PHASE[d.best].n)+', '+Math.round(d.bp*100)+'% done.</p>':'')]);
   if(d.top){var ev=EVD[d.top],fact=ev&&ev.t?ev.t.split('. ')[0].replace(/\.$/,'')+'.':'';
     sl.push(['w','<span class="wrk">Your most played move</span><div class="wrbig wrmove">'+esc(EX[d.top].n)+'</div><div class="wrsub blue">× '+d.tn+' sessions</div>'+(fact?'<p>'+esc(fact)+'</p>':'')+'<div class="wrrow"><span>Injury-proofing sessions</span><b>'+d.proof+'</b></div>'])}
-  if(d.sp){var cm=Math.round(d.sp.d*(10/d.sp.r)*100/10)*10;
-    sl.push(['b','<span class="wrk">Week 1 vs week 4</span><div class="wrbig">'+(d.sp.d>0.005?'You got<br>faster':'Holding<br>steady')+'</div><div class="wrgrid"><span>10 m sprint</span><b>'+d.sp.b.toFixed(2)+' → '+d.sp.r.toFixed(2)+' s</b>'+(d.sp.sb&&d.sp.sr?'<span>5-10-5 shuttle</span><b>'+d.sp.sb.toFixed(2)+' → '+d.sp.sr.toFixed(2)+' s</b>':'')+'</div>'+
-      (d.sp.d>0.005&&cm>=10?'<p>At your speed, that’s about '+cm+' cm of ground over 10 meters. That’s the difference on a loose ball.</p>':'<p>Speed comes slower than strength. Keep stacking cycles.</p>')])}
-  else sl.push(['b','<span class="wrk">Week 1 vs week 4</span><div class="wrbig">Log your<br>retest</div><p>Your week 4 speed test isn’t logged yet. Log it to see how much faster you got.</p>'+(WR.live?'<button type="button" class="wrbtn" data-act="wrtest">Log it now</button>':'')]);
+  if(d.sp){var cm=Math.round(d.sp.d*(d.sp.m/d.sp.r)*100/10)*10;
+    sl.push(['b','<span class="wrk">Week 1 vs week 4</span><div class="wrbig">'+(d.sp.d>0.005?'You got<br>faster':'Holding<br>steady')+'</div><div class="wrgrid"><span>'+d.sp.m+' m sprint</span><b>'+d.sp.b.toFixed(2)+' → '+d.sp.r.toFixed(2)+' s</b>'+(d.sp.sb&&d.sp.sr?'<span>5-10-5 shuttle</span><b>'+d.sp.sb.toFixed(2)+' → '+d.sp.sr.toFixed(2)+' s</b>':'')+'</div>'+
+      (d.sp.d>0.005&&cm>=10?'<p>At your speed, that’s about '+cm+' cm of ground over '+d.sp.m+' meters. That’s the difference on a loose ball.</p>':'<p>Speed comes slower than strength. Keep stacking cycles.</p>')])}
+  else sl.push(['b','<span class="wrk">Week 1 vs week 4</span><div class="wrbig">Log your<br>retest</div><p>Your week 4 speed test isn’t logged yet. Do it now: it shows how much faster you got, and sets the comparison for your next cycle.</p>'+(WR.live?'<button type="button" class="wrbtn" data-act="wrtest">Log it now</button>':'')]);
   var n2=d.nchk;sl.push(['k',trophy(WR.type[0],'big')+'<span class="wrk">Your Unc type</span><div class="wrbig blue2">'+WR.type[1].replace(' ','<br>')+'</div><p>'+esc(WR.type[2])+'</p>'+(n2?'<div class="wrlegs"><span>Legs after games</span><div>'+[0,1,2,3].map(function(i){return d.legs[i]?'<i class="l'+i+'" style="flex:'+d.legs[i]+'"></i>':''}).join('')+'</div><small>'+[['Fresh',d.legs[0]],['Normal',d.legs[1]],['Heavy or sore',d.legs[2]+d.legs[3]]].filter(function(x){return x[1]}).map(function(x){return x[0]+' '+x[1]}).join(' · ')+'</small></div>':'')]);
   var prev=wrRate(n-1),now=wrRate(n);
   sl.push(['w','<span class="wrk">Be honest</span><div class="wrbig wrmid">Rate yourself<br>as a player</div><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field.</p><div class="rate10 wr10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" data-act="wrrate" data-v="'+v+'" aria-pressed="'+(now===v)+'">'+v+'</button>'}).join('')+'</div>'+
@@ -700,6 +706,7 @@ function restToday(day,k,t){
   var h='',c=day.cyc;
   // notices
   var cur=curCyc(),cw=Math.floor(D.diff(cur.start,t)/7);
+  if(k===t){var td=testDue();if(td)h+=td}
   if(k===t&&cw>=3&&(cw>=4||D.dow(t)>=5))h+='<div class="note blue"><div class="ic">'+(cur.n+1)+'</div><div><h3>'+(cw>=4?'Cycle '+cur.n+' is done':'Cycle '+cur.n+' wraps up this week')+'</h3><p>A 1-minute check-in sets the dials for cycle '+(cur.n+1)+': harder, the same, or easier, plus a focus.</p></div><div class="acts"><button type="button" class="btn blue sm" data-act="wrap">See your recap</button><button type="button" class="btn ghost sm" data-act="cycle">Skip to the check-in</button></div></div>';
   var r=day.rd,ex='',exh='';
   if(r&&r.g&&!S.checks[r.g]&&k===t&&D.diff(r.g,k)<=2&&r.g>=(S.flags.since||''))h+=checkinCard(r.g);
@@ -748,13 +755,14 @@ function recapData(c){
   var lifts=Object.keys(S.wt).filter(function(e){return WT[e]&&EX[e]}).map(function(e){var H=S.wt[e].filter(function(x){return x.d>=c.start&&x.d<=end});if(!H.length)return null;return {n:EX[e].n.replace(/ \(.*\)/,''),a:wConv(H[0].w,H[0].u),z:wConv(H[H.length-1].w,H[H.length-1].u)}}).filter(Boolean);
   var T=S.tests[c.n]||{},b=T.base||{},r=T.re||{};
   var gl=Object.keys(S.gl).filter(function(k){return k>=c.start&&k<=end}).sort().map(function(k){return S.gl[k]});
-  return {c:c,games:games,dn:dn,tot:tot,lifts:lifts,d10:[b.d10,r.d10],a5:[b.a5105,r.a5105],gl:gl,end:end,done:t>end};
+  return {c:c,games:games,dn:dn,tot:tot,lifts:lifts,d10:[b.d10,r.d10],d20:[b.d20,r.d20],a5:[b.a5105,r.a5105],gl:gl,end:end,done:t>end};
 }
 function recapBanner(t){var c=curCyc(),prev=S.cyc.length>1?S.cyc[S.cyc.length-2]:null,dd=D.diff(c.start,t);
   var cy=dd>=25?c:(prev&&dd<7?prev:null);if(!cy||S.flags['rc'+cy.n])return '';
   return '<button type="button" class="recapb" data-act="recap" data-v="'+cy.n+'"><span class="tk">Cycle '+cy.n+' recap</span><b>Your second half, so far</b><span>Then vs now: lifts, speed, games and late-game legs.</span><span class="chev" aria-hidden="true">'+IC.right+'</span></button>'}
 function recapRows(R){
   var rows=[];R.lifts.slice(0,4).forEach(function(l){rows.push([l.n,wFmt(l.a)+' → '+wFmt(l.z),l.z>l.a])});
+  if(R.d20[0])rows.push(['20 m sprint',R.d20[0].toFixed(2)+' s'+(R.d20[1]?' → '+R.d20[1].toFixed(2)+' s':' → retest in week 4'),R.d20[1]&&R.d20[1]<R.d20[0]]);
   if(R.d10[0])rows.push(['10 m sprint',R.d10[0].toFixed(2)+' s'+(R.d10[1]?' → '+R.d10[1].toFixed(2)+' s':' → retest in week 4'),R.d10[1]&&R.d10[1]<R.d10[0]]);
   if(R.a5[0])rows.push(['5-10-5 shuttle',R.a5[0].toFixed(2)+' s'+(R.a5[1]?' → '+R.a5[1].toFixed(2)+' s':' → retest in week 4'),R.a5[1]&&R.a5[1]<R.a5[0]]);
   rows.push(['Games played',String(R.games),R.games>0]);
@@ -1098,7 +1106,7 @@ function gymRender(dir){
   var seg=L.map(function(z,j){var w=S.log[z.key];return '<i class="'+(w===1?'d':w===2?'s':'')+(j===GYM.i?' c':'')+'"></i>'}).join('');
   var body='';
   if(it.test){var sl=d.wk===3?'re':'base',n=d.cyc.n,cur=S.tests[n]&&S.tests[n][sl]&&S.tests[n][sl][it.test];
-    body='<form class="tin" data-k="'+esc(it.key)+'" data-test="'+it.test+'" data-sl="'+sl+'" data-n="'+n+'"><label class="sr" for="g'+it.test+'">Best time in seconds</label><input id="g'+it.test+'" inputmode="decimal" autocomplete="off" placeholder="'+(it.test==='d10'?'1.95':'5.10')+'" value="'+(cur||'')+'"><span>s</span><button type="submit" class="btn sm '+(cur?'ghost':'blue')+'">'+(cur?'Update':'Save time')+'</button></form><div class="terr" role="alert"></div>'}
+    body='<form class="tin" data-k="'+esc(it.key)+'" data-test="'+it.test+'" data-sl="'+sl+'" data-n="'+n+'"><label class="sr" for="g'+it.test+'">Best time in seconds</label><input id="g'+it.test+'" inputmode="decimal" autocomplete="off" placeholder="'+(it.test==='d20'?'3.40':it.test==='d10'?'1.95':'5.10')+'" value="'+(cur||'')+'"><span>s</span><button type="submit" class="btn sm '+(cur?'ghost':'blue')+'">'+(cur?'Update':'Save time')+'</button></form><div class="terr" role="alert"></div>'}
   gym.innerHTML='<div class="gin"><div class="gtop"><button type="button" class="gx" data-act="gclose" aria-label="Close workout">×</button><div class="gseg" aria-hidden="true">'+seg+'</div><span class="gct">'+(GYM.i+1)+' / '+L.length+'</span></div>'+
     '<div class="gmain'+(dir?' in'+dir:'')+'"><div class="gfig"><svg data-fig="'+it.ex+'" aria-hidden="true"></svg>'+(v===1?'<span class="gdone">'+IC.check+' Done</span>':v===2?'<span class="gdone sk">Skipped</span>':'')+'</div>'+
     '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it)+(WT[it.ex]?wBox(it,GYM.k):'')+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
@@ -1212,7 +1220,7 @@ function viewProgress(){
   h+='<section class="sect"><h2 class="disp">Your weeks</h2><div class="cal"><div></div>'+D.DOW.map(function(d){return '<div class="hd">'+d.charAt(0)+'</div>'}).join('')+rows+'</div>'+
     '<div class="legend"><span><i style="background:var(--blue)"></i>All done</span><span><i style="background:linear-gradient(to top,var(--blue) 50%,var(--blue-soft) 50%)"></i>Partly</span><span><i style="background:var(--orange)"></i>Game</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--bg3);background:var(--bg2)"></i>Missed</span><span><i style="box-shadow:inset 0 0 0 1px var(--line)"></i>Rest</span></div></section>';
   var cyN=S.cyc.slice().reverse().filter(function(c,i){return i===0||S.tests[c.n]}).slice(0,3);
-  h+='<section class="sect"><h2 class="disp">Speed tests</h2><p class="mut">10 m sprint and 5-10-5 shuttle, on leg day in week 1 and again in week 4. Hand timing is rough: treat changes under about 0.1 s as noise.</p>'+cyN.map(function(c){return testTable(c.n)}).join('')+'<div class="shacts" style="margin-top:12px"><button type="button" class="btn ghost sm" data-act="logtest">Log a test</button></div></section>';
+  h+='<section class="sect"><h2 class="disp">Speed tests</h2><p class="mut">Your numbers for progress: a 20 m sprint and the 5-10-5 shuttle, in week 1 and again in week 4. Film it if you can. Hand timing is rough, so treat changes under about 0.15 s as noise.</p>'+cyN.map(function(c){return testTable(c.n)}).join('')+'<div class="shacts" style="margin-top:12px"><button type="button" class="btn ghost sm" data-act="logtest">Log a test</button></div></section>';
   var cks=Object.keys(S.checks).sort().slice(-10);
   h+='<section class="sect"><h2 class="disp">Post-game readiness</h2>';
   if(cks.length)h+='<div class="spark" role="img" aria-label="Readiness after recent games">'+cks.map(function(g){var l=D.readiness(S.checks[g]);return '<div class="s '+['','a','r'][l]+'"><i style="height:'+[40,24,10][l]+'px"></i>'+esc(fmtDate(g))+'</div>'}).join('')+'</div><p class="cap" style="margin-top:8px">Tall blue: fresh. Amber: heavy legs. Red: pain or wrecked.</p>';
@@ -1343,14 +1351,14 @@ function fmtDelta(b,r){if(!b||!r)return '';var d=b-r,pc=Math.abs(d)/b*100;return
 function testTable(n){
   var T=S.tests[n]||{},b=T.base||{},r=T.re||{};
   return '<div class="tbl"><table class="dials tests"><thead><tr><th>Cycle '+n+'</th><th>Week 1</th><th>Week 4</th><th>Change</th></tr></thead><tbody>'+
-    [['d10','10 m sprint'],['a5105','5-10-5 shuttle']].map(function(x){return '<tr><td>'+esc(x[1])+'</td><td>'+(b[x[0]]?b[x[0]].toFixed(2)+' s':'\u00b7')+'</td><td>'+(r[x[0]]?r[x[0]].toFixed(2)+' s':'\u00b7')+'</td><td>'+(fmtDelta(b[x[0]],r[x[0]])||'\u00b7')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    [['d20','20 m sprint'],['d10','10 m sprint (older)'],['a5105','5-10-5 shuttle']].filter(function(x){return x[0]!=='d10'||b.d10||r.d10}).map(function(x){return '<tr><td>'+esc(x[1])+'</td><td>'+(b[x[0]]?b[x[0]].toFixed(2)+' s':'\u00b7')+'</td><td>'+(r[x[0]]?r[x[0]].toFixed(2)+' s':'\u00b7')+'</td><td>'+(fmtDelta(b[x[0]],r[x[0]])||'\u00b7')+'</td></tr>'}).join('')+'</tbody></table></div>';
 }
 function testSheet(){
   var c=curCyc(),sl=UI.tslot||'base',T=(S.tests[c.n]||{})[sl]||{};
   var h='<div class="exh" style="margin-top:6px"><div class="cat">Cycle '+c.n+' speed test</div><h2 class="disp">Log a test</h2></div><p class="mut" style="margin-top:8px">Missed it on leg day? Do it any time you are fresh: never the day after a game. Warm up first.</p>'+
     '<div class="q" role="radiogroup" aria-label="Which test"><div class="seg">'+[['base','Week 1 baseline'],['re','Week 4 retest']].map(function(o){return '<button type="button" role="radio" aria-checked="'+(sl===o[0])+'" data-act="tslot" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div></div>'+
-    '<ul class="items" style="margin-top:12px">'+[['d10','test10'],['a5105','test5105']].map(function(x){var e=EX[x[1]];return '<li class="item test"><button type="button" class="open" data-act="ex" data-ex="'+x[1]+'" aria-label="Open '+esc(e.n)+' guide"></button><div class="th"><svg data-th="'+x[1]+'" aria-hidden="true"></svg></div><div class="it"><div class="nm">'+esc(e.n)+'</div>'+
-      '<form class="tin" data-test="'+x[0]+'" data-sl="'+sl+'" data-n="'+c.n+'"><label class="sr" for="s'+x[0]+'">Best time in seconds</label><input id="s'+x[0]+'" inputmode="decimal" autocomplete="off" placeholder="'+(x[0]==='d10'?'1.95':'5.10')+'" value="'+(T[x[0]]||'')+'"><span>s</span><button type="submit" class="btn sm '+(T[x[0]]?'ghost':'blue')+'">'+(T[x[0]]?'Update':'Save')+'</button></form><div class="terr" role="alert"></div></div><span class="tok'+(T[x[0]]?'':' hide')+'" aria-hidden="true"><i>'+IC.check+'</i></span></li>'}).join('')+'</ul>'+
+    '<ul class="items" style="margin-top:12px">'+[['d20','test20'],['a5105','test5105']].map(function(x){var e=EX[x[1]];return '<li class="item test"><button type="button" class="open" data-act="ex" data-ex="'+x[1]+'" aria-label="Open '+esc(e.n)+' guide"></button><div class="th"><svg data-th="'+x[1]+'" aria-hidden="true"></svg></div><div class="it"><div class="nm">'+esc(e.n)+'</div>'+
+      '<form class="tin" data-test="'+x[0]+'" data-sl="'+sl+'" data-n="'+c.n+'"><label class="sr" for="s'+x[0]+'">Best time in seconds</label><input id="s'+x[0]+'" inputmode="decimal" autocomplete="off" placeholder="'+(x[0]==='d20'?'3.40':x[0]==='d10'?'1.95':'5.10')+'" value="'+(T[x[0]]||'')+'"><span>s</span><button type="submit" class="btn sm '+(T[x[0]]?'ghost':'blue')+'">'+(T[x[0]]?'Update':'Save')+'</button></form><div class="terr" role="alert"></div></div><span class="tok'+(T[x[0]]?'':' hide')+'" aria-hidden="true"><i>'+IC.check+'</i></span></li>'}).join('')+'</ul>'+
     '<div class="sect" style="margin-top:20px">'+testTable(c.n)+'</div>';
   var st=sheet.hidden?0:panel.scrollTop;openSheet(h,'Log a speed test');panel.scrollTop=st;figs(panel);
 }
@@ -1376,7 +1384,7 @@ function cycleResult(){
   var a=UI.cc,c=curCyc(),I=a.legs==='heavy'||a.sore==='wrecked'||a.pain==='yes'?-1:a.legs==='fresh'&&a.sore==='barely'?1:0;
   var t=D.today(),cw=Math.floor(D.diff(c.start,t)/7),start=cw>=4?D.monday(t):D.add(D.monday(t),7);
   var plyOn=c.focus==='plyo'||c.light==='plyo',lvl=c.plyo||1,gentle=S.profile.spots.indexOf('knees')>=0||S.profile.age==='50',cap=gentle?3:4,pmsg='';
-  if(plyOn){var T=S.tests[c.n]||{},slower=T.base&&T.re&&T.base.d10&&T.re.d10&&T.re.d10>T.base.d10+0.1,pd=plyoDays(c);
+  if(plyOn){var T=S.tests[c.n]||{},slower=(function(){var sf=sprF(T);return sf&&T.re[sf]>T.base[sf]+(sf==='d20'?0.15:0.1)})(),pd=plyoDays(c);
     if(a.land==='pain'){lvl=Math.max(1,lvl-1);pmsg='Plyometrics: back to level '+lvl+' because landings hurt. Pain on landing is a reason to see a physio.'}
     else if(a.land==='clean'&&a.pain!=='yes'&&pd>=4&&!slower&&lvl<cap){lvl++;pmsg='Plyometrics: up to level '+lvl+', '+D.PLY[lvl-1].n.toLowerCase()+'. Clean landings earned it.'}
     else pmsg='Plyometrics: staying at level '+lvl+(lvl>=cap?', the top level for you.':pd<4?'. You need at least 4 jump sessions in a cycle to move up.':slower?' while your 10 m time catches up.':' until landings feel quiet and controlled.')}
@@ -1521,7 +1529,7 @@ document.addEventListener('click',function(e){
     case 'wrtest':wrClose();UI.tslot='re';testSheet();break;
     case 'wrbuild':{var sg=WR.sg,cc0=curCyc(),pOn=cc0.focus==='plyo'||cc0.light==='plyo';UI.cc=Object.assign({},sg.cc);wrClose();if(pOn)cycleSheet();else cycleResult()}break;
     case 'wrdials':UI.cc=Object.assign({},WR.sg.cc);wrClose();cycleSheet();break;
-    case 'logtest':UI.tslot=UI.tslot||(Math.floor(D.diff(curCyc().start,D.today())/7)>=3?'re':'base');testSheet();break;
+    case 'logtest':if(el.getAttribute('data-v'))UI.tslot=el.getAttribute('data-v');UI.tslot=UI.tslot||(Math.floor(D.diff(curCyc().start,D.today())/7)>=3?'re':'base');testSheet();break;
     case 'tslot':UI.tslot=el.getAttribute('data-v');testSheet();break;
     case 'gp':{var g3=el.getAttribute('data-g');S.gp[g3]=+el.getAttribute('data-v');radio(el);save();break}
     case 'gc':{var g4=el.getAttribute('data-g'),bit=1<<(+el.getAttribute('data-v'));S.gc[g4]=(S.gc[g4]||0)^bit;var on=!!(S.gc[g4]&bit);el.setAttribute('aria-pressed',on);save();var cnt=0;GCHK.forEach(function(_,i){if(S.gc[g4]&1<<i)cnt++});var hq=el.closest('.hype').querySelector('.hq');if(hq)hq.textContent=cnt===GCHK.length?'All set. Sleep well.':cnt+' of '+GCHK.length+' done.';if(cnt===GCHK.length){var r=el.getBoundingClientRect();burst(r.left+20,r.top+10)}break}
@@ -1574,14 +1582,14 @@ document.addEventListener('submit',function(e){
   var cf=e.target.closest&&e.target.closest('form.cuf');if(cf){e.preventDefault();if(UI.cuBusy)return;cuSubmit(cf.getAttribute('data-d'),$('textarea',cf).value);return}
   var f=e.target.closest&&e.target.closest('form.tin');if(!f)return;e.preventDefault();
   var inp=$('input',f),v=parseFloat(String(inp.value).replace(',','.')),tt=f.getAttribute('data-test'),err=f.parentNode.querySelector('.terr');
-  var lo=tt==='d10'?1.2:3.5,hi=tt==='d10'?4.5:9;
-  if(!(v>=lo&&v<=hi)){if(err)err.textContent='Enter a time between '+lo+' and '+hi+' seconds, like '+(tt==='d10'?'1.95':'5.10')+'.';inp.focus();return}
+  var TL={d10:[1.2,4.5,'1.95','10 m'],d20:[2.4,7,'3.40','20 m'],a5105:[3.5,9,'5.10','5-10-5']}[tt]||[1,15,'5.00',''],lo=TL[0],hi=TL[1];
+  if(!(v>=lo&&v<=hi)){if(err)err.textContent='Enter a time between '+lo+' and '+hi+' seconds, like '+TL[2]+'.';inp.focus();return}
   var n=+f.getAttribute('data-n'),sl=f.getAttribute('data-sl'),T=S.tests[n]=S.tests[n]||{},R=T[sl]=T[sl]||{};
   R[tt]=Math.round(v*100)/100;R.date=D.today();
   var key=f.getAttribute('data-k');if(key){S.log[key]=1;S.last=D.today()}
   save();
-  var msg=(tt==='d10'?'10 m':'5-10-5')+' saved: '+R[tt].toFixed(2)+' s.';
-  if(sl==='re'&&T.base&&T.base[tt]){var dd=T.base[tt]-R[tt];msg=(tt==='d10'?'10 m: ':'5-10-5: ')+Math.abs(dd).toFixed(2)+' s '+(dd>=0?'faster':'slower')+' than week 1.';if(dd>0)celebrate([{type:'pb',t:tt==='d10'?'10 m sprint':'5-10-5',v:R[tt],d:dd}])}
+  var msg=TL[3]+' saved: '+R[tt].toFixed(2)+' s.';
+  if(sl==='re'&&T.base&&T.base[tt]){var dd=T.base[tt]-R[tt];msg=TL[3]+': '+Math.abs(dd).toFixed(2)+' s '+(dd>=0?'faster':'slower')+' than week 1.';if(dd>0)celebrate([{type:'pb',t:tt==='5-10-5'?'5-10-5':TL[3]+' sprint',v:R[tt],d:dd}])}
   if(gym&&!gym.hidden){var GL2=gymItems(GYM.k),nx2=nextUndone(GL2,GYM.i);if(nx2<0){closeGym();afterCheck(key,null)}else{GYM.i=nx2;gymRender('r')}}else if(!sheet.hidden&&!key){testSheet()}else{var y=scrollY;render();scrollTo(0,y)}
   toast(msg);checkAch();
 });
@@ -1704,7 +1712,7 @@ function renderSetup(){
   if(st==='rate'){h+='<div class="pillk"><b>Be honest</b><span>Nobody sees this but you.</span></div><h1 class="disp">Rate yourself as a player</h1><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field. You\u2019ll rate yourself again after every 4-week cycle.</p><div class="rate10" role="radiogroup" aria-label="Your rating, 1 to 10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" role="radio" aria-checked="'+(p.rate===v)+'" data-act="set" data-f="rate" data-v="'+v+'">'+v+'</button>'}).join('')+'</div>';ok=!!p.rate}
   if(st==='build'){var BL=['Mapping your game nights','Placing your hard days','Adding recovery','Picking your exercises'];
     h+='<div class="obbuild"><div class="spin" aria-hidden="true">'+MARK+'</div><h1 class="disp">Building your plan</h1><ul>'+BL.map(function(x,i){return '<li style="animation-delay:'+(300+i*550)+'ms">'+IC.check+'<span>'+x+'</span></li>'}).join('')+'</ul></div>';ok=false}
-  if(st==='promise'){var WP=[['Week 1','You won\u2019t feel much yet. That\u2019s normal. Your body is learning the moves.'],['Week 2','Less soreness after the same work. Your legs are adapting.'],['Week 3','You start to notice. A quicker first step. More left late in games.'],['Week 4','We retest your speed, so you can see the gains for yourself.']];
+  if(st==='promise'){var WP=[['Week 1','A quick 20 m sprint test sets your starting numbers. You won\u2019t feel much yet, and that\u2019s normal.'],['Week 2','Less soreness after the same work. Your legs are adapting.'],['Week 3','You start to notice. A quicker first step. More left late in games.'],['Week 4','Same test again, so you see your gains in real numbers, not guesses.']];
     h+='<div class="pillk"><b>What to expect</b><span>Change is quiet, then it isn\u2019t.</span></div><h1 class="disp">Give it 4 weeks</h1><ol class="obwp">'+WP.map(function(w,i){return '<li style="animation-delay:'+(150+i*220)+'ms"><b>'+w[0]+'</b><span>'+w[1]+'</span></li>'}).join('')+'</ol>'}
   if(st==='comeback'){h+='<div class="pillk"><b>The second half</b><span>Your comeback starts now.</span></div><h1 class="disp">Who\u2019s Unc now?</h1><p>Stronger and faster every week. Fresh when it counts.</p><div class="stage scene obscene" id="scene"></div>'+(function(){if(UI.uncI==null)UI.uncI=Math.floor(Math.random()*UNC.length);return '<div class="obunc"><b>Big Unc energy</b><p>'+esc(UNC[UI.uncI].one)+'</p></div>'})()}
   if(st==='install'){var SH='<svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 11v9h14v-9"/></svg>',DT='<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>',PL='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
