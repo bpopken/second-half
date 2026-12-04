@@ -1237,3 +1237,42 @@ body.mday .unc .ufig{--bg:#0b0d12}
 @keyframes wrfall{to{transform:translateY(110vh) rotate(540deg)}}
 @media (prefers-reduced-motion:reduce){.wrconf,.wrbig,.wrs,.wrbar i,.wrdelta b{animation:none!important}.wrconf{display:none}}
 .wrx svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+/* Unc trophies */
+.trophy{display:block;width:120px;height:auto;overflow:visible}
+.trophy .ts{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.trophy .tb{fill:none;stroke:var(--blue);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.wrk .trophy .tb,.wrb .trophy .tb{stroke:#7d93ff}
+.trophy.big{width:132px;margin:0 0 6px -6px;animation:wrslam .7s cubic-bezier(.2,1.4,.4,1) both}
+.ta-bob{animation:tbob 1.8s ease-in-out infinite}
+@keyframes tbob{50%{transform:translateY(-3px)}}
+.ta-flame{transform-origin:50px 61px;animation:tflame .35s ease-in-out infinite alternate}
+@keyframes tflame{to{transform:scaleY(.7)}}
+.ta-pa{animation:tpump .7s ease-in-out infinite}.ta-pb{animation:tpump .7s ease-in-out .35s infinite}
+@keyframes tpump{50%{transform:translateY(5px)}}
+.ta-swing{transform-origin:50px 72px;animation:tswing 1.4s ease-in-out infinite alternate}
+@keyframes tswing{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+.ta-m1{animation:tglow 2.4s ease-in-out infinite}.ta-m2{animation:tglow 2.4s ease-in-out 1.2s infinite}
+@keyframes tglow{0%,100%{opacity:.35}50%{opacity:1}}
+.ta-draw{stroke-dasharray:100;animation:tdraw 2.6s ease-in-out infinite}
+@keyframes tdraw{0%{stroke-dashoffset:100}55%,100%{stroke-dashoffset:0}}
+.ta-head{animation:thead 2.6s ease-in-out infinite}
+@keyframes thead{0%,45%{opacity:0}55%,100%{opacity:1}}
+.ta-tap{transform-origin:30px 68px;animation:ttap 1.2s ease-in-out infinite}
+@keyframes ttap{0%,60%,100%{transform:none}75%{transform:rotate(-6deg)}}
+.trophy.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.trophy *{animation:none!important}.ta-draw{stroke-dasharray:none}.ta-head{opacity:1}}
+/* trophy shelf */
+.shg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;margin-top:14px}
+.sht{text-align:center;color:var(--ink)}.sht .trophy{width:64px;margin:0 auto 4px}
+.sht b{display:block;font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:16px;line-height:1}
+.sht span{font-size:11.5px;color:var(--ink2)}
+.sht.off{opacity:.28}
+/* cycle ring */
+.cring{width:150px;height:150px;margin:0 0 4px -6px;overflow:visible}
+.cring circle{fill:none;stroke-width:11}
+.cring .cr0{stroke:rgba(255,255,255,.18)}
+.cring .cr{stroke:#fff;stroke-linecap:butt;opacity:0;animation:crq .5s ease-out both}
+.cring .q0{animation-delay:.2s}.cring .q1{animation-delay:.6s}.cring .q2{animation-delay:1s}.cring .q3{animation-delay:1.4s}
+@keyframes crq{from{opacity:0;stroke-width:2}to{opacity:1;stroke-width:11}}
+.cring .crn{font-family:var(--disp);font-style:italic;font-weight:900;font-size:56px;fill:#fff;animation:wrslam .6s cubic-bezier(.2,1.4,.4,1) 1.9s both;transform-origin:60px 60px}
+@media (prefers-reduced-motion:reduce){.cring *{animation:none!important;opacity:1}}

@@ -607,6 +607,15 @@ function aboutSheet(){
     '<p class="mnote">Training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor.</p></div>','About');rag(panel)}
 /* ---- CYCLE WRAPPED: full-screen recap after each 4-week cycle ---- */
 var WR=null;
+var TROPHY={
+ rocket:'<g class="ta-bob"><path class="ts" d="M50 10C60 20 62 36 60 56H40C38 36 40 20 50 10Z"/><circle class="ts" cx="50" cy="31" r="5"/><path class="ts" d="M40 42L32 56L40 55M60 42L68 56L60 55"/><path class="tb ta-flame" d="M45 61L50 72L55 61"/></g>',
+ engine:'<path class="ts" d="M30 40H70V66H30ZM30 49H24V59H30M70 49H76V59H70M36 66V72M64 66V72"/><path class="ts ta-pa" d="M37 24H47V40H37Z"/><path class="ts ta-pb" d="M53 24H63V40H53Z"/><circle class="tb" cx="40" cy="53" r="3"/><circle class="tb" cx="50" cy="53" r="3"/><circle class="tb" cx="60" cy="53" r="3"/>',
+ metronome:'<path class="ts" d="M36 80L43 18H57L64 80Z"/><g class="ta-swing"><path class="tb" d="M50 72L50 26"/><circle class="tb" cx="50" cy="40" r="4"/></g>',
+ wall:'<path class="ts" d="M26 24H74V76H26Z"/><path class="tb ta-m1" d="M26 41H74M26 59H74"/><path class="tb ta-m2" d="M42 24V41M58 24V41M34 41V59M50 41V59M66 41V59M42 59V76M58 59V76"/>',
+ comeback:'<path class="ts ta-draw" pathLength="100" d="M24 30C34 72 54 76 74 22"/><path class="tb ta-head" d="M63 22H74V33"/>',
+ grinder:'<g class="ta-tap"><path class="ts" d="M38 16V48L27 57V68H73V59C73 52 65 49 55 49V16Z"/><path class="tb" d="M35 68V74M47 68V74M59 68V74M68 68V74M38 27H55"/></g>'};
+function trophy(k,cls){return TROPHY[k]?'<svg class="trophy'+(cls?' '+cls:'')+'" viewBox="0 0 100 92" aria-hidden="true">'+TROPHY[k]+'</svg>':''}
+function cycRing(n){return '<svg class="cring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" class="cr0"/>'+[0,1,2,3].map(function(i){return '<circle cx="60" cy="60" r="44" class="cr q'+i+'" pathLength="400" stroke-dasharray="94 306" stroke-dashoffset="'+(-(i*100+3))+'" transform="rotate(-90 60 60)"/>'}).join('')+'<text x="60" y="78" text-anchor="middle" class="crn">'+n+'</text></svg>'}
 function wrCycle(){var c=curCyc();if(!c)return null;var cw=Math.floor(D.diff(c.start,D.today())/7);
   if(cw>=3)return {c:c,live:true};return S.cyc.length>1?{c:S.cyc[S.cyc.length-2],live:false}:null}
 function wrData(c){
@@ -628,12 +637,12 @@ function wrData(c){
   var perfect=wk.filter(function(x){return x.t&&x.d>=x.t}).length;
   return {c:c,tot:tot,dn:dn,pct:pct,days:days,dt:dt,games:games,runs:runs,proof:proof,top:top,tn:tn,sp:sp,legs:legs,nchk:nchk,pain:pain,wk:wk,best:best,bp:bp,perfect:perfect}}
 function wrType(d){var e=d.wk,early=(e[0].t+e[1].t)?(e[0].d+e[1].d)/(e[0].t+e[1].t):0,late=(e[2].t+e[3].t)?(e[2].d+e[3].d)/(e[2].t+e[3].t):0,fresh=d.nchk?d.legs[0]/d.nchk:0;
-  if(d.sp&&d.sp.d>=0.03)return ['The rocket','Your 10 m sprint dropped by '+d.sp.d.toFixed(2)+' seconds. That’s the step that wins you the loose ball.'];
-  if(early<0.6&&late>=0.8)return ['The comeback','A slow start, then you finished strong. That’s the whole idea of the second half.'];
-  if(d.pct>=0.9)return ['The metronome','You checked off '+Math.round(d.pct*100)+'% of your plan. Consistency beats intensity, and you proved it.'];
-  if(d.runs>=6&&fresh>=0.5)return ['The engine',d.runs+' runs done, and your legs felt fresh after most games. You’re the one still pressing late.'];
-  if(d.proof>=8)return ['The wall',d.proof+' injury-proofing sessions. Hamstrings, groin and ankles, all covered.'];
-  return ['The grinder','Life got busy and you still showed up. That counts, and it adds up.']}
+  if(d.sp&&d.sp.d>=0.03)return ['rocket','The rocket','Your 10 m sprint dropped by '+d.sp.d.toFixed(2)+' seconds. That’s the step that wins you the loose ball.'];
+  if(early<0.6&&late>=0.8)return ['comeback','The comeback','A slow start, then you finished strong. That’s the whole idea of the second half.'];
+  if(d.pct>=0.9)return ['metronome','The metronome','You checked off '+Math.round(d.pct*100)+'% of your plan. Consistency beats intensity, and you proved it.'];
+  if(d.runs>=6&&fresh>=0.5)return ['engine','The engine',d.runs+' runs done, and your legs felt fresh after most games. You’re the one still pressing late.'];
+  if(d.proof>=8)return ['wall','The wall',d.proof+' injury-proofing sessions. Hamstrings, groin and ankles, all covered.'];
+  return ['grinder','The grinder','Life got busy and you still showed up. That counts, and it adds up.']}
 function wrSuggest(d){var n=d.nchk,heavy=n?(d.legs[2]+d.legs[3])/n:0,fresh=n?d.legs[0]/n:0,c=d.c,gentle=S.profile.spots.indexOf('knees')>=0||S.profile.age==='50';
   var legs=heavy>=0.4?'heavy':fresh>=0.6?'fresh':'mixed',pain=d.pain?'yes':'no',I=pain==='yes'||legs==='heavy'?-1:legs==='fresh'&&d.pct>=0.8?1:0;
   var sore=I===1?'barely':I===-1&&pain==='no'&&legs!=='heavy'?'wrecked':'normal',f,why;
@@ -646,12 +655,12 @@ function wrSuggest(d){var n=d.nchk,heavy=n?(d.legs[2]+d.legs[3])/n:0,fresh=n?d.l
   if(d.pct<0.4){I=Math.min(I,0);if(sore==='barely')sore='normal'}
   return {I:I,cc:{legs:legs,sore:sore,pain:pain,focus:f,light:'none'},why:why}}
 function wrRate(n){var v=S.flags['rate:'+n];return typeof v==='number'&&v>=1&&v<=10?v:null}
-function wrOpen(){var w=wrCycle();if(!w)return;var d=wrData(w.c);WR={d:d,live:w.live&&!S.cyc.some(function(x){return x.n===w.c.n+1}),i:0,type:wrType(d),sg:wrSuggest(d)};
+function wrOpen(){var w=wrCycle();if(!w)return;var d=wrData(w.c);WR={d:d,live:w.live&&!S.cyc.some(function(x){return x.n===w.c.n+1}),i:0,type:wrType(d),sg:wrSuggest(d)};S.flags['ut:'+w.c.n]=WR.type[0];
   var el=$('#wrapd');if(!el){el=document.createElement('div');el.id='wrapd';el.className='wrapd';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Your cycle recap');document.body.appendChild(el)}
   el.hidden=false;document.body.style.overflow='hidden';wrGo(0);try{if(SFX_ON)sfx('finish')}catch(e){}}
 function wrClose(){var el=$('#wrapd');if(el){el.hidden=true;el.innerHTML=''}document.body.style.overflow='';if(WR)S.flags['wr:'+WR.d.c.n]=1;save();WR=null}
 function wrSlides(){var d=WR.d,c=d.c,n=c.n,sl=[],low=d.pct<0.4,fmt=function(k){var x=D.parse(k);return x.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
-  sl.push(['b','<div class="wrconf" aria-hidden="true">'+'<i></i>'.repeat(14)+'</div><span class="wrk">'+(low?'Every cycle counts':'Cycle '+n+' · '+fmt(c.start)+' to '+fmt(D.add(c.start,27)))+'</span><div class="wrbig wrt">Cycle '+n+'<br>complete</div><p>Four weeks: Baseline, Build, Peak and Deload. Here’s what you did with them.</p><span class="wrtap">Tap to see your recap</span>']);
+  sl.push(['b','<div class="wrconf" aria-hidden="true">'+'<i></i>'.repeat(14)+'</div>'+cycRing(n)+'<span class="wrk">'+(low?'Every cycle counts':'Cycle '+n+' · '+fmt(c.start)+' to '+fmt(D.add(c.start,27)))+'</span><div class="wrbig wrt">Cycle '+n+'<br>complete</div><p>Four weeks: Baseline, Build, Peak and Deload. Here’s what you did with them.</p><span class="wrtap">Tap to see your recap</span>']);
   sl.push(['k','<span class="wrk">You showed up</span><div class="wrnum">'+d.dn+'<small> / '+d.tot+'</small></div><div class="wrsub">exercises checked off</div><div class="wrbar"><i style="width:'+Math.round(d.pct*100)+'%"></i></div>'+
     '<div class="wrpair"><div><b>'+d.games+'</b><span>Games played</span></div><div><b>'+d.days+'</b><span>Training days</span></div><div><b>'+(d.perfect||d.runs)+'</b><span>'+(d.perfect?'Perfect weeks':'Runs')+'</span></div></div>'+
     (d.best>=0&&d.bp>0?'<p>Your best week: '+esc(D.PHASE[d.best].n)+', '+Math.round(d.bp*100)+'% done.</p>':'')]);
@@ -661,7 +670,7 @@ function wrSlides(){var d=WR.d,c=d.c,n=c.n,sl=[],low=d.pct<0.4,fmt=function(k){v
     sl.push(['b','<span class="wrk">Week 1 vs week 4</span><div class="wrbig">'+(d.sp.d>0.005?'You got<br>faster':'Holding<br>steady')+'</div><div class="wrgrid"><span>10 m sprint</span><b>'+d.sp.b.toFixed(2)+' → '+d.sp.r.toFixed(2)+' s</b>'+(d.sp.sb&&d.sp.sr?'<span>5-10-5 shuttle</span><b>'+d.sp.sb.toFixed(2)+' → '+d.sp.sr.toFixed(2)+' s</b>':'')+'</div>'+
       (d.sp.d>0.005&&cm>=10?'<p>At your speed, that’s about '+cm+' cm of ground over 10 meters. That’s the difference on a loose ball.</p>':'<p>Speed comes slower than strength. Keep stacking cycles.</p>')])}
   else sl.push(['b','<span class="wrk">Week 1 vs week 4</span><div class="wrbig">Log your<br>retest</div><p>Your week 4 speed test isn’t logged yet. Log it to see how much faster you got.</p>'+(WR.live?'<button type="button" class="wrbtn" data-act="wrtest">Log it now</button>':'')]);
-  var n2=d.nchk;sl.push(['k','<span class="wrk">Your Unc type</span><div class="wrbig blue2">'+WR.type[0].replace(' ','<br>')+'</div><p>'+esc(WR.type[1])+'</p>'+(n2?'<div class="wrlegs"><span>Legs after games</span><div>'+[0,1,2,3].map(function(i){return d.legs[i]?'<i class="l'+i+'" style="flex:'+d.legs[i]+'"></i>':''}).join('')+'</div><small>'+[['Fresh',d.legs[0]],['Normal',d.legs[1]],['Heavy or sore',d.legs[2]+d.legs[3]]].filter(function(x){return x[1]}).map(function(x){return x[0]+' '+x[1]}).join(' · ')+'</small></div>':'')]);
+  var n2=d.nchk;sl.push(['k',trophy(WR.type[0],'big')+'<span class="wrk">Your Unc type</span><div class="wrbig blue2">'+WR.type[1].replace(' ','<br>')+'</div><p>'+esc(WR.type[2])+'</p>'+(n2?'<div class="wrlegs"><span>Legs after games</span><div>'+[0,1,2,3].map(function(i){return d.legs[i]?'<i class="l'+i+'" style="flex:'+d.legs[i]+'"></i>':''}).join('')+'</div><small>'+[['Fresh',d.legs[0]],['Normal',d.legs[1]],['Heavy or sore',d.legs[2]+d.legs[3]]].filter(function(x){return x[1]}).map(function(x){return x[0]+' '+x[1]}).join(' · ')+'</small></div>':'')]);
   var prev=wrRate(n-1),now=wrRate(n);
   sl.push(['w','<span class="wrk">Be honest</span><div class="wrbig wrmid">Rate yourself<br>as a player</div><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field.</p><div class="rate10 wr10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" data-act="wrrate" data-v="'+v+'" aria-pressed="'+(now===v)+'">'+v+'</button>'}).join('')+'</div>'+
     (now?'<div class="wrdelta">'+(prev?'<span>'+prev+'</span><i>→</i>':'')+'<b>'+now+'</b>'+(prev&&now>prev?'<em>+'+(now-prev)+'</em>':'')+'</div><p class="wrsm">'+(prev?(now>prev?'Up from '+prev+' when you started this cycle. You can feel it.':now===prev?'Same as last time. Gains often show up in games before they show up here.':'Down from '+prev+'. Rough stretch? The next cycle adjusts.'):'Saved. You’ll rate yourself again after every cycle.')+'</p><button type="button" class="wrbtn" data-act="wrnext">Next</button>':'<p class="wrsm">Tap a number to continue.</p>'),'rate']);
@@ -1172,6 +1181,9 @@ function drillGrid(ids,mode){
 }
 
 /* ---- PROGRESS ---- */
+function shelfHTML(){var got={};Object.keys(S.flags).forEach(function(f){if(f.slice(0,3)==='ut:'&&TROPHY[S.flags[f]])(got[S.flags[f]]=got[S.flags[f]]||[]).push(+f.slice(3))});if(!Object.keys(got).length)return '';
+  var L={rocket:'The rocket',engine:'The engine',metronome:'The metronome',wall:'The wall',comeback:'The comeback',grinder:'The grinder'};
+  return '<section class="sect shelf"><h2 class="disp">Unc trophies</h2><p class="mut">One per cycle, based on how you trained.</p><div class="shg">'+Object.keys(L).map(function(k){var g=got[k];return '<div class="sht'+(g?'':' off')+'">'+trophy(k,g?'':'still')+'<b>'+L[k]+'</b><span>'+(g?'Cycle '+g.sort().join(', '):'Locked')+'</span></div>'}).join('')+'</div></section>'}
 function rateHTML(){var pts=[];for(var n=0;n<=S.cyc.length;n++){var v=wrRate(n);if(v)pts.push([n,v])}if(!pts.length)return '';
   var last=pts[pts.length-1],first=pts[0],dl=last[1]-first[1];
   return '<section class="sect rateh"><h2 class="disp">Player rating</h2><p class="mut">Your own rating, after every cycle.</p><div class="rbars">'+pts.map(function(x){return '<div class="rb"><b>'+x[1]+'</b><i style="height:'+(x[1]*10)+'%"></i><span>'+(x[0]?'Cycle '+x[0]:'Start')+'</span></div>'}).join('')+'</div>'+
@@ -1182,7 +1194,7 @@ function viewProgress(){
   var h='<div class="lvl"><div class="badge" aria-hidden="true">'+(L.i+1)+'</div><span class="pill blue" style="justify-self:start">Level '+(L.i+1)+(S.profile.name?' · '+esc(S.profile.name):'')+'</span><h1 class="disp">'+esc(L.name)+'</h1><div><div class="bar" role="img" aria-label="'+pct+'% to next level"><i style="width:'+pct+'%"></i></div><p class="xs mut" style="margin-top:6px">'+x.toLocaleString('en-US')+' experience points (XP)'+(L.next?' · '+(L.next-x).toLocaleString('en-US')+' to '+esc(LEVELS[L.i+1]):' · top level')+'</p></div></div>';
   var ws=weekStat(mon);
   h+='<div class="stats"><div class="stat"><b>'+ws.d+'<span style="display:inline;font-size:20px;color:var(--ink3)">/'+ws.t+'</span></b><span>Done this week</span></div><div class="stat"><b>'+weekStreak()+'</b><span>Week streak at 80%+</span></div><div class="stat"><b>'+c.games+'</b><span>Games logged</span></div><div class="stat"><b>'+c.done+'</b><span>Exercises done</span></div></div>';
-  h+=rateHTML();
+  h+=rateHTML()+shelfHTML();
   h+=liftsHTML();
   h+=legsHTML();
   h+='<section class="sect"><h2 class="disp">Cycle recap</h2><p class="mut" style="margin-top:6px">Then vs now for this 4-week cycle.</p><div class="shacts" style="margin-top:10px">'+S.cyc.slice().reverse().slice(0,3).map(function(c,i){return '<button type="button" class="btn '+(i?'ghost':'blue')+' sm" data-act="recap" data-v="'+c.n+'">Cycle '+c.n+(i===0?' so far':'')+'</button>'}).join('')+'</div></section>';
