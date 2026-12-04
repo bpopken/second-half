@@ -23,7 +23,7 @@ function aliasId(m){for(var i=0;i<AMAP.length;i++)if(AMAP[i][0].test(m))return A
 function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=aliasId(m);if(!id||id===self||!EX[id])return all;return pre+'<button type="button" class="xm" data-act="ex" data-ex="'+id+'">'+m+'</button>'})}
 
 /* ---- state ---- */
-function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},last:'',updated:0}}
+function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},mx:{},mxp:{},last:'',updated:0}}
 var S=fresh();
 var APPS={str:['Strength','strength app or plan','Lifting and gym programs'],run:['Running','running app or plan','Runs, intervals and race plans'],ball:['Ball work','ball-skills app or plan','Touches, juggling and drills']};
 var APPF={H:'str',Hm:'str',mH:'str',mHm:'str',E:'run',mE:'run',S:'ball'};
@@ -49,7 +49,9 @@ function clean(o){
   Object.keys(s.log).forEach(function(k){if(s.log[k]!==1&&s.log[k]!==2)delete s.log[k]});
   if(o.mt&&typeof o.mt==='object')['cyc','ank','profile'].forEach(function(f){if(+o.mt[f]>0)s.mt[f]=+o.mt[f]});
   ['tomb','addt'].forEach(function(f){if(o[f]&&typeof o[f]==='object')Object.keys(o[f]).slice(-600).forEach(function(k){if(/^(log|moves|adj)\|/.test(k)&&+o[f][k]>0)s[f][k]=+o[f][k]})});
-  if(o.ank&&typeof o.ank==='object'){s.ank={on:!!o.ank.on,lvl:clamp(o.ank.lvl||1,1,4)};if(/^\d{4}-\d\d-\d\d$/.test(o.ank.since))s.ank.since=o.ank.since}
+  if(o.ank&&typeof o.ank==='object'){s.ank={on:!!o.ank.on,lvl:clamp(o.ank.lvl||1,1,4)};if(/^\d{4}-\d\d-\d\d$/.test(o.ank.since))s.ank.since=o.ank.since;if(['L','R','B'].indexOf(o.ank.side)>=0)s.ank.side=o.ank.side}
+  if(o.mx&&typeof o.mx==='object')['ach','knee','heel'].forEach(function(k){var m=o.mx[k];if(m&&typeof m==='object')s.mx[k]={on:!!m.on,lvl:clamp(m.lvl||1,1,4),good:clamp(m.good||0,0,3),since:/^\d{4}-\d\d-\d\d$/.test(m.since)?m.since:''}});
+  if(o.mxp&&typeof o.mxp==='object')Object.keys(o.mxp).forEach(function(k){var e=o.mxp[k],p=k.split('|');if(e&&typeof e==='object'&&/^\d{4}-\d\d-\d\d$/.test(p[0])&&['ach','knee','heel','ank'].indexOf(p[1])>=0){var x={};if(e.d!=null)x.d=clamp(e.d,0,10);if(e.m!=null)x.m=clamp(e.m,0,10);s.mxp[k]=x}});
   if(o.srt&&typeof o.srt==='object')Object.keys(o.srt).forEach(function(k){var v=+o.srt[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v>=0&&v<=10)s.srt[k]=Math.round(v*2)/2});
   if(o.gl&&typeof o.gl==='object')Object.keys(o.gl).forEach(function(k){var v=+o.gl[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v>=1&&v<=5)s.gl[k]=Math.round(v)});
   if(o.fuel&&typeof o.fuel==='object')Object.keys(o.fuel).forEach(function(k){var f=o.fuel[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&f&&typeof f==='object'){var r={};if(FUEL[f.p])r.p=f.p;if(f.done)r.done=1;s.fuel[k]=r}});
@@ -136,8 +138,8 @@ function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   if(!ref)return;
   clearTimeout(saveT);pending++;
-  saveT=setTimeout(function(){if(stash){var R=stash;stash=null;if(!mine[R.updated]&&R.profile&&S.profile){S=R.updated>S.updated?mergeState(R,S):mergeState(S,R);S.updated=Date.now();lastSnap=null;track();bump();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(sheet.hidden&&(!gym||gym.hidden))render()}}
-    var snap=JSON.parse(JSON.stringify(S));mine[snap.updated]=1;writing=writing.then(function(){return ref.set(snap)}).catch(function(){}).then(function(){pending=Math.max(0,pending-1)})},350);
+  saveT=setTimeout(function(){if(stash){var R=stash;stash=null;if(!mine[R.updated]&&R.profile&&S.profile){var H0=healthOf(S);S=R.updated>S.updated?mergeState(R,S):mergeState(S,R);S=putHealth(S,H0);S.updated=Date.now();lastSnap=null;track();bump();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(sheet.hidden&&(!gym||gym.hidden))render()}}
+    var snap=stripHealth(JSON.parse(JSON.stringify(S)));mine[snap.updated]=1;writing=writing.then(function(){return ref.set(snap)}).catch(function(){}).then(function(){pending=Math.max(0,pending-1)})},350);
 }
 
 /* ---- plan helpers with memo ---- */
@@ -160,11 +162,13 @@ function plan(k){
   if(!S.profile)return null;
   var c=cycFor(k);if(!c)return null;
   var day=D.build(S.profile,c,k);
+  day.k=k;
   applyMoves(day,k,c);
   var r=readinessFor(k);
   if(r.lvl>0)D.adjust(day,r.lvl);
   applyApps(day,k);
   if(S.ank&&S.ank.on)applyAnk(day,k);
+  applyMx(day,k);
   if(S.flags.wl)applyWL(day);
   applyAdj(day,k);
   day.rd=r;day.cyc=c;
@@ -184,8 +188,42 @@ var ANKL={1:[['slstand','3 \u00d7 30 s each leg, eyes open, 1 extra round on the
   3:[['slstand','3 \u00d7 30 s each leg on a pillow, turning your head, 1 extra round on the right'],['hopstick','2 \u00d7 4 each leg, forward and sideways'],['calf','3 \u00d7 10 each leg off a step'],['floorrise','2 \u00d7 4, no hands'],['tgu','2 \u00d7 2 each side, no weight']],
   4:[['slstand','3 \u00d7 20 s each leg on a pillow, eyes closed, 1 extra round on the right'],['hopstick','3 \u00d7 4 each leg, forward, back, both sides'],['calf','3 \u00d7 12 each leg off a step, holding a dumbbell'],['floorrise','3 \u00d7 4, no hands, starting lying down'],['tgu','2 \u00d7 3 each side, light kettlebell']]};
 var ANKN={1:'Steady',2:'Eyes closed',3:'Unstable and hopping',4:'Game ready'};
+/* ---- MAINTENANCE ADD-ONS: tendon and joint upkeep, health data stays on this device ---- */
+var MXS={ach:['Achilles and calves','Slow heel raises, bent and straight knee','calf'],knee:['Front of the knee','Slow split squats and wall-sit holds','knee'],heel:['Heel and arch','Heel raises with a towel under your toes','heel'],ank:['Ankles','Balance and hop work for ankles that roll','ankle']};
+var MXL={ach:{1:[['mxheel','3 × 15, both legs, 3 seconds up, 3 down'],['mxbent','3 × 15, both legs, knees bent']],2:[['mxheel','3 × 10 each leg, 3 up, 3 down'],['mxbent','3 × 12 each leg, knee bent']],3:[['mxheel','3 × 8 each leg, holding a backpack or dumbbell'],['mxbent','3 × 10 each leg, holding weight']],4:[['mxheel','4 × 6 each leg off a step, holding weight'],['mxbent','3 × 8 each leg, heavier']]},
+ knee:{1:[['wallsit','5 × 30 s holds, pain 3 or less'],['mxsplit','2 × 10 each leg, bodyweight, 3 down, 3 up']],2:[['mxsplit','3 × 10 each leg, 3 down, 3 up'],['wallsit','3 × 45 s']],3:[['mxsplit','3 × 8 each leg, holding weight'],['wallsit','3 × 45 s']],4:[['mxsplit','4 × 6 each leg, back foot on a bench, holding weight']]},
+ heel:{1:[['towelraise','3 × 12, both legs, 3 up, 2 hold, 3 down']],2:[['towelraise','3 × 12 each leg']],3:[['towelraise','3 × 10 each leg, holding a backpack']],4:[['towelraise','4 × 8 each leg, heavier backpack']]}};
+var MXID={ach:'Ma',knee:'Mk',heel:'Mh'};
+function mxOn(){return Object.keys(MXL).filter(function(k){return S.mx[k]&&S.mx[k].on})}
+function mxDays(k){var m=D.monday(k),out=[],last=null;for(var i=0;i<7&&out.length<3;i++){var d=D.add(m,i);if(isGame(d)||isGame(D.add(d,1)))continue;if(last&&D.diff(last,d)<2)continue;out.push(d);last=d}return out}
+function applyMx(day,k){var on=mxOn();if(!on.length||day.role==='G'||mxDays(k).indexOf(k)<0)return;
+  on.forEach(function(sp){var L=MXL[sp][S.mx[sp].lvl]||MXL[sp][1];day.sessions.push({id:MXID[sp],title:MXS[sp][0]+' · level '+S.mx[sp].lvl,mins:7,mx:sp,items:L.map(function(x){return {ex:x[0],dose:x[1],note:''}})})})}
+function painRow(act,attrs,cur,label,hint){return '<div class="pain" role="radiogroup" aria-label="'+esc(label)+'"><div class="pl">'+esc(label)+'</div><div class="pb">'+[0,1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" role="radio" aria-checked="'+(cur===v)+'" class="'+(v>5?'hi':'')+'" data-act="'+act+'" '+attrs+' data-v="'+v+'">'+v+'</button>'}).join('')+'</div><div class="pe"><span>None</span><span>5 is the limit</span><span>Worst</span></div>'+(hint?'<p class="ph2">'+hint+'</p>':'')+'</div>'}
+function mxPainHTML(s,k){var sp=s.mx,e=S.mxp[k+'|'+sp]||{};
+  return '<div class="mxpain">'+painRow('mxd','data-d="'+k+'" data-s="'+sp+'"',e.d,'Pain check: how did it feel during?',e.d!=null?'Saved. Tomorrow morning we’ll ask how it feels.':'Up to 5 is OK if it settles by the next morning.')+'</div>'}
+function mxMorning(t){var out='';Object.keys(S.mxp).forEach(function(key){var p=key.split('|'),d=p[0],sp=p[1],e=S.mxp[key];if(e.m!=null||d>=t||D.diff(d,t)>2||!MXS[sp])return;
+  out+='<div class="note blue mxm"><div><h3>Morning check: '+esc(MXS[sp][0])+'</h3><p>How stiff or sore is it this morning?</p>'+painRow('mxmc','data-k="'+key+'"',null,'Stiffness this morning','')+'</div></div>'});return out}
+function mxStep(sp,key){var e=S.mxp[key],m=S.mx[sp];if(!m||e.d==null||e.m==null)return '';
+  if(e.m>5||e.m>e.d+1){var was=m.lvl;m.lvl=Math.max(1,m.lvl-1);m.good=0;return was>m.lvl?'Worse this morning, so '+MXS[sp][0].toLowerCase()+' drops to level '+m.lvl+'.':'Worse this morning. Stay at level 1 and keep the reps slow.'}
+  if(e.d<=5&&e.m<=3){m.good=(m.good||0)+1;if(m.good>=3&&m.lvl<4){m.lvl++;m.good=0;m.since=D.today();return 'Three good sessions in a row. '+MXS[sp][0]+' moves up to level '+m.lvl+'.'}return 'Settled by morning. That’s the target.'}
+  return 'Saved. Same level next time.'}
+function ankSide(){var s=(S.ank&&S.ank.side)||'R';return s==='L'?'on the left':s==='B'?'on both sides':'on the right'}
+function mxPicker(sel,side,act){return '<div class="mxq"><div class="fql">Rolled the same ankle more than once?</div>'+'<div class="seg">'+[['','No'],['L','Left'],['R','Right'],['B','Both']].map(function(o){return '<button type="button" role="radio" aria-checked="'+((side||'')===o[0])+'" data-act="'+act+'" data-side="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div></div>'+
+  '<div class="mxopts">'+Object.keys(MXS).map(function(sp){var on=sel.indexOf(sp)>=0;return '<button type="button" class="mxop'+(on?' on':'')+'" aria-pressed="'+on+'" data-act="'+act+'" data-sp="'+sp+'"><span class="mxi">'+icon(sp==='ank'?'shield':'dumbbell')+'</span><span><b>'+MXS[sp][0]+'</b><small>'+MXS[sp][1]+'</small></span></button>'}).join('')+'</div><p class="mut mxnote">Pick up to two. Groin and hamstrings are already covered by Copenhagen planks and Nordic curls in your plan. Your answers here stay on this device.</p>'}
+function mxSettings(){var sel=mxOn();if(S.ank&&S.ank.on)sel.push('ank');
+  return '<p class="mut">Six to eight minutes, three times a week, at the end of a session, never on game day or the day before. Pick up to two. Levels move up and down with your morning checks.</p>'+mxPicker(sel,S.ank&&S.ank.side,'mxset')+
+    sel.map(function(sp){var lv=sp==='ank'?S.ank.lvl:S.mx[sp].lvl;return '<div class="mxlv"><span>'+MXS[sp][0]+'</span><div class="seg">'+[1,2,3,4].map(function(v){return '<button type="button" role="radio" aria-checked="'+(lv===v)+'" data-act="mxlvl" data-sp="'+sp+'" data-v="'+v+'">Level '+v+'</button>'}).join('')+'</div></div>'}).join('')+
+    '<p class="mut mxnote">Sharp pain, swelling, or no better after 12 weeks? See a physio. These routines help manage tendon pain. They don’t diagnose it.</p>'}
+function mxToggle(sel,sp){var i=sel.indexOf(sp);if(i>=0){sel.splice(i,1);return true}if(sel.length>=2){toast('Pick up to two. Turn one off first.');return false}sel.push(sp);return true}
+function ankNudge(t){if(S.ank&&S.ank.on)return '';var hit=null;Object.keys(S.checks).forEach(function(g){if(S.checks[g].pain>=1&&D.diff(g,t)<=7&&g<=t)hit=g});if(!hit||S.flags['ankn:'+hit])return '';
+  return '<div class="note blue"><div><h3>Rolled an ankle?</h3><p>You logged pain after your last game. If it was an ankle, the ankle add-on helps: 8 weeks of home balance training cut repeat sprains by 35% in a trial.</p></div><div class="acts"><button type="button" class="btn blue sm" data-act="ankyes" data-g="'+hit+'">Add the ankle routine</button><button type="button" class="btn ghost sm" data-act="ankno" data-g="'+hit+'">Not an ankle</button></div></div>'}
+/* privacy: these fields never leave the device */
+var HK=['checks','gl','srt','ank','mx','mxp'];
+function healthOf(s){var h={};HK.forEach(function(k){if(s[k]!=null)h[k]=JSON.parse(JSON.stringify(s[k]))});h.spots=s.profile&&s.profile.spots?s.profile.spots.slice():null;h.q={};Object.keys(s.flags||{}).forEach(function(f){if(f.slice(0,2)==='q:')h.q[f]=s.flags[f]});return h}
+function putHealth(s,h){HK.forEach(function(k){if(h[k]!=null)s[k]=h[k]});if(s.profile&&h.spots)s.profile.spots=h.spots;s.flags=s.flags||{};Object.keys(h.q||{}).forEach(function(f){s.flags[f]=h.q[f]});return s}
+function stripHealth(s){HK.forEach(function(k){delete s[k]});if(s.profile)delete s.profile.spots;Object.keys(s.flags||{}).forEach(function(f){if(f.slice(0,2)==='q:')delete s.flags[f]});['tomb','addt'].forEach(function(t){Object.keys(s[t]||{}).forEach(function(x){if(HK.indexOf(x.split('|')[0])>=0)delete s[t][x]})});return s}
 function applyAnk(day,k){
-  var L=ANKL[S.ank.lvl]||ANKL[1],have=[];day.sessions.forEach(function(x){x.items.forEach(function(i){have.push(i.ex)})});
+  var L=(ANKL[S.ank.lvl]||ANKL[1]).map(function(x){return [x[0],x[1].replace('on the right',ankSide())]}),have=[];day.sessions.forEach(function(x){x.items.forEach(function(i){have.push(i.ex)})});
   var items=[];
   if(day.role==='R'||day.role==='U')items=L.filter(function(x){return have.indexOf(x[0])<0}).map(function(x){return {ex:x[0],dose:x[1],note:''}});
   else if(day.role==='P')items=[{ex:'slstand',dose:'2 \u00d7 30 s each leg, eyes open',note:'Light, to wake the ankles up before the game.'}];
@@ -197,7 +235,7 @@ function isWeekSrtDone(k){var w0=D.add(k,-((D.dow(k)+7)%7));return Object.keys(S
 function ankDone(){var n=0,since=S.ank.since||'';var days={};Object.keys(S.log).forEach(function(key){var p=key.split('|');if(p[0]>=since&&/^A:/.test(p[1])&&S.log[key]===1)days[p[0]]=(days[p[0]]||0)+1});Object.keys(days).forEach(function(d){if(days[d]>=3)n++});return n}
 function ankCard(){
   if(!S.ank||!S.ank.on||S.ank.lvl>=4)return '';var n=ankDone();if(n<6)return '';
-  return '<section class="ankup"><span class="tk">Ankle + get-up</span><h2>Ready for level '+(S.ank.lvl+1)+'?</h2><p>'+n+' sessions done at level '+S.ank.lvl+'. Move up if every rep felt steady and your right ankle felt solid. Level '+(S.ank.lvl+1)+': '+esc(ANKN[S.ank.lvl+1])+'.</p><div class="fact"><button type="button" class="btn sm" data-act="ankup">Level up</button><button type="button" class="link xs" data-act="ankwait">Not yet</button></div></section>';
+  return '<section class="ankup"><span class="tk">Ankle + get-up</span><h2>Ready for level '+(S.ank.lvl+1)+'?</h2><p>'+n+' sessions done at level '+S.ank.lvl+'. Move up if every rep felt steady and your ankle felt solid. Level '+(S.ank.lvl+1)+': '+esc(ANKN[S.ank.lvl+1])+'.</p><div class="fact"><button type="button" class="btn sm" data-act="ankup">Level up</button><button type="button" class="link xs" data-act="ankwait">Not yet</button></div></section>';
 }
 function srtChip(it,k){if(it.ex!=='srt')return '';var v=S.srt[k];return '<button type="button" class="wchip'+(v!=null?' on':'')+'" data-act="srtlog" data-d="'+k+'" data-k="'+esc(it.key)+'">'+(v!=null?'Score '+v+' / 10':'Log score')+'</button>'}
 function srtSheet(k,key){
@@ -430,7 +468,7 @@ var ICP={net:'<path d="M3 19.5V6h18v13.5"/><path d="M3 6l3.2 3.5h11.6L21 6M6.2 9
  medal:'<circle cx="12" cy="15" r="6"/><path d="M8.6 10L6 3h4l2 4 2-4h4l-2.6 7"/>',
  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
 function icon(n,cls){return '<svg class="icn'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(ICP[n]||ICP.spark)+'</svg>'}
-var SESSI={A:'shield',W:'moon',H:'dumbbell',mH:'dumbbell',Hm:'dumbbell',mHm:'dumbbell',E:'speed',mE:'speed',U:'shield',mU:'shield',S:'ball',P:'spark',R:'moon',RS:'moon',X:'moon',pre:'flame',game:'net',post:'moon'};
+var SESSI={Ma:'shield',Mk:'shield',Mh:'shield',A:'shield',W:'moon',H:'dumbbell',mH:'dumbbell',Hm:'dumbbell',mHm:'dumbbell',E:'speed',mE:'speed',U:'shield',mU:'shield',S:'ball',P:'spark',R:'moon',RS:'moon',X:'moon',pre:'flame',game:'net',post:'moon'};
 var ROLEI={G:'net',H:'dumbbell',E:'speed',U:'shield',S:'ball',P:'spark',R:'moon',X:'moon'};
 var MARK='<svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path class="h" d="M14 2.6a11.4 11.4 0 0 1 0 22.8z"/><circle class="o" cx="14" cy="14" r="11.4"/><line class="c" x1="14" y1="2" x2="14" y2="26"/></svg>';
 
@@ -505,7 +543,7 @@ function sessHTML(s,day){
   if(s.missed){var v=s.missed;miss='<div class="note '+(v.kind==='drop'?'amber':'blue')+'" style="margin:10px 0 0"><div class="ic">'+(v.kind==='drop'?'\u2212':'\u2192')+'</div><div><h3>'+(v.kind==='move'?'Missed. Moved to '+D.DOWL[D.dow(v.to)]:v.kind==='fold'?'Missed. Key lifts moved to '+D.DOWL[D.dow(v.to)]:'Missed. Dropped this week')+'</h3><p>'+(v.kind==='drop'?'No safe day was left before the next game. Next week picks up as planned.':'Checking anything off here still counts, and the moved copy disappears.')+'</p></div></div>'}
   var solo=day.sessions.length===1&&s.title.toLowerCase()===day.title.toLowerCase();
   return '<section class="sess'+(solo?' solo':'')+'" data-sid="'+s.id+'"><div class="sh">'+(solo?'<h2 class="sr">'+esc(s.title)+'</h2><span class="slab">The workout</span>':'<span class="si">'+icon(SESSI[s.id])+'</span><h2 class="disp">'+esc(s.title)+'</h2><span class="mut">'+(s.mins?'About '+s.mins+' min · ':'')+n+' '+(n===1?'item':'items')+'</span>')+'</div>'+
-    (s.lead?'<p class="lead">'+rich(s.lead)+'</p>':'')+miss+appBanner(s)+'<div class="ilist">'+acts+'<ul class="items">'+s.items.map(function(i){return itemRow(i,day)}).join('')+'</ul></div></section>';
+    (s.lead?'<p class="lead">'+rich(s.lead)+'</p>':'')+miss+appBanner(s)+'<div class="ilist">'+acts+'<ul class="items">'+s.items.map(function(i){return itemRow(i,day)}).join('')+'</ul></div>'+(s.mx&&all&&day.k<=D.today()?mxPainHTML(s,day.k):'')+'</section>';
 }
 function checkinCard(g){
   var a=UI.ci[g]||{},q=function(id,label,opts){return '<div class="q" role="radiogroup" aria-label="'+label+'"><div class="ql">'+label+'</div><div class="seg">'+opts.map(function(o,i){return '<button type="button" role="radio" aria-checked="'+(a[id]===i)+'" data-act="ci" data-g="'+g+'" data-q="'+id+'" data-v="'+i+'">'+o+'</button>'}).join('')+'</div></div>'};
@@ -586,6 +624,7 @@ var RES_GROUPS=[
  ['Older legs','Why the plan is built for grown-ups: calves, getting up off the floor, and why playing is good for you.',['green2017','hagglund2013','brito2014','milanovic2018']],
  ['Strength, speed and power','Why heavy lifts and jumps make you faster on the field.',['wisloff2004','ramirez2020','sanchez2024','luo2023']],
  ['Running and conditioning','Why fitness days use intervals, small-sided games, top-speed sprints and the bike.',['helgerud2001','hoff2002','hillhaas2011','malone2017','malone2017g','broich2023']],
+ ['Tendons and older joints','Why the maintenance add-ons use slow, heavy loading for Achilles, knee and heel pain.',['khan2002','beyer2015','silbernagel2007','kongsgaard2009','rathleff2015','fransen2015']],
  ['Recovery and testing','What actually helps the day after, and how the speed tests track you.',['wiewelhove2019','vanhooren2018','poehling2018']]];
 function resSheet(){var n=Object.keys(REF).length;
   openSheet('<div class="sbody ressheet"><span class="kick">About</span><h2 class="disp">Research and studies</h2>'+
@@ -604,7 +643,7 @@ function aboutSheet(){
     '<h3 class="abh">Who made it</h3><p>Ben Popken built Second Half with Claude Code. He’s 45, plays futsal, and got tired of being sore for days after games.</p><p>Feedback is welcome: <a href="mailto:ben@bpopken.com">ben@bpopken.com</a></p>'+
     '<h3 class="abh">Want to go deeper?</h3><p>For soccer-specific drills, dribbling and ball work beyond what’s here, try <b>B42</b>. It mixes fitness workouts with ball drills, was made with experts from the German Football Association, and has a free version. Ben shared some feedback with the B42 team, and his experience with B42 and trying other fitness apps for years helped inspire Second Half. The two apps aren’t affiliated.</p>'+
     '<p class="ablinks"><a href="https://apps.apple.com/app/id1453267645" target="_blank" rel="noopener">B42 for iPhone</a> · <a href="https://play.google.com/store/apps/details?id=com.soccerFitYou.App" target="_blank" rel="noopener">B42 for Android</a></p>'+
-    '<p class="mnote">Training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor.</p></div>','About');rag(panel)}
+    '<h3 class="abh">Your data</h3><p>Health answers stay on this device only: post-game check-ins, soreness and sleep answers, trouble spots, pain checks and maintenance add-ons. Your plan and training log can sync to your private Claude account so they follow you between devices. A backup file includes everything, and it stays wherever you save it.</p>'+'<p class="mnote">Training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor.</p></div>','About');rag(panel)}
 /* ---- CYCLE WRAPPED: full-screen recap after each 4-week cycle ---- */
 /* ---- HOW GAMES FEEL: five self-check questions, at setup and after each cycle ---- */
 var FEEL=[
@@ -673,6 +712,7 @@ function wrSuggest(d){var n=d.nchk,heavy=n?(d.legs[2]+d.legs[3])/n:0,fresh=n?d.l
   else if(c.focus&&FOCUS[c.focus]){f=c.focus;why='It’s working. Stay the course for one more cycle.'}
   else{f='strength';why='Stronger legs carry everything else: speed, jumps and fewer injuries.'}
   if(d.pct<0.4){I=Math.min(I,0);if(sore==='barely')sore='normal'}
+  if(d.pain&&!(S.ank&&S.ank.on))why+=' Rolled an ankle? Turn on the ankle add-on in Settings.';
   return {I:I,cc:{legs:legs,sore:sore,pain:pain,focus:f,light:'none'},why:why}}
 function wrRate(n){var v=S.flags['rate:'+n];return typeof v==='number'&&v>=1&&v<=10?v:null}
 function wrOpen(){var w=wrCycle();if(!w)return;var d=wrData(w.c);WR={d:d,live:w.live&&!S.cyc.some(function(x){return x.n===w.c.n+1}),i:0,type:wrType(d),sg:wrSuggest(d)};S.flags['ut:'+w.c.n]=WR.type[0];
@@ -722,7 +762,7 @@ function restToday(day,k,t){
   var h='',c=day.cyc;
   // notices
   var cur=curCyc(),cw=Math.floor(D.diff(cur.start,t)/7);
-  if(k===t){var td=testDue();if(td)h+=td}
+  if(k===t){var td=testDue();if(td)h+=td;h+=mxMorning(t)+ankNudge(t)}
   if(k===t&&cw>=3&&(cw>=4||D.dow(t)>=5))h+='<div class="note blue"><div class="ic">'+(cur.n+1)+'</div><div><h3>'+(cw>=4?'Cycle '+cur.n+' is done':'Cycle '+cur.n+' wraps up this week')+'</h3><p>A 1-minute check-in sets the dials for cycle '+(cur.n+1)+': harder, the same, or easier, plus a focus.</p></div><div class="acts"><button type="button" class="btn blue sm" data-act="wrap">See your recap</button><button type="button" class="btn ghost sm" data-act="cycle">Skip to the check-in</button></div></div>';
   var r=day.rd,ex='',exh='';
   if(r&&r.g&&!S.checks[r.g]&&k===t&&D.diff(r.g,k)<=2&&r.g>=(S.flags.since||''))h+=checkinCard(r.g);
@@ -1287,7 +1327,7 @@ function viewSettings(){
   h+='<section class="set"><h2 class="disp">Weight loss</h2>'+field('Weight-loss mode','Adds easy walks on recovery and rest days, a daily step goal, and steadier lifting progress while you eat less. Keep tracking food in your food logging app, if you use one.',optList('wl',S.flags.wl?'1':'0',[['0','Off','Standard plan.'],['1','On','Walks, step goal, steadier lifts.']]))+'</section>';
   if(SFX_ON)h+='<section class="set"><h2 class="disp">App sounds</h2>'+field('Sounds when you check things off','A soft tap for each exercise, a net swish when a workout is done, and the crowd on game days. They follow your phone\u2019s silent switch.',optList('sfx',sfxMode(),[['on','On','Taps, finishes and the crowd.'],['quiet','Quiet','Same sounds, softer.'],['off','Off','No app sounds. Timers still use the setting below.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Timer sound</h2>'+field('When a timer ends','Plays through your phone speaker at its media volume.',optList('snd',S.flags.snd||'loud',[['loud','Chime','A clear three-note chime, plus vibration.'],['soft','Soft','A single quiet beep.'],['off','Off','Vibration only.']]))+'</section>';
-  h+='<section class="set"><h2 class="disp">Ankle + get-up</h2>'+field('Ankle + get-up track','About 12 minutes on recovery and upper body days: balance, ankle strength, landing control and getting up from the floor without bracing. Extra work on the right ankle.',optList('ank',S.ank&&S.ank.on?String(S.ank.lvl):'0',[['0','Off','Not included.'],['1','Level 1','Steady: eyes open, half-kneeling.'],['2','Level 2','Eyes closed, floor rise with one hand.'],['3','Level 3','Pillow, hops, no-hands rise.'],['4','Level 4','Game ready: all directions, weighted.']]))+'</section>';
+  h+='<section class="set"><h2 class="disp">Maintenance</h2>'+field('Maintenance add-ons','',mxSettings())+'</section>';if(0)h+=(optList('ank',S.ank&&S.ank.on?String(S.ank.lvl):'0',[['0','Off','Not included.'],['1','Level 1','Steady: eyes open, half-kneeling.'],['2','Level 2','Eyes closed, floor rise with one hand.'],['3','Level 3','Pillow, hops, no-hands rise.'],['4','Level 4','Game ready: all directions, weighted.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Training</h2>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+'</section>';
   h+='<section class="set"><h2 class="disp">Cycle</h2>'+field('Cycle '+c.n+', week '+Math.min(4,cw+1)+(cw>=4?' (finished)':''),'Started '+esc(fmtDate(c.start,true))+'.',
      '<div class="shacts" style="margin-top:0"><button type="button" class="btn ghost sm" data-act="restart">Restart cycle from this week</button>'+(cw>=2?'<button type="button" class="btn ghost sm" data-act="cycle">Cycle check-in</button>':'')+'</div>')+'</section>';
@@ -1537,6 +1577,16 @@ document.addEventListener('click',function(e){
     case 'hype':{var hk=el.getAttribute('data-d'),cur0=UI.hypeK===hk?UI.hype:(D.diff(hk,nextGame(hk)||hk)===1);UI.hypeK=hk;UI.hype=!cur0;var yh=scrollY;render();scrollTo(0,yh);break}
     case 'more':{e.preventDefault();var mk2=el.getAttribute('data-d');UI.moreK=UI.moreK===mk2?null:mk2;var dt=el.parentNode;dt.open=UI.moreK===mk2;break}
     case 'mvdrop':{var mm=el.getAttribute('data-m');S.moves[mm]={to:null,kind:'drop',trim:false};save();var yy=scrollY;render();scrollTo(0,yy);toast('Dropped. The rest of your week is back to normal.');break}
+    case 'mxd':{var md=el.getAttribute('data-d'),ms=el.getAttribute('data-s');S.mxp[md+'|'+ms]=Object.assign({},S.mxp[md+'|'+ms]||{},{d:+el.getAttribute('data-v')});save();var y1=scrollY;render();scrollTo(0,y1);break}
+    case 'mxmc':{var mk=el.getAttribute('data-k');S.mxp[mk].m=+el.getAttribute('data-v');var msg=mxStep(mk.split('|')[1],mk);save();var y2=scrollY;render();scrollTo(0,y2);if(msg)toast(msg);break}
+    case 'mxset':{var sel=mxOn();if(S.ank&&S.ank.on)sel.push('ank');var sp=el.getAttribute('data-sp'),sd=el.getAttribute('data-side');
+      if(sd!=null){S.ank=Object.assign({lvl:1},S.ank||{});if(sd)S.ank.side=sd;else delete S.ank.side}
+      else if(sp&&mxToggle(sel,sp)){if(sp==='ank'){if(sel.indexOf('ank')>=0)S.ank=Object.assign({},S.ank||{},{on:true,lvl:(S.ank&&S.ank.lvl)||1,since:D.today()});else S.ank=Object.assign({},S.ank||{},{on:false})}else{if(sel.indexOf(sp)>=0)S.mx[sp]=Object.assign({lvl:1,good:0},S.mx[sp]||{},{on:true,since:D.today()});else S.mx[sp]=Object.assign({},S.mx[sp]||{},{on:false})}}
+      changed();break}
+    case 'mxlvl':{var lsp=el.getAttribute('data-sp'),lv=+el.getAttribute('data-v');if(lsp==='ank'){S.ank.lvl=lv;S.ank.since=D.today()}else{S.mx[lsp].lvl=lv;S.mx[lsp].good=0;S.mx[lsp].since=D.today()}changed();break}
+    case 'mxpick':{var dr=UI.draft;dr.mx=dr.mx||[];var psp=el.getAttribute('data-sp'),psd=el.getAttribute('data-side');if(psd!=null){dr.ankSide=psd||null;if(psd&&dr.mx.indexOf('ank')<0&&dr.mx.length<2)dr.mx.push('ank');if(!psd&&dr.mx.indexOf('ank')>=0)dr.mx.splice(dr.mx.indexOf('ank'),1)}else if(psp)mxToggle(dr.mx,psp);dr.mxTouched=1;renderSetup();break}
+    case 'ankyes':{S.ank=Object.assign({},S.ank||{},{on:true,lvl:(S.ank&&S.ank.lvl)||1,since:D.today()});S.flags['ankn:'+el.getAttribute('data-g')]=1;save();render();toast('Ankle routine added to your recovery days.');break}
+    case 'ankno':{S.flags['ankn:'+el.getAttribute('data-g')]=1;save();render();break}
     case 'wrap':wrOpen();break;
     case 'wrnext':if(WR)wrGo(WR.i+1);break;
     case 'wrprev':if(WR)wrGo(WR.i-1);break;
@@ -1630,7 +1680,7 @@ sheet.addEventListener('click',function(e){if(e.target.classList.contains('bd'))
 window.addEventListener('scroll',function(){$('#top').classList.toggle('scrolled',scrollY>4)},{passive:true});
 
 /* ---- setup ---- */
-var STEPS=['welcome','why1','why2','whyr','why3','mode','games','train','where','apps','body','rate','feel','build','promise','comeback','install','ready'];
+var STEPS=['welcome','why1','why2','whyr','why3','mode','games','train','where','apps','body','mx','rate','feel','build','promise','comeback','install','ready'];
 function openSetup(){
   if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:'',apps:{}};
   $('#setup').hidden=false;renderSetup();
@@ -1692,7 +1742,7 @@ function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.
   if(!el.offsetParent)return;el.style.maxWidth='';if(lastLineWords(el)>2)return;var w=el.getBoundingClientRect().width,k=0.96;
   while(k>0.55){el.style.maxWidth=Math.floor(w*k)+'px';if(lastLineWords(el)>2)return;k-=0.04}el.style.maxWidth=''})};
   go();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go)}
-var PHASES=[['Why',['why1','why2','whyr','why3']],['You',['mode','games','train','where','apps','body','rate','feel']],['Plan',['build','promise','comeback','install','ready']]];
+var PHASES=[['Why',['why1','why2','whyr','why3']],['You',['mode','games','train','where','apps','body','mx','rate','feel']],['Plan',['build','promise','comeback','install','ready']]];
 function phaseBar(st){
   var cur=0;PHASES.forEach(function(ph,i){if(ph[1].indexOf(st)>=0)cur=i});
   return '<div class="phz" aria-label="'+PHASES[cur][0]+', step '+(PHASES[cur][1].indexOf(st)+1)+' of '+PHASES[cur][1].length+'">'+PHASES.map(function(ph,i){var k=ph[1].indexOf(st),f=i<cur?1:i>cur?0:(k+1)/ph[1].length;
@@ -1726,6 +1776,8 @@ function renderSetup(){
   if(st==='where'){h+='<h1 class="disp">Where do you train?</h1><p>We pick exercises that match what you have. Every gym exercise also has a no-equipment swap.</p>'+field('Equipment','',CTL.equip(p))}
   if(st==='apps'){h+='<div class="pillk"><b>Works with your plans</b><span>No more plans that fight each other.</span></div><h1 class="disp">Do you use other apps or workout plans?</h1><p>You might already follow a lifting app, a running plan or a ball-skills program. Tell us what you use. On those days we point you to it instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app or plan for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that have bothered you in the last couple of years.',CTL.spots(p))}
+  if(st==='mx'){if(!p.mxTouched){p.mx=[];if(p.spots.indexOf('calves')>=0)p.mx.push('ach');if(p.spots.indexOf('knees')>=0&&p.mx.length<2)p.mx.push('knee')}
+    h+='<div class="pillk"><b>Optional</b><span>Six to eight minutes, three times a week.</span></div><h1 class="disp">Maintenance add-ons</h1><p>Slow, heavy loading that trials found helps tendon pain, plus balance work for ankles that roll. Skip this if nothing bothers you.</p>'+mxPicker(p.mx||[],p.ankSide,'mxpick')}
   if(st==='rate'){h+='<div class="pillk"><b>Be honest</b><span>Nobody sees this but you.</span></div><h1 class="disp">Rate yourself as a player</h1><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field. You\u2019ll rate yourself again after every 4-week cycle.</p><div class="rate10" role="radiogroup" aria-label="Your rating, 1 to 10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" role="radio" aria-checked="'+(p.rate===v)+'" data-act="set" data-f="rate" data-v="'+v+'">'+v+'</button>'}).join('')+'</div>';ok=!!p.rate}
   if(st==='feel'){h+='<div class="pillk"><b>Your last few games</b><span>Five quick taps.</span></div><h1 class="disp">How do games feel right now?</h1><p>Think about your last 2 or 3 games. You\u2019ll answer again after each cycle to see what changed.</p>'+FEEL.map(function(q){return feelQ(q,p['feel_'+q[0]],'set','data-f="feel_'+q[0]+'"')}).join('');ok=FEEL.every(function(q){return p['feel_'+q[0]]})}
   if(st==='build'){var BL=['Mapping your game nights','Placing your hard days','Adding recovery','Picking your exercises'];
@@ -1750,7 +1802,7 @@ function setupNext(dir){
   UI.dir=dir;
   if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
-    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(p.rate>=1&&p.rate<=10)S.flags['rate:0']=+p.rate;FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
+    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(p.rate>=1&&p.rate<=10)S.flags['rate:0']=+p.rate;(p.mx||[]).forEach(function(sp){if(sp==='ank')S.ank={on:true,lvl:1,since:D.today(),side:p.ankSide||'R'};else if(MXL[sp])S.mx[sp]={on:true,lvl:1,good:0,since:D.today()}});if(p.ankSide&&!(p.mx||[]).length)S.ank={on:false,lvl:1,side:p.ankSide};FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
     S.flags.since=D.today();UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?D.add(D.today(),1):null;var tm=UI.tmrw;UI.tmrw=0;save();
     var go=document.createElement('div');go.className='gameon';go.setAttribute('role','status');go.innerHTML='<div><b>Game on</b><span>'+(tm?'Day 1 is tomorrow':'Week 1 starts now')+'</span></div>';document.body.appendChild(go);
     $('#setup').hidden=true;FIG.unmountWithin($('#setup'));$('#setup').innerHTML='';render();
@@ -1803,7 +1855,7 @@ if(window.claude&&window.claude.use){
         if(mine[remote.updated]||remote.updated===S.updated)return;
         if(pending>0){stash=remote;return}
         var newer=remote.updated>S.updated?remote:S,older=newer===remote?S:remote;
-        var M=older.profile?mergeState(newer,older):newer,same=JSON.stringify(M)===JSON.stringify(remote);
+        var H=healthOf(S),M=older.profile?mergeState(newer,older):newer;M=putHealth(JSON.parse(JSON.stringify(M)),H);var same=JSON.stringify(stripHealth(JSON.parse(JSON.stringify(M))))===JSON.stringify(stripHealth(JSON.parse(JSON.stringify(remote))));
         S=M;lastSnap=null;track();bump();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
         if(S.profile){$('#setup').hidden=true;UI.draft=null}
         if(sheet.hidden&&(!gym||gym.hidden))render();

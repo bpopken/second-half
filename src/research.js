@@ -11,6 +11,12 @@ var REF={
   vandyk2019:{a:'van Dyk, Behan and Whiteley, 2019',j:'British Journal of Sports Medicine',t:'Programmes with Nordic curls roughly halve hamstring injuries (8,459 athletes)',u:'https://doi.org/10.1136/bjsports-2018-100045'},
   bourne2017:{a:'Bourne et al., 2017',j:'British Journal of Sports Medicine',t:'Hip-extension lifts and Nordic curls both lengthen hamstring muscle fibres',u:'https://pubmed.ncbi.nlm.nih.gov/27660368/'},
   haroy2019:{a:'Harøy et al., 2019',j:'British Journal of Sports Medicine',t:'One Copenhagen exercise lowered groin problems by 41% in male players',u:'https://doi.org/10.1136/bjsports-2017-098937'},
+  beyer2015:{a:'Beyer et al., 2015',j:'American Journal of Sports Medicine',t:'Heavy slow calf raises worked as well as heel drops for Achilles pain, with gains held at 1 year',u:'https://pubmed.ncbi.nlm.nih.gov/26018970/'},
+  silbernagel2007:{a:'Silbernagel et al., 2007',j:'American Journal of Sports Medicine',t:'Playing on with Achilles pain up to 5 out of 10 did no harm during rehab',u:'https://doi.org/10.1177/0363546506298279'},
+  kongsgaard2009:{a:'Kongsgaard et al., 2009',j:'Scandinavian Journal of Medicine and Science in Sports',t:'Heavy slow resistance helped knee tendon pain short and long term; steroid shots only short term',u:'https://pubmed.ncbi.nlm.nih.gov/19793213/'},
+  rathleff2015:{a:'Rathleff et al., 2015',j:'Scandinavian Journal of Medicine and Science in Sports',t:'Towel heel raises beat plantar stretching for heel pain at 3 months',u:'https://pubmed.ncbi.nlm.nih.gov/25145882/'},
+  khan2002:{a:'Khan et al., 2002',j:'BMJ',t:'Painful overuse tendons are not inflamed: time to drop the word tendinitis',u:'https://doi.org/10.1136/bmj.324.7338.626'},
+  fransen2015:{a:'Fransen et al., 2015',j:'Cochrane Database of Systematic Reviews',t:'Exercise eased knee arthritis pain and improved function across 44 trials',u:'https://doi.org/10.1002/14651858.CD004376.pub3'},
   hupperets2009:{a:'Hupperets, Verhagen and van Mechelen, 2009',j:'BMJ',t:'8 weeks of home balance training cut repeat ankle sprains by 35%',u:'https://doi.org/10.1136/bmj.b2684'},
   lauersen2014:{a:'Lauersen, Bertelsen and Andersen, 2014',j:'British Journal of Sports Medicine',t:'Strength training cut sports injuries to under a third; stretching showed no benefit',u:'https://pubmed.ncbi.nlm.nih.gov/24100287/'},
   lauersen2018:{a:'Lauersen, Andersen and Andersen, 2018',j:'British Journal of Sports Medicine',t:'Strength training prevents injuries, and more volume means more protection',u:'https://doi.org/10.1136/bjsports-2018-099078'},
@@ -87,3 +93,10 @@ var EVD={
   test5105:{l:2,t:'A standard test of change-of-direction speed. Sprint tests can also flag building fatigue across a season.',r:['poehling2018']}
 };
 if(typeof EVD!=='undefined'&&EVD.test10&&!EVD.test20)EVD.test20=EVD.test10;
+if(typeof EVD!=='undefined'){
+  EVD.mxheel={l:2,t:'Heavy, slow calf raises are a first-line treatment for Achilles pain. They matched the classic heel-drop program in a trial and the results lasted a year. Using them as ongoing maintenance makes sense but has not been tested directly.',r:['beyer2015','silbernagel2007','khan2002']};
+  EVD.mxbent={l:1,t:'Bent-knee raises train the deep calf (soleus) and are part of standard Achilles loading programs. Calf strains also get more common with age.',r:['beyer2015','hagglund2013']};
+  EVD.mxsplit={l:2,t:'Heavy, slow leg work had good short- and long-term results for knee tendon pain. Exercise also eases knee arthritis pain. As maintenance it is sensible but not directly tested.',r:['kongsgaard2009','fransen2015']};
+  EVD.wallsit={l:1,t:'Holds are a gentle starting level. Evidence that they relieve tendon pain is mixed, so the plan moves on to slow squats.',r:['kongsgaard2009']};
+  EVD.towelraise={l:2,t:'Towel heel raises every second day beat plantar stretching for heel pain at 3 months in a randomized trial.',r:['rathleff2015']};
+}

@@ -1296,3 +1296,25 @@ body.mday .unc .ufig{--bg:#0b0d12}
 .fdl b{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%)}
 .fd0{background:var(--ink3)}.fd1{background:var(--blue)}
 .fdb{position:absolute;top:50%;height:4px;transform:translateY(-50%);background:var(--blue-soft)}
+/* Maintenance add-ons */
+.mxq{margin-top:18px}
+.mxopts{display:grid;gap:8px;margin-top:16px}
+.mxop{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;cursor:pointer;color:var(--ink);font:inherit}
+.mxop.on{border-color:var(--blue);background:var(--blue-soft)}
+.mxop b{display:block;font-size:15px}.mxop small{display:block;font-size:13px;color:var(--ink2);margin-top:2px}
+.mxi{width:36px;height:36px;border-radius:10px;background:var(--blue-soft);display:grid;place-items:center;color:var(--blue)}
+.mxop.on .mxi{background:var(--blue);color:#fff}.mxi svg{width:20px;height:20px}
+.mxnote{font-size:12.5px!important;margin-top:12px!important}
+.mxlv{margin-top:14px}.mxlv>span{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.mxpain{margin:12px 0 0;padding:14px;border-radius:12px;background:#0b0d12;color:#fff}
+.pain .pl{font-size:14px;font-weight:700;margin-bottom:8px}
+.pb{display:grid;grid-template-columns:repeat(11,1fr);gap:3px}
+.pb button{height:34px;border:0;border-radius:6px;background:#2a2f3c;color:#c9d3ff;font-weight:700;font-size:13px;cursor:pointer;padding:0}
+.pb button.hi{background:#3a2f3c}
+.pb button[aria-checked="true"]{background:#2448ff;color:#fff}
+.pe{display:flex;justify-content:space-between;font-size:11px;color:#9aa1b2;margin-top:5px}
+.ph2{font-size:12.5px;color:#c9d3ff;margin:8px 0 0}
+.mxm .pain{margin-top:10px}.mxm .pb button{background:rgba(255,255,255,.18);color:#fff}.mxm .pb button.hi{background:rgba(255,255,255,.1)}.mxm .pe{color:#dfe5ff}
+.mxm .pb button{background:#fff;color:var(--ink);border:1px solid var(--line)}.mxm .pb button.hi{background:#fff}
+.mxm .pb button[aria-checked="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.mxm .pe{color:var(--ink2)}
