@@ -1151,6 +1151,7 @@ function viewSettings(){
      '<div class="shacts" style="margin-top:0"><button type="button" class="btn ghost sm" data-act="restart">Restart cycle from this week</button>'+(cw>=2?'<button type="button" class="btn ghost sm" data-act="cycle">Cycle check-in</button>':'')+'</div>')+'</section>';
   h+='<section class="set"><h2 class="disp">Data</h2>'+field('Erase everything','Removes your plan, check-offs and trophies from this device and your account.','<button type="button" class="btn ghost sm danger" data-act="erase">'+(UI.erase?'Tap again to erase everything':'Erase all data')+'</button>')+'</section>';
   h+='<div class="about"><p><b>Second Half</b> is training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor before you train through it.</p><p>Your progress saves to this device and, when you are signed in, syncs to your account.</p></div>';
+  h+='<section class="uncwhat"><h3>What\u2019s an Unc?</h3><p>Slang for uncle. It\u2019s what younger players call the older guy on the field, usually as a dig. Second Half turns it into a compliment.</p></section>';
   h+='<footer class="credit"><p>Developed by Ben Popken with Claude Code.</p><p>Feedback: <a href="mailto:ben@bpopken.com">ben@bpopken.com</a></p></footer>';
   return h;
 }
@@ -1168,7 +1169,7 @@ function render(){
   FIG.unmountWithin(main);
   document.body.classList.toggle('mday',UI.tab==='today'&&!!UI.mday);if(UI.tab!=='today')UI.mday=false;
   main.innerHTML='<div class="'+(anim?'view':'')+'">'+h+'</div>';
-  figs(main);if($('.unc',main))rag(main);
+  figs(main);if($('.unc,.uncwhat',main))rag(main);
 }
 function go(tab){if(tab==='settings'&&UI.tab!=='settings')UI.prev=UI.tab;UI.tab=tab;UI.erase=false;render();window.scrollTo({top:0,behavior:'instant' in window?'instant':'auto'})}
 
@@ -1533,7 +1534,7 @@ var stageFig=null;
 function lastLineWords(el){var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n,tops=[];
   while(n=tw.nextNode()){var re=/\S+/g,m;while(m=re.exec(n.data)){var r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);var rc=r.getClientRects();if(rc.length)tops.push(Math.round(rc[rc.length-1].top))}}
   if(tops.length<4)return 9;var last=tops[tops.length-1],first=tops[0];if(last-first<4)return 9;return tops.filter(function(t){return Math.abs(t-last)<4}).length}
-function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.unc p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
+function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.unc p,.uncdef,.uncwhat p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
   if(!el.offsetParent)return;el.style.maxWidth='';if(lastLineWords(el)>2)return;var w=el.getBoundingClientRect().width,k=0.96;
   while(k>0.55){el.style.maxWidth=Math.floor(w*k)+'px';if(lastLineWords(el)>2)return;k-=0.04}el.style.maxWidth=''})};
   go();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go)}
@@ -1556,7 +1557,7 @@ function renderSetup(){
   var n=STEPS.indexOf(st);
   h='<div class="sbar"><button type="button" class="link" data-act="sback" aria-label="Back">'+IC.left.replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2"')+'</button>'+phaseBar(st)+'</div><div class="sbody"><div class="step'+(UI.dir<0?' back':'')+'">';
   var ok=true;
-  if(st==='why1'){h+='<div class="pillk"><b>The problem</b><span>Grown-up soccer has a grown-up problem.</span></div><h1 class="disp">They call you Unc</h1><p>Soccer is a blast. Until you\u2019re sore for days and flat on game night.</p><div class="stage scene obscene" id="scene"></div>'}
+  if(st==='why1'){h+='<div class="pillk"><b>The problem</b><span>Grown-up soccer has a grown-up problem.</span></div><h1 class="disp">They call you Unc</h1><p class="uncdef"><i>Unc:</i> short for uncle. Slang for the older player everyone assumes is past it.</p><p>Soccer is a blast. Until you\u2019re sore for days and flat on game night.</p><div class="stage scene obscene" id="scene"></div>'}
   if(st==='why2'){var WK=[['Mon','Primer','bolt',''],['Tue','Game night','net','g'],['Wed','Recovery','moon',''],['Thu','Run','speed',''],['Fri','Rest','','o'],['Sat','Leg day','dumbbell',''],['Sun','Ball work','ball','']];
     h+='<div class="pillk"><b>The fix</b><span>A plan that fits your life.</span></div><h1 class="disp">A week built around your games</h1><p>Hard days early. A light day before. Fresh legs at kickoff. All of it around work, family and any training you already do.</p><ul class="obwk">'+WK.map(function(w,i){return '<li class="'+w[3]+'" style="animation-delay:'+(150+i*160)+'ms"><b>'+w[0]+'</b>'+(w[2]?icon(w[2]):'<i class="icn"></i>')+'<span>'+w[1]+'</span></li>'}).join('')+'</ul>'}
   if(st==='whyr'){var RC=[['moon','Sleep','Your number one recovery tool.'],['flame','Refuel','Protein and carbs after you play.'],['pulse','Move easy','Walks, light spins and foam rolling ease soreness.'],['cal','Plan it','Hard days land far from game night.']];
