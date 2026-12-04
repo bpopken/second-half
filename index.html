@@ -1185,6 +1185,7 @@ body.mday .unc .ufig{--bg:#0b0d12}
 .mgrp .mlist{margin:0 0 14px}
 .msheet .msum{margin-bottom:12px}
 .mgrp .mlist{border-bottom:0;margin-bottom:0}
+.uncdefbox .uncline{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:22px;margin-top:4px}
 
 </style>
 </head>
@@ -3055,9 +3056,9 @@ function aboutSheet(){
   openSheet('<div class="sbody aboutsheet"><span class="kick">About</span><h2 class="disp">Why Second Half</h2>'+
     '<p>Second Half is for grown-ups who still play: league nights, pickup and futsal. You have a job, maybe kids, and one or two games a week. You want to get better and stay healthy, without being sore for days.</p>'+
     '<p>Most training plans are built for young athletes with free time. This one is built around your games. It plans strength, speed and recovery so you’re always improving and fresh on game day.</p>'+
-    '<div class="uncdefbox"><h3>What’s an Unc?</h3><p><b>Unc</b> (noun): short for uncle. Slang for the older player on the field, the one everyone assumes is past it. Younger players usually mean it as a dig.</p><p>Second Half turns it into a compliment. The Hall of Unc is full of players who kept going for decades. If they can, you can.</p></div>'+
+    '<div class="uncdefbox"><h3>What’s an Unc?</h3><p><b>Unc</b> (noun): short for uncle. Slang for the older player on the field, the one everyone assumes is past it. Younger players usually mean it as a dig.</p><p>Second Half turns it into a compliment. The Hall of Unc is full of players who kept going for decades.</p><p class="uncline">If they can, you can.</p></div>'+
     '<h3 class="abh">Who made it</h3><p>Ben Popken built Second Half with Claude Code. He’s 45, plays futsal, and got tired of being sore for days after games.</p><p>Feedback is welcome: <a href="mailto:ben@bpopken.com">ben@bpopken.com</a></p>'+
-    '<h3 class="abh">Want to go deeper?</h3><p>For soccer-specific drills, dribbling and ball work beyond what’s here, try <b>B42</b>. It mixes fitness workouts with ball drills, was made with experts from the German Football Association, and has a free version. Ben shared some feedback with the B42 team, and that helped inspire Second Half. The two apps aren’t affiliated.</p>'+
+    '<h3 class="abh">Want to go deeper?</h3><p>For soccer-specific drills, dribbling and ball work beyond what’s here, try <b>B42</b>. It mixes fitness workouts with ball drills, was made with experts from the German Football Association, and has a free version. Ben shared some feedback with the B42 team, and his experience with B42 and trying other fitness apps for years helped inspire Second Half. The two apps aren’t affiliated.</p>'+
     '<p class="ablinks"><a href="https://apps.apple.com/app/id1453267645" target="_blank" rel="noopener">B42 for iPhone</a> · <a href="https://play.google.com/store/apps/details?id=com.soccerFitYou.App" target="_blank" rel="noopener">B42 for Android</a></p>'+
     '<p class="mnote">Training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor.</p></div>','About');rag(panel)}
 function hypeCard(k,g,dd){

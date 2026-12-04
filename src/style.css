@@ -1168,3 +1168,4 @@ body.mday .unc .ufig{--bg:#0b0d12}
 .mgrp .mlist{margin:0 0 14px}
 .msheet .msum{margin-bottom:12px}
 .mgrp .mlist{border-bottom:0;margin-bottom:0}
+.uncdefbox .uncline{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:22px;margin-top:4px}
