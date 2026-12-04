@@ -3699,7 +3699,7 @@ function drillGrid(ids,mode){
 function rateHTML(){var pts=[];for(var n=0;n<=S.cyc.length;n++){var v=wrRate(n);if(v)pts.push([n,v])}if(!pts.length)return '';
   var last=pts[pts.length-1],first=pts[0],dl=last[1]-first[1];
   return '<section class="sect rateh"><h2 class="disp">Player rating</h2><p class="mut">Your own rating, after every cycle.</p><div class="rbars">'+pts.map(function(x){return '<div class="rb"><b>'+x[1]+'</b><i style="height:'+(x[1]*10)+'%"></i><span>'+(x[0]?'Cycle '+x[0]:'Start')+'</span></div>'}).join('')+'</div>'+
-    (pts.length>1?'<p class="rsum">'+(dl>0?'Up '+dl+' since you started.':dl===0?'Holding steady since you started.':'Down '+(-dl)+' since you started. The plan adjusts.')+'</p>':'<p class="rsum">You’ll rate yourself again after cycle '+S.cyc[S.cyc.length-1].n+'.</p>')+'</section>'}
+    (pts.length>1?'':'<p class="rsum">You’ll rate yourself again after cycle '+S.cyc[S.cyc.length-1].n+'.</p>')+'</section>'}
 function viewProgress(){
   var x=xp(),L=level(x),t=D.today(),mon=D.monday(t),c=counts();
   var pct=L.next?Math.round((x-L.base)/(L.next-L.base)*100):100;
