@@ -1293,6 +1293,26 @@ body.mday .unc .ufig{--bg:#0b0d12}
 @keyframes crq{from{opacity:0;stroke-width:2}to{opacity:1;stroke-width:11}}
 .cring .crn{font-family:var(--disp);font-style:italic;font-weight:900;font-size:56px;fill:#fff;animation:wrslam .6s cubic-bezier(.2,1.4,.4,1) 1.9s both;transform-origin:60px 60px}
 @media (prefers-reduced-motion:reduce){.cring *{animation:none!important;opacity:1}}
+/* How games feel */
+.fq{margin-top:18px}
+.fql{font-size:15px;font-weight:700;line-height:1.35;margin-bottom:8px}
+.fqb{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.fqb button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-family:var(--disp);font-style:italic;font-weight:900;font-size:22px;color:var(--ink);cursor:pointer;padding:4px 2px}
+.fqb button.nm{font-family:inherit;font-style:normal;font-weight:700;font-size:12px;line-height:1.15}
+.fqb button[aria-checked="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.fqe{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:4px}
+.wrw .fqb button{background:#fff;color:#0b0d12;border-color:#e3e5ea}.wrw .fqb button[aria-checked="true"]{background:#2448ff;border-color:#2448ff;color:#fff}
+.wrw .fqe{color:#5b6070}
+.fqd{font-size:12.5px;font-weight:700;color:#2448ff;margin-top:4px}
+.wrbig.wrsm2{font-size:min(11vw,52px)}
+.wrs.rate{justify-content:flex-start}
+.fdots{margin-top:14px}
+.fdr{display:grid;grid-template-columns:128px 1fr;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fdr span{font-size:14px;font-weight:600}
+.fdl{position:relative;height:16px;margin:0 8px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.fdl b{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%)}
+.fd0{background:var(--ink3)}.fd1{background:var(--blue)}
+.fdb{position:absolute;top:50%;height:4px;transform:translateY(-50%);background:var(--blue-soft)}
 
 </style>
 </head>
@@ -3175,6 +3195,20 @@ function aboutSheet(){
     '<p class="ablinks"><a href="https://apps.apple.com/app/id1453267645" target="_blank" rel="noopener">B42 for iPhone</a> · <a href="https://play.google.com/store/apps/details?id=com.soccerFitYou.App" target="_blank" rel="noopener">B42 for Android</a></p>'+
     '<p class="mnote">Training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor.</p></div>','About');rag(panel)}
 /* ---- CYCLE WRAPPED: full-screen recap after each 4-week cycle ---- */
+/* ---- HOW GAMES FEEL: five self-check questions, at setup and after each cycle ---- */
+var FEEL=[
+ ['legs','Late-game legs','In the last 10 minutes of games, how much do you have left?',['Empty','','','','Still sprinting']],
+ ['bounce','Bounce-back','After a game, how long until your legs feel normal?',['4+ days','3 days','2 days','1 day','Not sore']],
+ ['sleep','Sleep','How well do you sleep after games and hard training days?',['Badly','','','','Great']],
+ ['fresh','Freshness','How fresh do you feel going into games?',['Flat','','','','Fresh']],
+ ['first','First to the ball','How often do you win the race to loose balls?',['Rarely','','','','Almost always']]];
+function feelQ(q,cur,act,extra){var named=q[3].every(function(x){return x});
+  return '<div class="fq" role="radiogroup" aria-label="'+esc(q[2])+'"><div class="fql">'+esc(q[2])+'</div><div class="fqb">'+[1,2,3,4,5].map(function(v){return '<button type="button" role="radio" aria-checked="'+(cur===v)+'" data-act="'+act+'" '+extra+' data-v="'+v+'"'+(named?' class="nm"':'')+'>'+(named?esc(q[3][v-1]):v)+'</button>'}).join('')+'</div>'+(named?'':'<div class="fqe"><span>'+esc(q[3][0])+'</span><span>'+esc(q[3][4])+'</span></div>')+'</div>'}
+function feelVal(n,k){var v=S.flags['q:'+n+':'+k];return typeof v==='number'&&v>=1&&v<=5?v:null}
+function feelHTML(){var pts=[];for(var n=0;n<=S.cyc.length;n++)if(FEEL.some(function(q){return feelVal(n,q[0])}))pts.push(n);if(!pts.length)return '';
+  var a=pts[0],z=pts[pts.length-1];
+  return '<section class="sect feelh"><h2 class="disp">How games feel</h2><p class="mut">'+(pts.length>1?'Gray is '+(a?'cycle '+a:'setup')+', blue is cycle '+z+'. Right is better.':'Your answers at setup. You’ll answer again after each cycle.')+'</p><div class="fdots">'+FEEL.map(function(q){var x=feelVal(a,q[0]),y=pts.length>1?feelVal(z,q[0]):null;
+    return '<div class="fdr"><span>'+esc(q[1])+'</span><div class="fdl">'+(x&&y?'<i class="fdb" style="left:'+((Math.min(x,y)-1)*25)+'%;width:'+(Math.abs(y-x)*25)+'%"></i>':'')+(x?'<b class="fd0" style="left:'+((x-1)*25)+'%"></b>':'')+(y?'<b class="fd1" style="left:'+((y-1)*25)+'%"></b>':'')+'</div></div>'}).join('')+'</div></section>'}
 var WR=null;
 var TROPHY={
  rocket:'<g class="ta-bob"><path class="ts" d="M50 10C60 20 62 36 60 56H40C38 36 40 20 50 10Z"/><circle class="ts" cx="50" cy="31" r="5"/><path class="ts" d="M40 42L32 56L40 55M60 42L68 56L60 55"/><path class="tb ta-flame" d="M45 61L50 72L55 61"/></g>',
@@ -3249,6 +3283,8 @@ function wrSlides(){var d=WR.d,c=d.c,n=c.n,sl=[],low=d.pct<0.4,fmt=function(k){v
   var prev=wrRate(n-1),now=wrRate(n);
   sl.push(['w','<span class="wrk">Be honest</span><div class="wrbig wrmid">Rate yourself<br>as a player</div><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field.</p><div class="rate10 wr10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" data-act="wrrate" data-v="'+v+'" aria-pressed="'+(now===v)+'">'+v+'</button>'}).join('')+'</div>'+
     (now?'<div class="wrdelta">'+(prev?'<span>'+prev+'</span><i>→</i>':'')+'<b>'+now+'</b>'+(prev&&now>prev?'<em>+'+(now-prev)+'</em>':'')+'</div><p class="wrsm">'+(prev?(now>prev?'Up from '+prev+' when you started this cycle. You can feel it.':now===prev?'Same as last time. Gains often show up in games before they show up here.':'Down from '+prev+'. Rough stretch? The next cycle adjusts.'):'Saved. You’ll rate yourself again after every cycle.')+'</p><button type="button" class="wrbtn" data-act="wrnext">Next</button>':'<p class="wrsm">Tap a number to continue.</p>'),'rate']);
+  var fp=n-1,all=FEEL.every(function(q){return feelVal(n,q[0])});
+  sl.push(['w','<span class="wrk">Your last few games</span><div class="wrbig wrsm2">How do games<br>feel now?</div>'+FEEL.map(function(q){var pv=feelVal(fp,q[0]),nv=feelVal(n,q[0]);return feelQ(q,nv,'wrq','data-k="'+q[0]+'"')+(pv&&nv?'<div class="fqd">'+esc(q[1])+': '+pv+' \u2192 '+nv+'</div>':'')}).join('')+(all?'<button type="button" class="wrbtn" data-act="wrnext">Next</button>':'<p class="wrsm">Answer all five to continue.</p>'),'rate']);
   var sg=WR.sg,L={1:'Ramp it up',0:'Hold and sharpen','-1':'Dial it back'}[sg.I];
   sl.push(['b','<span class="wrk">'+(WR.live?'Your next cycle':'What came next')+'</span><div class="wrbig wrmid">'+L+'<br>Focus: '+esc(FOCUS[sg.cc.focus][0].toLowerCase())+'</div><p>'+esc(sg.why)+'</p>'+
     (WR.live?'<button type="button" class="wrbtn" data-act="wrbuild">Build cycle '+(n+1)+'</button><button type="button" class="wrlink" data-act="wrdials">Change the dials first</button>':'<button type="button" class="wrbtn" data-act="wrclose">Done</button>'),'end']);
@@ -3771,7 +3807,7 @@ function viewProgress(){
   var h='<div class="lvl"><div class="badge" aria-hidden="true">'+(L.i+1)+'</div><span class="pill blue" style="justify-self:start">Level '+(L.i+1)+(S.profile.name?' · '+esc(S.profile.name):'')+'</span><h1 class="disp">'+esc(L.name)+'</h1><div><div class="bar" role="img" aria-label="'+pct+'% to next level"><i style="width:'+pct+'%"></i></div><p class="xs mut" style="margin-top:6px">'+x.toLocaleString('en-US')+' experience points (XP)'+(L.next?' · '+(L.next-x).toLocaleString('en-US')+' to '+esc(LEVELS[L.i+1]):' · top level')+'</p></div></div>';
   var ws=weekStat(mon);
   h+='<div class="stats"><div class="stat"><b>'+ws.d+'<span style="display:inline;font-size:20px;color:var(--ink3)">/'+ws.t+'</span></b><span>Done this week</span></div><div class="stat"><b>'+weekStreak()+'</b><span>Week streak at 80%+</span></div><div class="stat"><b>'+c.games+'</b><span>Games logged</span></div><div class="stat"><b>'+c.done+'</b><span>Exercises done</span></div></div>';
-  h+=rateHTML()+shelfHTML();
+  h+=rateHTML()+feelHTML()+shelfHTML();
   h+=liftsHTML();
   h+=legsHTML();
   h+='<section class="sect"><h2 class="disp">Cycle recap</h2><p class="mut" style="margin-top:6px">Then vs now for this 4-week cycle.</p><div class="shacts" style="margin-top:10px">'+S.cyc.slice().reverse().slice(0,3).map(function(c,i){return '<button type="button" class="btn '+(i?'ghost':'blue')+' sm" data-act="recap" data-v="'+c.n+'">Cycle '+c.n+(i===0?' so far':'')+'</button>'}).join('')+'</div></section>';
@@ -4094,6 +4130,7 @@ document.addEventListener('click',function(e){
     case 'wrnext':if(WR)wrGo(WR.i+1);break;
     case 'wrprev':if(WR)wrGo(WR.i-1);break;
     case 'wrclose':wrClose();break;
+    case 'wrq':if(WR){S.flags['q:'+WR.d.c.n+':'+el.getAttribute('data-k')]=+el.getAttribute('data-v');save();var sc=$('.wrapd').scrollTop;wrGo(WR.i);$('.wrapd').scrollTop=sc}break;
     case 'wrrate':if(WR){S.flags['rate:'+WR.d.c.n]=+el.getAttribute('data-v');save();wrGo(WR.i)}break;
     case 'wrtest':wrClose();UI.tslot='re';testSheet();break;
     case 'wrbuild':{var sg=WR.sg,cc0=curCyc(),pOn=cc0.focus==='plyo'||cc0.light==='plyo';UI.cc=Object.assign({},sg.cc);wrClose();if(pOn)cycleSheet();else cycleResult()}break;
@@ -4129,7 +4166,7 @@ function onSet(f,v){
   if(f==='wl'){if(v==='1')S.flags.wl=1;else delete S.flags.wl;changed();return}
   if(f==='focus'||f==='light'||f==='plyo'){var cy=UI.draft||curCyc();cy[f]=f==='plyo'?+v:(v||null);if(cy.focus&&cy.light===cy.focus)cy.light=null;changed();return}
   var t=target();
-  if(f==='days'||f==='len'||f==='rate')v=+v;
+  if(f==='days'||f==='len'||f==='rate'||f.slice(0,5)==='feel_')v=+v;
   t[f]=v;changed();
 }
 function changed(){
@@ -4182,7 +4219,7 @@ sheet.addEventListener('click',function(e){if(e.target.classList.contains('bd'))
 window.addEventListener('scroll',function(){$('#top').classList.toggle('scrolled',scrollY>4)},{passive:true});
 
 /* ---- setup ---- */
-var STEPS=['welcome','why1','why2','whyr','why3','mode','games','train','where','apps','body','rate','build','promise','comeback','install','ready'];
+var STEPS=['welcome','why1','why2','whyr','why3','mode','games','train','where','apps','body','rate','feel','build','promise','comeback','install','ready'];
 function openSetup(){
   if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:'',apps:{}};
   $('#setup').hidden=false;renderSetup();
@@ -4240,11 +4277,11 @@ var stageFig=null;
 function lastLineWords(el){var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n,tops=[];
   while(n=tw.nextNode()){var re=/\S+/g,m;while(m=re.exec(n.data)){var r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);var rc=r.getClientRects();if(rc.length)tops.push(Math.round(rc[rc.length-1].top))}}
   if(tops.length<4)return 9;var last=tops[tops.length-1],first=tops[0];if(last-first<4)return 9;return tops.filter(function(t){return Math.abs(t-last)<4}).length}
-function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.unc p,.wrs p,.uncdef,.uncwhat p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
+function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.unc p,.wrs p,.fql,.uncdef,.uncwhat p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
   if(!el.offsetParent)return;el.style.maxWidth='';if(lastLineWords(el)>2)return;var w=el.getBoundingClientRect().width,k=0.96;
   while(k>0.55){el.style.maxWidth=Math.floor(w*k)+'px';if(lastLineWords(el)>2)return;k-=0.04}el.style.maxWidth=''})};
   go();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go)}
-var PHASES=[['Why',['why1','why2','whyr','why3']],['You',['mode','games','train','where','apps','body','rate']],['Plan',['build','promise','comeback','install','ready']]];
+var PHASES=[['Why',['why1','why2','whyr','why3']],['You',['mode','games','train','where','apps','body','rate','feel']],['Plan',['build','promise','comeback','install','ready']]];
 function phaseBar(st){
   var cur=0;PHASES.forEach(function(ph,i){if(ph[1].indexOf(st)>=0)cur=i});
   return '<div class="phz" aria-label="'+PHASES[cur][0]+', step '+(PHASES[cur][1].indexOf(st)+1)+' of '+PHASES[cur][1].length+'">'+PHASES.map(function(ph,i){var k=ph[1].indexOf(st),f=i<cur?1:i>cur?0:(k+1)/ph[1].length;
@@ -4279,6 +4316,7 @@ function renderSetup(){
   if(st==='apps'){h+='<div class="pillk"><b>Works with your plans</b><span>No more plans that fight each other.</span></div><h1 class="disp">Do you use other apps or workout plans?</h1><p>You might already follow a lifting app, a running plan or a ball-skills program. Tell us what you use. On those days we point you to it instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app or plan for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that have bothered you in the last couple of years.',CTL.spots(p))}
   if(st==='rate'){h+='<div class="pillk"><b>Be honest</b><span>Nobody sees this but you.</span></div><h1 class="disp">Rate yourself as a player</h1><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field. You\u2019ll rate yourself again after every 4-week cycle.</p><div class="rate10" role="radiogroup" aria-label="Your rating, 1 to 10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" role="radio" aria-checked="'+(p.rate===v)+'" data-act="set" data-f="rate" data-v="'+v+'">'+v+'</button>'}).join('')+'</div>';ok=!!p.rate}
+  if(st==='feel'){h+='<div class="pillk"><b>Your last few games</b><span>Five quick taps.</span></div><h1 class="disp">How do games feel right now?</h1><p>Think about your last 2 or 3 games. You\u2019ll answer again after each cycle to see what changed.</p>'+FEEL.map(function(q){return feelQ(q,p['feel_'+q[0]],'set','data-f="feel_'+q[0]+'"')}).join('');ok=FEEL.every(function(q){return p['feel_'+q[0]]})}
   if(st==='build'){var BL=['Mapping your game nights','Placing your hard days','Adding recovery','Picking your exercises'];
     h+='<div class="obbuild"><div class="spin" aria-hidden="true">'+MARK+'</div><h1 class="disp">Building your plan</h1><ul>'+BL.map(function(x,i){return '<li style="animation-delay:'+(300+i*550)+'ms">'+IC.check+'<span>'+x+'</span></li>'}).join('')+'</ul></div>';ok=false}
   if(st==='promise'){var WP=[['Week 1','A quick 20 m sprint test sets your starting numbers. You won\u2019t feel much yet, and that\u2019s normal.'],['Week 2','Less soreness after the same work. Your legs are adapting.'],['Week 3','You start to notice. A quicker first step. More left late in games.'],['Week 4','Same test again, so you see your gains in real numbers, not guesses.']];
@@ -4301,7 +4339,7 @@ function setupNext(dir){
   UI.dir=dir;
   if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
-    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(p.rate>=1&&p.rate<=10)S.flags['rate:0']=+p.rate;S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
+    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(p.rate>=1&&p.rate<=10)S.flags['rate:0']=+p.rate;FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
     S.flags.since=D.today();UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?D.add(D.today(),1):null;var tm=UI.tmrw;UI.tmrw=0;save();
     var go=document.createElement('div');go.className='gameon';go.setAttribute('role','status');go.innerHTML='<div><b>Game on</b><span>'+(tm?'Day 1 is tomorrow':'Week 1 starts now')+'</span></div>';document.body.appendChild(go);
     $('#setup').hidden=true;FIG.unmountWithin($('#setup'));$('#setup').innerHTML='';render();

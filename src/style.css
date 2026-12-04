@@ -1276,3 +1276,23 @@ body.mday .unc .ufig{--bg:#0b0d12}
 @keyframes crq{from{opacity:0;stroke-width:2}to{opacity:1;stroke-width:11}}
 .cring .crn{font-family:var(--disp);font-style:italic;font-weight:900;font-size:56px;fill:#fff;animation:wrslam .6s cubic-bezier(.2,1.4,.4,1) 1.9s both;transform-origin:60px 60px}
 @media (prefers-reduced-motion:reduce){.cring *{animation:none!important;opacity:1}}
+/* How games feel */
+.fq{margin-top:18px}
+.fql{font-size:15px;font-weight:700;line-height:1.35;margin-bottom:8px}
+.fqb{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.fqb button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-family:var(--disp);font-style:italic;font-weight:900;font-size:22px;color:var(--ink);cursor:pointer;padding:4px 2px}
+.fqb button.nm{font-family:inherit;font-style:normal;font-weight:700;font-size:12px;line-height:1.15}
+.fqb button[aria-checked="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.fqe{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:4px}
+.wrw .fqb button{background:#fff;color:#0b0d12;border-color:#e3e5ea}.wrw .fqb button[aria-checked="true"]{background:#2448ff;border-color:#2448ff;color:#fff}
+.wrw .fqe{color:#5b6070}
+.fqd{font-size:12.5px;font-weight:700;color:#2448ff;margin-top:4px}
+.wrbig.wrsm2{font-size:min(11vw,52px)}
+.wrs.rate{justify-content:flex-start}
+.fdots{margin-top:14px}
+.fdr{display:grid;grid-template-columns:128px 1fr;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fdr span{font-size:14px;font-weight:600}
+.fdl{position:relative;height:16px;margin:0 8px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.fdl b{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%)}
+.fd0{background:var(--ink3)}.fd1{background:var(--blue)}
+.fdb{position:absolute;top:50%;height:4px;transform:translateY(-50%);background:var(--blue-soft)}
