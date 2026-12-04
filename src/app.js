@@ -858,7 +858,7 @@ function homeSheet(){
     '<div class="homec plain"><b>Where your data is saved</b><span>'+(synced?'You are signed in through Claude, so your plan also syncs across your devices.':'Your plan is saved on this device only. If you clear your browser data or switch phones, it starts fresh.')+' Using the same browser and the Home Screen icon every time keeps everything in one place.</span></div>','Save to Home Screen');
 }
 function menuSum(){var t=D.today(),w=weekOf(t),ng=isGame(t)?t:nextGame(t);
-  return '<div class="msum"><div class="big">'+(w>=0?'W'+(w%4+1):'–')+'</div><div><span class="kick">'+(w>=0?'Week '+(w%4+1)+' of 4 · '+esc(D.PHASE[w%4].n):'Your plan')+'</span><p>'+(ng===t?'Game day today':ng?'Next game: '+D.DOWL[D.dow(ng)]:'No games this week')+'</p></div></div>'}
+  return '<div class="msum"><div class="big">'+(w>3?'✓':w>=0?'W'+(w+1):'–')+'</div><div><span class="kick">'+(w>3?'Cycle done · check-in due':w>=0?'Week '+(w+1)+' of 4 · '+esc(D.PHASE[w].n):'Your plan')+'</span><p>'+(ng===t?'Game day today':ng?'Next game: '+D.DOWL[D.dow(ng)]:'No games this week')+'</p></div></div>'}
 function mrow(act,label,sub){return '<li><button type="button" data-act="'+act+'"><span>'+label+'</span><small>'+sub+'</small></button></li>'}
 function menuSheet(){var p=S.profile||{},n=Object.keys(REF).length,seen=Object.keys(uncSeen()).length,gd=Object.keys(gamesDow()||{}).filter(function(k){return gamesDow()[k]}).length;
   openSheet('<div class="sbody msheet"><h2 class="disp">Menu</h2>'+menuSum()+
