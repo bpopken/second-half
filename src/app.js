@@ -605,6 +605,73 @@ function aboutSheet(){
     '<h3 class="abh">Want to go deeper?</h3><p>For soccer-specific drills, dribbling and ball work beyond what’s here, try <b>B42</b>. It mixes fitness workouts with ball drills, was made with experts from the German Football Association, and has a free version. Ben shared some feedback with the B42 team, and his experience with B42 and trying other fitness apps for years helped inspire Second Half. The two apps aren’t affiliated.</p>'+
     '<p class="ablinks"><a href="https://apps.apple.com/app/id1453267645" target="_blank" rel="noopener">B42 for iPhone</a> · <a href="https://play.google.com/store/apps/details?id=com.soccerFitYou.App" target="_blank" rel="noopener">B42 for Android</a></p>'+
     '<p class="mnote">Training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor.</p></div>','About');rag(panel)}
+/* ---- CYCLE WRAPPED: full-screen recap after each 4-week cycle ---- */
+var WR=null;
+function wrCycle(){var c=curCyc();if(!c)return null;var cw=Math.floor(D.diff(c.start,D.today())/7);
+  if(cw>=3)return {c:c,live:true};return S.cyc.length>1?{c:S.cyc[S.cyc.length-2],live:false}:null}
+function wrData(c){
+  var t=D.today(),end=D.add(c.start,27),ex={},days=0,dt=0,tot=0,dn=0,games=0,runs=0,proof=0,legs=[0,0,0,0],pain=0,wk=[],nchk=0;
+  for(var w=0;w<4;w++){var m=D.add(c.start,w*7),ws={t:0,d:0};
+    for(var i=0;i<7;i++){var k=D.add(m,i);if(k>t)break;var s=stat(k);ws.t+=s.t;ws.d+=s.d;if(s.t)dt++;if(s.d)days++;
+      if(S.log[k+'|game:played']===1)games++;
+      var ck=S.checks[k];if(ck){nchk++;if(legs[ck.legs]!=null)legs[ck.legs]++;if(ck.pain>=1)pain++}}
+    tot+=ws.t;dn+=ws.d;wk.push(ws)}
+  Object.keys(S.log).forEach(function(key){if(S.log[key]!==1)return;var k=key.split('|')[0];if(k<c.start||k>end)return;var e=key.split('|')[1]||'';if(e==='game:played')return;
+    var id=(e.split(':')[1]||'').split('#')[0];if(!id)return;(ex[id]=ex[id]||{})[k]=1;
+    if(['intervals','tempo','zone2','accel','shuttle','bikeeasy','biketempo','bikeint'].indexOf(id)>=0)runs++;
+    if(['nordic','copenhagen','calf','balance','slstand','hopstick'].indexOf(id)>=0)proof++});
+  var skip=['warmup','cooldown','walk','mobility','foamroll','wgs','heeltoe'],top=null,tn=0;
+  Object.keys(ex).forEach(function(id){var n=Object.keys(ex[id]).length;if(skip.indexOf(id)<0&&EX[id]&&n>tn){tn=n;top=id}});
+  var T=S.tests[c.n]||{},b=T.base||{},r=T.re||{},sp=null;
+  if(b.d10&&r.d10)sp={b:b.d10,r:r.d10,d:b.d10-r.d10,sb:b.a5105,sr:r.a5105};
+  var pct=tot?dn/tot:0,best=-1,bp=-1;wk.forEach(function(x,i){var p=x.t?x.d/x.t:0;if(x.t&&p>bp){bp=p;best=i}});
+  var perfect=wk.filter(function(x){return x.t&&x.d>=x.t}).length;
+  return {c:c,tot:tot,dn:dn,pct:pct,days:days,dt:dt,games:games,runs:runs,proof:proof,top:top,tn:tn,sp:sp,legs:legs,nchk:nchk,pain:pain,wk:wk,best:best,bp:bp,perfect:perfect}}
+function wrType(d){var e=d.wk,early=(e[0].t+e[1].t)?(e[0].d+e[1].d)/(e[0].t+e[1].t):0,late=(e[2].t+e[3].t)?(e[2].d+e[3].d)/(e[2].t+e[3].t):0,fresh=d.nchk?d.legs[0]/d.nchk:0;
+  if(d.sp&&d.sp.d>=0.03)return ['The rocket','Your 10 m sprint dropped by '+d.sp.d.toFixed(2)+' seconds. That’s the step that wins you the loose ball.'];
+  if(early<0.6&&late>=0.8)return ['The comeback','A slow start, then you finished strong. That’s the whole idea of the second half.'];
+  if(d.pct>=0.9)return ['The metronome','You checked off '+Math.round(d.pct*100)+'% of your plan. Consistency beats intensity, and you proved it.'];
+  if(d.runs>=6&&fresh>=0.5)return ['The engine',d.runs+' runs done, and your legs felt fresh after most games. You’re the one still pressing late.'];
+  if(d.proof>=8)return ['The wall',d.proof+' injury-proofing sessions. Hamstrings, groin and ankles, all covered.'];
+  return ['The grinder','Life got busy and you still showed up. That counts, and it adds up.']}
+function wrSuggest(d){var n=d.nchk,heavy=n?(d.legs[2]+d.legs[3])/n:0,fresh=n?d.legs[0]/n:0,c=d.c,gentle=S.profile.spots.indexOf('knees')>=0||S.profile.age==='50';
+  var legs=heavy>=0.4?'heavy':fresh>=0.6?'fresh':'mixed',pain=d.pain?'yes':'no',I=pain==='yes'||legs==='heavy'?-1:legs==='fresh'&&d.pct>=0.8?1:0;
+  var sore=I===1?'barely':I===-1&&pain==='no'&&legs!=='heavy'?'wrecked':'normal',f,why;
+  if(I===-1){f='recovery';why=d.pain?'You logged pain after a game. More bounce-back time first, then build again.':'Your legs felt heavy after a lot of games. More recovery now means more speed later.'}
+  else if(d.sp&&d.sp.d<0.02&&!gentle&&c.focus!=='plyo'){f='plyo';why='Your sprint time held steady. Jump training builds the first-step pop that moves it.'}
+  else if(d.sp&&d.sp.d<0.02){f='strength';why='Your sprint time held steady. Stronger legs push harder off the ground.'}
+  else if(d.runs<4){f='engine';why='Only '+d.runs+' runs this cycle. More engine means fresher legs late in games.'}
+  else if(c.focus&&FOCUS[c.focus]){f=c.focus;why='It’s working. Stay the course for one more cycle.'}
+  else{f='strength';why='Stronger legs carry everything else: speed, jumps and fewer injuries.'}
+  if(d.pct<0.4){I=Math.min(I,0);if(sore==='barely')sore='normal'}
+  return {I:I,cc:{legs:legs,sore:sore,pain:pain,focus:f,light:'none'},why:why}}
+function wrRate(n){var v=S.flags['rate:'+n];return typeof v==='number'&&v>=1&&v<=10?v:null}
+function wrOpen(){var w=wrCycle();if(!w)return;var d=wrData(w.c);WR={d:d,live:w.live&&!S.cyc.some(function(x){return x.n===w.c.n+1}),i:0,type:wrType(d),sg:wrSuggest(d)};
+  var el=$('#wrapd');if(!el){el=document.createElement('div');el.id='wrapd';el.className='wrapd';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Your cycle recap');document.body.appendChild(el)}
+  el.hidden=false;document.body.style.overflow='hidden';wrGo(0);try{if(SFX_ON)sfx('finish')}catch(e){}}
+function wrClose(){var el=$('#wrapd');if(el){el.hidden=true;el.innerHTML=''}document.body.style.overflow='';if(WR)S.flags['wr:'+WR.d.c.n]=1;save();WR=null}
+function wrSlides(){var d=WR.d,c=d.c,n=c.n,sl=[],low=d.pct<0.4,fmt=function(k){var x=D.parse(k);return x.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+  sl.push(['b','<div class="wrconf" aria-hidden="true">'+'<i></i>'.repeat(14)+'</div><span class="wrk">'+(low?'Every cycle counts':'Cycle '+n+' · '+fmt(c.start)+' to '+fmt(D.add(c.start,27)))+'</span><div class="wrbig wrt">Cycle '+n+'<br>complete</div><p>Four weeks: Baseline, Build, Peak and Deload. Here’s what you did with them.</p><span class="wrtap">Tap to see your recap</span>']);
+  sl.push(['k','<span class="wrk">You showed up</span><div class="wrnum">'+d.dn+'<small> / '+d.tot+'</small></div><div class="wrsub">exercises checked off</div><div class="wrbar"><i style="width:'+Math.round(d.pct*100)+'%"></i></div>'+
+    '<div class="wrpair"><div><b>'+d.games+'</b><span>Games played</span></div><div><b>'+d.days+'</b><span>Training days</span></div><div><b>'+(d.perfect||d.runs)+'</b><span>'+(d.perfect?'Perfect weeks':'Runs')+'</span></div></div>'+
+    (d.best>=0&&d.bp>0?'<p>Your best week: '+esc(D.PHASE[d.best].n)+', '+Math.round(d.bp*100)+'% done.</p>':'')]);
+  if(d.top){var ev=EVD[d.top],fact=ev&&ev.t?ev.t.split('. ')[0].replace(/\.$/,'')+'.':'';
+    sl.push(['w','<span class="wrk">Your most played move</span><div class="wrbig wrmove">'+esc(EX[d.top].n)+'</div><div class="wrsub blue">× '+d.tn+' sessions</div>'+(fact?'<p>'+esc(fact)+'</p>':'')+'<div class="wrrow"><span>Injury-proofing sessions</span><b>'+d.proof+'</b></div>'])}
+  if(d.sp){var cm=Math.round(d.sp.d*(10/d.sp.r)*100/10)*10;
+    sl.push(['b','<span class="wrk">Week 1 vs week 4</span><div class="wrbig">'+(d.sp.d>0.005?'You got<br>faster':'Holding<br>steady')+'</div><div class="wrgrid"><span>10 m sprint</span><b>'+d.sp.b.toFixed(2)+' → '+d.sp.r.toFixed(2)+' s</b>'+(d.sp.sb&&d.sp.sr?'<span>5-10-5 shuttle</span><b>'+d.sp.sb.toFixed(2)+' → '+d.sp.sr.toFixed(2)+' s</b>':'')+'</div>'+
+      (d.sp.d>0.005&&cm>=10?'<p>At your speed, that’s about '+cm+' cm of ground over 10 meters. That’s the difference on a loose ball.</p>':'<p>Speed comes slower than strength. Keep stacking cycles.</p>')])}
+  else sl.push(['b','<span class="wrk">Week 1 vs week 4</span><div class="wrbig">Log your<br>retest</div><p>Your week 4 speed test isn’t logged yet. Log it to see how much faster you got.</p>'+(WR.live?'<button type="button" class="wrbtn" data-act="wrtest">Log it now</button>':'')]);
+  var n2=d.nchk;sl.push(['k','<span class="wrk">Your Unc type</span><div class="wrbig blue2">'+WR.type[0].replace(' ','<br>')+'</div><p>'+esc(WR.type[1])+'</p>'+(n2?'<div class="wrlegs"><span>Legs after games</span><div>'+[0,1,2,3].map(function(i){return d.legs[i]?'<i class="l'+i+'" style="flex:'+d.legs[i]+'"></i>':''}).join('')+'</div><small>'+[['Fresh',d.legs[0]],['Normal',d.legs[1]],['Heavy or sore',d.legs[2]+d.legs[3]]].filter(function(x){return x[1]}).map(function(x){return x[0]+' '+x[1]}).join(' · ')+'</small></div>':'')]);
+  var prev=wrRate(n-1),now=wrRate(n);
+  sl.push(['w','<span class="wrk">Be honest</span><div class="wrbig wrmid">Rate yourself<br>as a player</div><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field.</p><div class="rate10 wr10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" data-act="wrrate" data-v="'+v+'" aria-pressed="'+(now===v)+'">'+v+'</button>'}).join('')+'</div>'+
+    (now?'<div class="wrdelta">'+(prev?'<span>'+prev+'</span><i>→</i>':'')+'<b>'+now+'</b>'+(prev&&now>prev?'<em>+'+(now-prev)+'</em>':'')+'</div><p class="wrsm">'+(prev?(now>prev?'Up from '+prev+' when you started this cycle. You can feel it.':now===prev?'Same as last time. Gains often show up in games before they show up here.':'Down from '+prev+'. Rough stretch? The next cycle adjusts.'):'Saved. You’ll rate yourself again after every cycle.')+'</p><button type="button" class="wrbtn" data-act="wrnext">Next</button>':'<p class="wrsm">Tap a number to continue.</p>'),'rate']);
+  var sg=WR.sg,L={1:'Ramp it up',0:'Hold and sharpen','-1':'Dial it back'}[sg.I];
+  sl.push(['b','<span class="wrk">'+(WR.live?'Your next cycle':'What came next')+'</span><div class="wrbig wrmid">'+L+'<br>Focus: '+esc(FOCUS[sg.cc.focus][0].toLowerCase())+'</div><p>'+esc(sg.why)+'</p>'+
+    (WR.live?'<button type="button" class="wrbtn" data-act="wrbuild">Build cycle '+(n+1)+'</button><button type="button" class="wrlink" data-act="wrdials">Change the dials first</button>':'<button type="button" class="wrbtn" data-act="wrclose">Done</button>'),'end']);
+  return sl}
+function wrGo(i){var el=$('#wrapd'),sl=wrSlides();WR.i=Math.max(0,Math.min(sl.length-1,i));var s=sl[WR.i];
+  el.className='wrapd wr'+s[0];el.innerHTML='<div class="wrin"><div class="wrdots">'+sl.map(function(x,j){return '<span'+(j<=WR.i?' class="on"':'')+'></span>'}).join('')+'</div><button type="button" class="wrx" data-act="wrclose" aria-label="Close recap">'+IC.x+'</button><div class="wrs'+(s[2]?' '+s[2]:'')+'" data-act="'+(s[2]?'':'wrnext')+'">'+s[1]+'</div>'+(WR.i>0?'<button type="button" class="wrback" data-act="wrprev">Back</button>':'')+'</div>';
+  if(WR.i===0)burst(window.innerWidth/2,window.innerHeight/3);rag(el)}
 function hypeCard(k,g,dd){
   var first=!S.flags['h'+k],cls='hype'+(first?' unlock':''),h='';
   if(first&&k===D.today()){S.flags['h'+k]=1;setTimeout(save,50)}
@@ -624,7 +691,7 @@ function restToday(day,k,t){
   var h='',c=day.cyc;
   // notices
   var cur=curCyc(),cw=Math.floor(D.diff(cur.start,t)/7);
-  if(k===t&&cw>=3&&(cw>=4||D.dow(t)>=5))h+='<div class="note blue"><div class="ic">'+(cur.n+1)+'</div><div><h3>'+(cw>=4?'Cycle '+cur.n+' is done':'Cycle '+cur.n+' wraps up this week')+'</h3><p>A 1-minute check-in sets the dials for cycle '+(cur.n+1)+': harder, the same, or easier, plus a focus.</p></div><div class="acts"><button type="button" class="btn blue sm" data-act="cycle">Start the check-in</button></div></div>';
+  if(k===t&&cw>=3&&(cw>=4||D.dow(t)>=5))h+='<div class="note blue"><div class="ic">'+(cur.n+1)+'</div><div><h3>'+(cw>=4?'Cycle '+cur.n+' is done':'Cycle '+cur.n+' wraps up this week')+'</h3><p>A 1-minute check-in sets the dials for cycle '+(cur.n+1)+': harder, the same, or easier, plus a focus.</p></div><div class="acts"><button type="button" class="btn blue sm" data-act="wrap">See your recap</button><button type="button" class="btn ghost sm" data-act="cycle">Skip to the check-in</button></div></div>';
   var r=day.rd,ex='',exh='';
   if(r&&r.g&&!S.checks[r.g]&&k===t&&D.diff(r.g,k)<=2&&r.g>=(S.flags.since||''))h+=checkinCard(r.g);
   else if(r&&r.g&&S.checks[r.g]){
@@ -862,7 +929,7 @@ function menuSum(){var t=D.today(),w=weekOf(t),ng=isGame(t)?t:nextGame(t);
 function mrow(act,label,sub){return '<li><button type="button" data-act="'+act+'"><span>'+label+'</span><small>'+sub+'</small></button></li>'}
 function menuSheet(){var p=S.profile||{},n=Object.keys(REF).length,seen=Object.keys(uncSeen()).length,gd=Object.keys(gamesDow()||{}).filter(function(k){return gamesDow()[k]}).length;
   openSheet('<div class="sbody msheet"><h2 class="disp">Menu</h2>'+menuSum()+
-    '<details class="mgrp"><summary class="msec">Your plan</summary><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+gd+' game'+(gd===1?'':'s')+' a week')+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+'</ul></details>'+
+    '<details class="mgrp"><summary class="msec">Your plan</summary><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+gd+' game'+(gd===1?'':'s')+' a week')+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+(wrCycle()?mrow('wrap','Cycle recap','Cycle '+wrCycle().c.n):'')+'</ul></details>'+
     '<details class="mgrp"><summary class="msec">App and data</summary><ul class="mlist">'+mrow('mhome','Save to Home Screen',isStandalone()?'Done':'Keeps your data safe')+mrow('mbk','Back up or restore','Save or load a copy')+'</ul></details>'+
     '<details class="mgrp"><summary class="msec">About</summary><ul class="mlist">'+mrow('mres','Research and studies',n+' sources')+mrow('mintro','Replay intro','Preview only')+mrow('mabout','About Second Half','Why it exists')+'</ul></details>'+
     '<p class="mnote">Training guidance, not medical advice.</p></div>','Menu')}
@@ -1105,12 +1172,17 @@ function drillGrid(ids,mode){
 }
 
 /* ---- PROGRESS ---- */
+function rateHTML(){var pts=[];for(var n=0;n<=S.cyc.length;n++){var v=wrRate(n);if(v)pts.push([n,v])}if(!pts.length)return '';
+  var last=pts[pts.length-1],first=pts[0],dl=last[1]-first[1];
+  return '<section class="sect rateh"><h2 class="disp">Player rating</h2><p class="mut">Your own rating, after every cycle.</p><div class="rbars">'+pts.map(function(x){return '<div class="rb"><b>'+x[1]+'</b><i style="height:'+(x[1]*10)+'%"></i><span>'+(x[0]?'Cycle '+x[0]:'Start')+'</span></div>'}).join('')+'</div>'+
+    (pts.length>1?'<p class="rsum">'+(dl>0?'Up '+dl+' since you started.':dl===0?'Holding steady since you started.':'Down '+(-dl)+' since you started. The plan adjusts.')+'</p>':'<p class="rsum">You’ll rate yourself again after cycle '+S.cyc[S.cyc.length-1].n+'.</p>')+'</section>'}
 function viewProgress(){
   var x=xp(),L=level(x),t=D.today(),mon=D.monday(t),c=counts();
   var pct=L.next?Math.round((x-L.base)/(L.next-L.base)*100):100;
   var h='<div class="lvl"><div class="badge" aria-hidden="true">'+(L.i+1)+'</div><span class="pill blue" style="justify-self:start">Level '+(L.i+1)+(S.profile.name?' · '+esc(S.profile.name):'')+'</span><h1 class="disp">'+esc(L.name)+'</h1><div><div class="bar" role="img" aria-label="'+pct+'% to next level"><i style="width:'+pct+'%"></i></div><p class="xs mut" style="margin-top:6px">'+x.toLocaleString('en-US')+' experience points (XP)'+(L.next?' · '+(L.next-x).toLocaleString('en-US')+' to '+esc(LEVELS[L.i+1]):' · top level')+'</p></div></div>';
   var ws=weekStat(mon);
   h+='<div class="stats"><div class="stat"><b>'+ws.d+'<span style="display:inline;font-size:20px;color:var(--ink3)">/'+ws.t+'</span></b><span>Done this week</span></div><div class="stat"><b>'+weekStreak()+'</b><span>Week streak at 80%+</span></div><div class="stat"><b>'+c.games+'</b><span>Games logged</span></div><div class="stat"><b>'+c.done+'</b><span>Exercises done</span></div></div>';
+  h+=rateHTML();
   h+=liftsHTML();
   h+=legsHTML();
   h+='<section class="sect"><h2 class="disp">Cycle recap</h2><p class="mut" style="margin-top:6px">Then vs now for this 4-week cycle.</p><div class="shacts" style="margin-top:10px">'+S.cyc.slice().reverse().slice(0,3).map(function(c,i){return '<button type="button" class="btn '+(i?'ghost':'blue')+' sm" data-act="recap" data-v="'+c.n+'">Cycle '+c.n+(i===0?' so far':'')+'</button>'}).join('')+'</div></section>';
@@ -1204,6 +1276,7 @@ function render(){
   document.body.classList.toggle('mday',UI.tab==='today'&&!!UI.mday);if(UI.tab!=='today')UI.mday=false;
   main.innerHTML='<div class="'+(anim?'view':'')+'">'+h+'</div>';
   figs(main);if($('.unc',main))rag(main);
+  var wc=curCyc();if(UI.tab==='today'&&!UI.preview&&wc&&D.diff(wc.start,D.today())>=28&&!S.flags['wr:'+wc.n]&&!UI.wrAuto){UI.wrAuto=1;setTimeout(function(){if($('#setup').hidden&&sheet.hidden)wrOpen()},700)}
 }
 function go(tab){if(tab==='settings'&&UI.tab!=='settings')UI.prev=UI.tab;UI.tab=tab;UI.erase=false;render();window.scrollTo({top:0,behavior:'instant' in window?'instant':'auto'})}
 
@@ -1428,6 +1501,14 @@ document.addEventListener('click',function(e){
     case 'hype':{var hk=el.getAttribute('data-d'),cur0=UI.hypeK===hk?UI.hype:(D.diff(hk,nextGame(hk)||hk)===1);UI.hypeK=hk;UI.hype=!cur0;var yh=scrollY;render();scrollTo(0,yh);break}
     case 'more':{e.preventDefault();var mk2=el.getAttribute('data-d');UI.moreK=UI.moreK===mk2?null:mk2;var dt=el.parentNode;dt.open=UI.moreK===mk2;break}
     case 'mvdrop':{var mm=el.getAttribute('data-m');S.moves[mm]={to:null,kind:'drop',trim:false};save();var yy=scrollY;render();scrollTo(0,yy);toast('Dropped. The rest of your week is back to normal.');break}
+    case 'wrap':wrOpen();break;
+    case 'wrnext':if(WR)wrGo(WR.i+1);break;
+    case 'wrprev':if(WR)wrGo(WR.i-1);break;
+    case 'wrclose':wrClose();break;
+    case 'wrrate':if(WR){S.flags['rate:'+WR.d.c.n]=+el.getAttribute('data-v');save();wrGo(WR.i)}break;
+    case 'wrtest':wrClose();UI.tslot='re';testSheet();break;
+    case 'wrbuild':{var sg=WR.sg,cc0=curCyc(),pOn=cc0.focus==='plyo'||cc0.light==='plyo';UI.cc=Object.assign({},sg.cc);wrClose();if(pOn)cycleSheet();else cycleResult()}break;
+    case 'wrdials':UI.cc=Object.assign({},WR.sg.cc);wrClose();cycleSheet();break;
     case 'logtest':UI.tslot=UI.tslot||(Math.floor(D.diff(curCyc().start,D.today())/7)>=3?'re':'base');testSheet();break;
     case 'tslot':UI.tslot=el.getAttribute('data-v');testSheet();break;
     case 'gp':{var g3=el.getAttribute('data-g');S.gp[g3]=+el.getAttribute('data-v');radio(el);save();break}
@@ -1459,7 +1540,7 @@ function onSet(f,v){
   if(f==='wl'){if(v==='1')S.flags.wl=1;else delete S.flags.wl;changed();return}
   if(f==='focus'||f==='light'||f==='plyo'){var cy=UI.draft||curCyc();cy[f]=f==='plyo'?+v:(v||null);if(cy.focus&&cy.light===cy.focus)cy.light=null;changed();return}
   var t=target();
-  if(f==='days'||f==='len')v=+v;
+  if(f==='days'||f==='len'||f==='rate')v=+v;
   t[f]=v;changed();
 }
 function changed(){
@@ -1512,7 +1593,7 @@ sheet.addEventListener('click',function(e){if(e.target.classList.contains('bd'))
 window.addEventListener('scroll',function(){$('#top').classList.toggle('scrolled',scrollY>4)},{passive:true});
 
 /* ---- setup ---- */
-var STEPS=['welcome','why1','why2','whyr','why3','mode','games','train','where','apps','body','build','promise','comeback','install','ready'];
+var STEPS=['welcome','why1','why2','whyr','why3','mode','games','train','where','apps','body','rate','build','promise','comeback','install','ready'];
 function openSetup(){
   if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:'',apps:{}};
   $('#setup').hidden=false;renderSetup();
@@ -1570,11 +1651,11 @@ var stageFig=null;
 function lastLineWords(el){var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n,tops=[];
   while(n=tw.nextNode()){var re=/\S+/g,m;while(m=re.exec(n.data)){var r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);var rc=r.getClientRects();if(rc.length)tops.push(Math.round(rc[rc.length-1].top))}}
   if(tops.length<4)return 9;var last=tops[tops.length-1],first=tops[0];if(last-first<4)return 9;return tops.filter(function(t){return Math.abs(t-last)<4}).length}
-function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.unc p,.uncdef,.uncwhat p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
+function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.unc p,.wrs p,.uncdef,.uncwhat p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
   if(!el.offsetParent)return;el.style.maxWidth='';if(lastLineWords(el)>2)return;var w=el.getBoundingClientRect().width,k=0.96;
   while(k>0.55){el.style.maxWidth=Math.floor(w*k)+'px';if(lastLineWords(el)>2)return;k-=0.04}el.style.maxWidth=''})};
   go();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go)}
-var PHASES=[['Why',['why1','why2','whyr','why3']],['You',['mode','games','train','where','apps','body']],['Plan',['build','promise','comeback','install','ready']]];
+var PHASES=[['Why',['why1','why2','whyr','why3']],['You',['mode','games','train','where','apps','body','rate']],['Plan',['build','promise','comeback','install','ready']]];
 function phaseBar(st){
   var cur=0;PHASES.forEach(function(ph,i){if(ph[1].indexOf(st)>=0)cur=i});
   return '<div class="phz" aria-label="'+PHASES[cur][0]+', step '+(PHASES[cur][1].indexOf(st)+1)+' of '+PHASES[cur][1].length+'">'+PHASES.map(function(ph,i){var k=ph[1].indexOf(st),f=i<cur?1:i>cur?0:(k+1)/ph[1].length;
@@ -1608,6 +1689,7 @@ function renderSetup(){
   if(st==='where'){h+='<h1 class="disp">Where do you train?</h1><p>We pick exercises that match what you have. Every gym exercise also has a no-equipment swap.</p>'+field('Equipment','',CTL.equip(p))}
   if(st==='apps'){h+='<div class="pillk"><b>Works with your plans</b><span>No more plans that fight each other.</span></div><h1 class="disp">Do you use other apps or workout plans?</h1><p>You might already follow a lifting app, a running plan or a ball-skills program. Tell us what you use. On those days we point you to it instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app or plan for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that have bothered you in the last couple of years.',CTL.spots(p))}
+  if(st==='rate'){h+='<div class="pillk"><b>Be honest</b><span>Nobody sees this but you.</span></div><h1 class="disp">Rate yourself as a player</h1><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field. You\u2019ll rate yourself again after every 4-week cycle.</p><div class="rate10" role="radiogroup" aria-label="Your rating, 1 to 10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" role="radio" aria-checked="'+(p.rate===v)+'" data-act="set" data-f="rate" data-v="'+v+'">'+v+'</button>'}).join('')+'</div>';ok=!!p.rate}
   if(st==='build'){var BL=['Mapping your game nights','Placing your hard days','Adding recovery','Picking your exercises'];
     h+='<div class="obbuild"><div class="spin" aria-hidden="true">'+MARK+'</div><h1 class="disp">Building your plan</h1><ul>'+BL.map(function(x,i){return '<li style="animation-delay:'+(300+i*550)+'ms">'+IC.check+'<span>'+x+'</span></li>'}).join('')+'</ul></div>';ok=false}
   if(st==='promise'){var WP=[['Week 1','You won\u2019t feel much yet. That\u2019s normal. Your body is learning the moves.'],['Week 2','Less soreness after the same work. Your legs are adapting.'],['Week 3','You start to notice. A quicker first step. More left late in games.'],['Week 4','We retest your speed, so you can see the gains for yourself.']];
@@ -1630,7 +1712,7 @@ function setupNext(dir){
   UI.dir=dir;
   if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
-    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
+    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(p.rate>=1&&p.rate<=10)S.flags['rate:0']=+p.rate;S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
     S.flags.since=D.today();UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?D.add(D.today(),1):null;var tm=UI.tmrw;UI.tmrw=0;save();
     var go=document.createElement('div');go.className='gameon';go.setAttribute('role','status');go.innerHTML='<div><b>Game on</b><span>'+(tm?'Day 1 is tomorrow':'Week 1 starts now')+'</span></div>';document.body.appendChild(go);
     $('#setup').hidden=true;FIG.unmountWithin($('#setup'));$('#setup').innerHTML='';render();
