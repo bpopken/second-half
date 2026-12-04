@@ -1160,3 +1160,11 @@ body.mday .unc .ufig{--bg:#0b0d12}
 .ressheet p,.aboutsheet p{margin:0 0 12px}
 .uncdefbox p{margin:0 0 8px}.uncdefbox p:last-child{margin:0}
 .mnote{background:none!important}
+.mgrp{border-bottom:1px solid var(--line)}
+.mgrp summary.msec{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin:0;padding:16px 2px;font-size:13px;color:var(--ink)}
+.mgrp summary.msec::-webkit-details-marker{display:none}
+.mgrp summary.msec::after{content:'+';font-size:22px;font-weight:400;color:var(--blue);line-height:1}
+.mgrp[open] summary.msec::after{content:'\2212'}
+.mgrp .mlist{margin:0 0 14px}
+.msheet .msum{margin-bottom:12px}
+.mgrp .mlist{border-bottom:0;margin-bottom:0}

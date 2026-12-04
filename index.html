@@ -1177,6 +1177,14 @@ body.mday .unc .ufig{--bg:#0b0d12}
 .ressheet p,.aboutsheet p{margin:0 0 12px}
 .uncdefbox p{margin:0 0 8px}.uncdefbox p:last-child{margin:0}
 .mnote{background:none!important}
+.mgrp{border-bottom:1px solid var(--line)}
+.mgrp summary.msec{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin:0;padding:16px 2px;font-size:13px;color:var(--ink)}
+.mgrp summary.msec::-webkit-details-marker{display:none}
+.mgrp summary.msec::after{content:'+';font-size:22px;font-weight:400;color:var(--blue);line-height:1}
+.mgrp[open] summary.msec::after{content:'\2212'}
+.mgrp .mlist{margin:0 0 14px}
+.msheet .msum{margin-bottom:12px}
+.mgrp .mlist{border-bottom:0;margin-bottom:0}
 
 </style>
 </head>
@@ -3049,7 +3057,7 @@ function aboutSheet(){
     '<p>Most training plans are built for young athletes with free time. This one is built around your games. It plans strength, speed and recovery so you’re always improving and fresh on game day.</p>'+
     '<div class="uncdefbox"><h3>What’s an Unc?</h3><p><b>Unc</b> (noun): short for uncle. Slang for the older player on the field, the one everyone assumes is past it. Younger players usually mean it as a dig.</p><p>Second Half turns it into a compliment. The Hall of Unc is full of players who kept going for decades. If they can, you can.</p></div>'+
     '<h3 class="abh">Who made it</h3><p>Ben Popken built Second Half with Claude Code. He’s 45, plays futsal, and got tired of being sore for days after games.</p><p>Feedback is welcome: <a href="mailto:ben@bpopken.com">ben@bpopken.com</a></p>'+
-    '<h3 class="abh">Want to go deeper?</h3><p>For soccer-specific drills, dribbling and ball work beyond what’s here, try <b>B42</b>. It mixes fitness workouts with ball drills, was made with experts from the German Football Association, and has a free version. Second Half isn’t affiliated with it.</p>'+
+    '<h3 class="abh">Want to go deeper?</h3><p>For soccer-specific drills, dribbling and ball work beyond what’s here, try <b>B42</b>. It mixes fitness workouts with ball drills, was made with experts from the German Football Association, and has a free version. Ben shared some feedback with the B42 team, and that helped inspire Second Half. The two apps aren’t affiliated.</p>'+
     '<p class="ablinks"><a href="https://apps.apple.com/app/id1453267645" target="_blank" rel="noopener">B42 for iPhone</a> · <a href="https://play.google.com/store/apps/details?id=com.soccerFitYou.App" target="_blank" rel="noopener">B42 for Android</a></p>'+
     '<p class="mnote">Training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor.</p></div>','About');rag(panel)}
 function hypeCard(k,g,dd){
@@ -3309,9 +3317,9 @@ function menuSum(){var t=D.today(),w=weekOf(t),ng=isGame(t)?t:nextGame(t);
 function mrow(act,label,sub){return '<li><button type="button" data-act="'+act+'"><span>'+label+'</span><small>'+sub+'</small></button></li>'}
 function menuSheet(){var p=S.profile||{},n=Object.keys(REF).length,seen=Object.keys(uncSeen()).length,gd=Object.keys(gamesDow()||{}).filter(function(k){return gamesDow()[k]}).length;
   openSheet('<div class="sbody msheet"><h2 class="disp">Menu</h2>'+menuSum()+
-    '<div class="msec">Your plan</div><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+gd+' game'+(gd===1?'':'s')+' a week')+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+'</ul>'+
-    '<div class="msec">App and data</div><ul class="mlist">'+mrow('mhome','Save to Home Screen',isStandalone()?'Done':'Keeps your data safe')+mrow('mbk','Back up or restore','Save or load a copy')+'</ul>'+
-    '<div class="msec">About</div><ul class="mlist">'+mrow('mabout','About Second Half','Why it exists')+mrow('mres','Research and studies',n+' sources')+mrow('mintro','Replay intro','Preview only')+'</ul>'+
+    '<details class="mgrp"><summary class="msec">Your plan</summary><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+gd+' game'+(gd===1?'':'s')+' a week')+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+'</ul></details>'+
+    '<details class="mgrp"><summary class="msec">App and data</summary><ul class="mlist">'+mrow('mhome','Save to Home Screen',isStandalone()?'Done':'Keeps your data safe')+mrow('mbk','Back up or restore','Save or load a copy')+'</ul></details>'+
+    '<details class="mgrp"><summary class="msec">About</summary><ul class="mlist">'+mrow('mres','Research and studies',n+' sources')+mrow('mintro','Replay intro','Preview only')+mrow('mabout','About Second Half','Why it exists')+'</ul></details>'+
     '<p class="mnote">Training guidance, not medical advice.</p></div>','Menu')}
 function menuToggle(open){if(open===false){if(!sheet.hidden&&panel.getAttribute('aria-label')==='Menu')closeSheet();return}menuSheet()}
 document.addEventListener('click',function(e){var m=$('#hmenu');if(m&&!m.hidden&&!e.target.closest('.mwrapr'))menuToggle(false)},true);
