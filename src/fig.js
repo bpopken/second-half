@@ -70,6 +70,7 @@ var FIG=(function(){
       if(p[0]==='wall')mk('rect',{'class':'f-prop',x:p[1],y:G-70,width:9,height:70,rx:2},svg);
       if(p[0]==='pad')mk('rect',{'class':'f-pad',x:p[1],y:G-6,width:p[2],height:6,rx:3},svg);
       if(p[0]==='goal'){var gx=p[1],gw=p[2]||34;mk('path',{'class':'f-goal',d:'M'+gx+' '+G+'V'+(G-62)+'H'+(gx+gw)+'V'+G},svg);for(var ni=1;ni<5;ni++){mk('line',{'class':'f-net',x1:gx+ni*gw/5,y1:G-62,x2:gx+ni*gw/5+4,y2:G},svg)}for(var nj=1;nj<4;nj++){mk('line',{'class':'f-net',x1:gx,y1:G-62+nj*15.5,x2:gx+gw,y2:G-62+nj*15.5},svg)}}
+      if(p[0]==='flag'){var fx=p[1];mk('line',{'class':'f-pole',x1:fx,y1:G,x2:fx,y2:G-78},svg);mk('path',{'class':'f-flag',d:'M'+fx+' '+(G-78)+'L'+(fx+24)+' '+(G-69)+'L'+fx+' '+(G-60)+'Z'},svg)}
       if(p[0]==='poly')mk('polygon',{'class':'f-seat',points:p[1]},svg);
       if(p[0]==='rail')mk('line',{'class':'f-rail',x1:p[1],y1:p[2],x2:p[3],y2:p[4]},svg);
       if(p[0]==='strap')mk('rect',{'class':'f-prop',x:p[1],y:p[2],width:p[3],height:5,rx:2.5},svg);

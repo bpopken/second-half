@@ -557,28 +557,54 @@ var GPLAN=['Win every 50/50','Two touches max','Talk on every play','Sprint back
 var GCHK=['Kit laid out: boots, shin guards, socks','Water bottle ready','Primer done, legs feel light','A real dinner with carbs and protein','In bed 8 hours before your alarm'];
 /* ---- HALL OF UNC: real older players, each checked against news sources ---- */
 var UNC=[
- {n:'90',hd:'And still<br>scoring',who:'Mike Fisher',at:'Walsall, England',txt:'Played until his 40s, then stopped. Came back at 82 through walking football. Now he plays three times a week, and his teammates call him Ninja.',src:'Express & Star, 2024',url:'https://www.expressandstar.com/entertainment/2024/02/26/its-a-goal-ninja-mikes-still-banging-them-in-on-his-90th-birthday',one:'Mike Fisher came back to soccer at 82. At 90, he still plays three times a week.'},
- {n:'59',hd:'Still<br>a pro',who:'Kazu Miura',at:'Fukushima, Japan',txt:'The world’s oldest pro scored for Fukushima United in July 2026, his first competitive goal in nearly four years. He’s now in his 42nd season.',src:'Reuters via South China Morning Post, 2026',url:'https://www.scmp.com/sport/football/article/3361885/japan-great-kazuyoshi-miura-scores-first-competitive-goal-after-four-years-59',one:'Kazu Miura is 59 and still playing pro soccer in Japan.'},
- {n:'84',g:'f',hd:'They call<br>her Bull',who:'Anna Vuma',at:'Limpopo, South Africa',txt:'She plays midfield for Vakhegula Vakhegula, which means “Grandmothers Grandmothers.” Her teammates range in age from 51 to 84.',src:'Daily Maverick, 2024',url:'https://www.dailymaverick.co.za/article/2024-07-16-gran-old-time-soccer-gogos-of-limpopo-are-alive-and-kicking',one:'Anna Vuma plays midfield at 84. On the field, they call her Bull.'},
- {n:'50',hd:'Top flight<br>at 50',who:'Sir Stanley Matthews',at:'Stoke-on-Trent, England',txt:'He played his last top-flight match for Stoke City five days after his 50th birthday, in 1965. He was knighted a month before it.',src:'UEFA',url:'https://www.uefa.com/news-media/news/021e-0f8a84ac44d9-bf9f306f255c-1000--the-wizard-of-dribble-sir-stanley-matthews/',one:'Stanley Matthews played top-flight soccer five days after turning 50.'},
- {n:'93',hd:'Over-80<br>league',who:'Shingo Shiozawa',at:'Tokyo, Japan',txt:'Tokyo’s Soccer For Life league opened an over-80 division in 2023. Its oldest player was 93, still turning out with a team of men in their 80s.',src:'AFP via Taipei Times, 2023',url:'https://www.taipeitimes.com/News/sport/archives/2023/04/21/2003798347',one:'Tokyo has an over-80 soccer league. Its oldest player was 93.'},
- {n:'45',hd:'World Cup<br>debut',who:'Essam El-Hadary',at:'Egypt',txt:'In 2018 he became the oldest player in World Cup history, in his first World Cup match. Then he saved a penalty in the first half.',src:'FIFA, 2018',url:'https://www.fifa.com/tournaments/mens/worldcup/2018russia/news/el-hadary-world-cup-history-2968573',one:'Essam El-Hadary was 45 when he saved a World Cup penalty.'},
- {n:'74',hd:'Pro debut,<br>first goal',who:'Ezzeldin Bahader',at:'Cairo, Egypt',txt:'A retired civil engineer and grandfather of six, he signed as a pro and scored a penalty in his first match. Guinness World Records made it official in 2020.',src:'Guinness World Records, 2020',url:'https://guinnessworldrecords.com/world-records/370408-oldest-active-football-soccer-player',one:'Ezzeldin Bahader made his pro debut at 74, and scored.'},
- {n:'42',hd:'Oldest World<br>Cup scorer',who:'Roger Milla',at:'Cameroon',txt:'He scored against Russia at the 1994 World Cup, aged 42 years and 39 days. More than 30 years later, nobody older has scored at one.',src:'Guinness World Records',url:'https://www.guinnessworldrecords.com/world-records/oldest-goalscorer-in-a-football-(soccer)-fifa-world-cup',one:'Roger Milla scored at a World Cup at 42.'},
- {n:'41',hd:'Scored at six<br>World Cups',who:'Cristiano Ronaldo',at:'Portugal',txt:'In 2026 he became the first player to score at six World Cups, and the oldest to score in a World Cup knockout game.',src:'Fox Sports, 2026',url:'https://www.foxsports.com/stories/soccer/cristiano-ronaldo-oldest-player-world-cup-knockout-stage',one:'Cristiano Ronaldo scored at his sixth World Cup at 41.'}
+ {n:'90',hd:'And still<br>scoring',who:'Mike Fisher',fig:'uncwalk',at:'Walsall, England',txt:'Played until his 40s, then stopped. Came back at 82 through walking football. Now he plays three times a week, and his teammates call him Ninja.',src:'Express & Star, 2024',url:'https://www.expressandstar.com/entertainment/2024/02/26/its-a-goal-ninja-mikes-still-banging-them-in-on-his-90th-birthday',one:'Mike Fisher came back to soccer at 82. At 90, he still plays three times a week.'},
+ {n:'59',hd:'Still<br>a pro',who:'Kazu Miura',fig:'uncvolley',at:'Fukushima, Japan',txt:'The world’s oldest pro scored for Fukushima United in July 2026, his first competitive goal in nearly four years. He’s now in his 42nd season.',src:'Reuters via South China Morning Post, 2026',url:'https://www.scmp.com/sport/football/article/3361885/japan-great-kazuyoshi-miura-scores-first-competitive-goal-after-four-years-59',one:'Kazu Miura is 59 and still playing pro soccer in Japan.'},
+ {n:'84',g:'f',hd:'They call<br>her Bull',who:'Anna Vuma',fig:'unctackle',at:'Limpopo, South Africa',txt:'She plays midfield for Vakhegula Vakhegula, which means “Grandmothers Grandmothers.” Her teammates range in age from 51 to 84.',src:'Daily Maverick, 2024',url:'https://www.dailymaverick.co.za/article/2024-07-16-gran-old-time-soccer-gogos-of-limpopo-are-alive-and-kicking',one:'Anna Vuma plays midfield at 84. On the field, they call her Bull.'},
+ {n:'50',hd:'Top flight<br>at 50',who:'Sir Stanley Matthews',fig:'uncdribble',at:'Stoke-on-Trent, England',txt:'He played his last top-flight match for Stoke City five days after his 50th birthday, in 1965. He was knighted a month before it.',src:'UEFA',url:'https://www.uefa.com/news-media/news/021e-0f8a84ac44d9-bf9f306f255c-1000--the-wizard-of-dribble-sir-stanley-matthews/',one:'Stanley Matthews played top-flight soccer five days after turning 50.'},
+ {n:'93',hd:'Over-80<br>league',who:'Shingo Shiozawa',fig:'uncpass',at:'Tokyo, Japan',txt:'Tokyo’s Soccer For Life league opened an over-80 division in 2023. Its oldest player was 93, still turning out with a team of men in their 80s.',src:'AFP via Taipei Times, 2023',url:'https://www.taipeitimes.com/News/sport/archives/2023/04/21/2003798347',one:'Tokyo has an over-80 soccer league. Its oldest player was 93.'},
+ {n:'45',hd:'World Cup<br>debut',who:'Essam El-Hadary',fig:'uncdive',at:'Egypt',txt:'In 2018 he became the oldest player in World Cup history, in his first World Cup match. Then he saved a penalty in the first half.',src:'FIFA, 2018',url:'https://www.fifa.com/tournaments/mens/worldcup/2018russia/news/el-hadary-world-cup-history-2968573',one:'Essam El-Hadary was 45 when he saved a World Cup penalty.'},
+ {n:'74',hd:'Pro debut,<br>first goal',who:'Ezzeldin Bahader',fig:'uncpen',at:'Cairo, Egypt',txt:'A retired civil engineer and grandfather of six, he signed as a pro and scored a penalty in his first match. Guinness World Records made it official in 2020.',src:'Guinness World Records, 2020',url:'https://guinnessworldrecords.com/world-records/370408-oldest-active-football-soccer-player',one:'Ezzeldin Bahader made his pro debut at 74, and scored.'},
+ {n:'42',hd:'Oldest World<br>Cup scorer',who:'Roger Milla',fig:'uncdance',at:'Cameroon',txt:'He scored against Russia at the 1994 World Cup, aged 42 years and 39 days. More than 30 years later, nobody older has scored at one.',src:'Guinness World Records',url:'https://www.guinnessworldrecords.com/world-records/oldest-goalscorer-in-a-football-(soccer)-fifa-world-cup',one:'Roger Milla scored at a World Cup at 42.'},
+ {n:'41',hd:'Scored at six<br>World Cups',who:'Cristiano Ronaldo',fig:'unchead',at:'Portugal',txt:'In 2026 he became the first player to score at six World Cups, and the oldest to score in a World Cup knockout game.',src:'Fox Sports, 2026',url:'https://www.foxsports.com/stories/soccer/cristiano-ronaldo-oldest-player-world-cup-knockout-stage',one:'Cristiano Ronaldo scored at his sixth World Cup at 41.'}
 ];
 function uncSeen(){var o={};Object.keys(S.flags).forEach(function(f){if(f.slice(0,2)==='u:'&&UNC[S.flags[f]])o[S.flags[f]]=f.slice(2)});return o}
 function uncFor(k){var f='u:'+k;if(S.flags[f]!=null&&UNC[S.flags[f]])return S.flags[f];if(k>D.today())return null;
   var seen=uncSeen(),i=0;while(i<UNC.length&&(i in seen))i++;if(i>=UNC.length)i=Object.keys(S.flags).filter(function(x){return x.slice(0,2)==='u:'}).length%UNC.length;
   S.flags[f]=i;setTimeout(save,50);return i}
 function uncCard(i,fresh){var u=UNC[i];if(!u)return '';
-  return '<section class="unc'+(fresh?' unlock':'')+'" aria-label="Hall of Unc: '+esc(u.who)+'"><div class="unck"><span>Big Unc energy</span><span>Hall of Unc</span></div><div class="uncn">'+u.n+'</div><div class="unch">'+u.hd+'</div><i class="uncr"></i>'+
+  return '<section class="unc'+(fresh?' unlock':'')+'" aria-label="Hall of Unc: '+esc(u.who)+'"><div class="unck"><span>Big Unc energy</span><span>Hall of Unc</span></div><div class="uncrow"><div class="uncn">'+u.n+'</div><div class="ufig"><svg data-fig="'+u.fig+'" aria-hidden="true"></svg></div></div><div class="unch">'+u.hd+'</div><i class="uncr"></i>'+
     '<p class="uncw">'+esc(u.who)+' · '+esc(u.at)+'</p><p class="unct">'+esc(u.txt)+'</p><div class="uncs"><b>If '+(u.g==='f'?'she':'he')+' can, you can</b></div><p class="uncsrc">Source: <a href="'+u.url+'" target="_blank" rel="noopener">'+esc(u.src)+'</a></p></section>'}
 function uncGame(k){var fresh=S.flags['u:'+k]==null,i=uncFor(k);if(i==null)return '';return uncCard(i,fresh)+(fresh?'<p class="uncsv">Saved to your Hall of Unc. Find it in the menu.</p>':'')}
 function uncSheet(){var seen=uncSeen(),ids=Object.keys(seen).map(Number).sort(function(a,b){return seen[b]<seen[a]?-1:1}),left=UNC.length-ids.length;
   openSheet('<div class="sbody uncsheet"><span class="kick">Big Unc energy</span><h2 class="disp">Hall of Unc</h2><p>Real players who kept playing long after people said they were done. A new story unlocks on each game day.</p>'+
     (ids.length?ids.map(function(i){return uncCard(i)}).join(''):'<p class="mut">Your first story unlocks on your next game day.</p>')+
-    (left>0?'<p class="mut uncleft">'+left+' more '+(left===1?'story':'stories')+' to unlock.</p>':'')+'</div>','Hall of Unc');rag(panel)}
+    (left>0?'<p class="mut uncleft">'+left+' more '+(left===1?'story':'stories')+' to unlock.</p>':'')+'</div>','Hall of Unc');figs(panel);rag(panel)}
+/* ---- RESEARCH AND STUDIES, grouped by what they found and where they show up in the plan ---- */
+var RES_GROUPS=[
+ ['Strength work and warm-ups cut injuries','Why every week has leg day and a short injury-proofing block.',['lauersen2014','lauersen2018','soligard2008','fifa11meta2017','hammes2015','core2022']],
+ ['Hamstrings, groin and ankles','The three common soccer injuries, and the exercises that cut them.',['vandyk2019','vdhorst2015','bourne2017','haroy2019','hupperets2009']],
+ ['Older legs','Why the plan is built for grown-ups: calves, getting up off the floor, and why playing is good for you.',['green2017','hagglund2013','brito2014','milanovic2018']],
+ ['Strength, speed and power','Why heavy lifts and jumps make you faster on the field.',['wisloff2004','ramirez2020','sanchez2024','luo2023']],
+ ['Running and conditioning','Why fitness days use intervals, small-sided games, top-speed sprints and the bike.',['helgerud2001','hoff2002','hillhaas2011','malone2017','malone2017g','broich2023']],
+ ['Recovery and testing','What actually helps the day after, and how the speed tests track you.',['wiewelhove2019','vanhooren2018','poehling2018']]];
+function resSheet(){var n=Object.keys(REF).length;
+  openSheet('<div class="sbody ressheet"><span class="kick">About</span><h2 class="disp">Research and studies</h2>'+
+    '<p>Second Half is built on published sports science, not trends. Most sources are randomized trials, or reviews that pool many studies, often in soccer players. A few are smaller or come from outside journals, and they’re labeled.</p>'+
+    '<p>Each exercise guide also rates its evidence, from “General training” to “Strong soccer evidence.” The rating shows how much soccer research backs it, not how important it is.</p>'+
+    '<div class="msec">'+n+' sources, by what they found</div><div class="resg">'+RES_GROUPS.map(function(g){var ks=g[2].filter(function(k){return REF[k]});
+      return '<details class="rg"><summary><span><b>'+g[0]+'</b><small>'+g[1]+'</small></span><span class="rgn">'+ks.length+'</span></summary><ul class="refs">'+ks.map(function(k){var r=REF[k];return '<li><a href="'+esc(r.u)+'" target="_blank" rel="noopener">'+esc(r.t)+'</a><span>'+esc(r.a)+' · '+esc(r.j)+'</span></li>'}).join('')+'</ul></details>'}).join('')+'</div>'+
+    '<p class="mnote">Training guidance for healthy adults, not medical advice.</p></div>','Research and studies');rag(panel)}
+
+/* ---- ABOUT ---- */
+function aboutSheet(){
+  openSheet('<div class="sbody aboutsheet"><span class="kick">About</span><h2 class="disp">Why Second Half</h2>'+
+    '<p>Second Half is for grown-ups who still play: league nights, pickup and futsal. You have a job, maybe kids, and one or two games a week. You want to get better and stay healthy, without being sore for days.</p>'+
+    '<p>Most training plans are built for young athletes with free time. This one is built around your games. It plans strength, speed and recovery so you’re always improving and fresh on game day.</p>'+
+    '<div class="uncdefbox"><h3>What’s an Unc?</h3><p><b>Unc</b> (noun): short for uncle. Slang for the older player on the field, the one everyone assumes is past it. Younger players usually mean it as a dig.</p><p>Second Half turns it into a compliment. The Hall of Unc is full of players who kept going for decades. If they can, you can.</p></div>'+
+    '<h3 class="abh">Who made it</h3><p>Ben Popken built Second Half with Claude Code. He’s 45, plays futsal, and got tired of being sore for days after games.</p><p>Feedback is welcome: <a href="mailto:ben@bpopken.com">ben@bpopken.com</a></p>'+
+    '<h3 class="abh">Want to go deeper?</h3><p>For soccer-specific drills, dribbling and ball work beyond what’s here, try <b>B42</b>. It mixes fitness workouts with ball drills, was made with experts from the German Football Association, and has a free version. Second Half isn’t affiliated with it.</p>'+
+    '<p class="ablinks"><a href="https://apps.apple.com/app/id1453267645" target="_blank" rel="noopener">B42 for iPhone</a> · <a href="https://play.google.com/store/apps/details?id=com.soccerFitYou.App" target="_blank" rel="noopener">B42 for Android</a></p>'+
+    '<p class="mnote">Training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor.</p></div>','About');rag(panel)}
 function hypeCard(k,g,dd){
   var first=!S.flags['h'+k],cls='hype'+(first?' unlock':''),h='';
   if(first&&k===D.today()){S.flags['h'+k]=1;setTimeout(save,50)}
@@ -831,8 +857,16 @@ function homeSheet(){
   openSheet('<div class="exh"><div class="cat">Your data</div></div>'+homeCard(false)+
     '<div class="homec plain"><b>Where your data is saved</b><span>'+(synced?'You are signed in through Claude, so your plan also syncs across your devices.':'Your plan is saved on this device only. If you clear your browser data or switch phones, it starts fresh.')+' Using the same browser and the Home Screen icon every time keeps everything in one place.</span></div>','Save to Home Screen');
 }
-function menuHTML(){return '<button type="button" role="menuitem" data-act="medit">'+IC.gear+'<span>Edit plan</span></button><button type="button" role="menuitem" data-act="mhome"><span class="mi">➕</span><span>Save to Home Screen'+(isStandalone()?' ✓':'')+'</span></button><button type="button" role="menuitem" data-act="munc"><span class="mi">★</span><span>Hall of Unc</span></button><button type="button" role="menuitem" data-act="mintro"><span class="mi">▶</span><span>Replay intro</span></button><button type="button" role="menuitem" data-act="mbk"><span class="mi">⇅</span><span>Back up or restore data</span></button>'}
-function menuToggle(open){var m=$('#hmenu'),b=$('#gear');if(open==null)open=m.hidden;if(open){m.innerHTML=menuHTML();m.hidden=false;b.setAttribute('aria-expanded','true');var f=$('button',m);if(f)f.focus()}else{m.hidden=true;b.setAttribute('aria-expanded','false')}}
+function menuSum(){var t=D.today(),w=weekOf(t),ng=isGame(t)?t:nextGame(t);
+  return '<div class="msum"><div class="big">'+(w>=0?'W'+(w%4+1):'–')+'</div><div><span class="kick">'+(w>=0?'Week '+(w%4+1)+' of 4 · '+esc(D.PHASE[w%4].n):'Your plan')+'</span><p>'+(ng===t?'Game day today':ng?'Next game: '+D.DOWL[D.dow(ng)]:'No games this week')+'</p></div></div>'}
+function mrow(act,label,sub){return '<li><button type="button" data-act="'+act+'"><span>'+label+'</span><small>'+sub+'</small></button></li>'}
+function menuSheet(){var p=S.profile||{},n=Object.keys(REF).length,seen=Object.keys(uncSeen()).length,gd=Object.keys(gamesDow()||{}).filter(function(k){return gamesDow()[k]}).length;
+  openSheet('<div class="sbody msheet"><h2 class="disp">Menu</h2>'+menuSum()+
+    '<div class="msec">Your plan</div><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+gd+' game'+(gd===1?'':'s')+' a week')+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+'</ul>'+
+    '<div class="msec">App and data</div><ul class="mlist">'+mrow('mhome','Save to Home Screen',isStandalone()?'Done':'Keeps your data safe')+mrow('mbk','Back up or restore','Save or load a copy')+'</ul>'+
+    '<div class="msec">About</div><ul class="mlist">'+mrow('mabout','About Second Half','Why it exists')+mrow('mres','Research and studies',n+' sources')+mrow('mintro','Replay intro','Preview only')+'</ul>'+
+    '<p class="mnote">Training guidance, not medical advice.</p></div>','Menu')}
+function menuToggle(open){if(open===false){if(!sheet.hidden&&panel.getAttribute('aria-label')==='Menu')closeSheet();return}menuSheet()}
 document.addEventListener('click',function(e){var m=$('#hmenu');if(m&&!m.hidden&&!e.target.closest('.mwrapr'))menuToggle(false)},true);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist()}).catch(function(){})}catch(e){}
 
@@ -1151,7 +1185,7 @@ function viewSettings(){
      '<div class="shacts" style="margin-top:0"><button type="button" class="btn ghost sm" data-act="restart">Restart cycle from this week</button>'+(cw>=2?'<button type="button" class="btn ghost sm" data-act="cycle">Cycle check-in</button>':'')+'</div>')+'</section>';
   h+='<section class="set"><h2 class="disp">Data</h2>'+field('Erase everything','Removes your plan, check-offs and trophies from this device and your account.','<button type="button" class="btn ghost sm danger" data-act="erase">'+(UI.erase?'Tap again to erase everything':'Erase all data')+'</button>')+'</section>';
   h+='<div class="about"><p><b>Second Half</b> is training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor before you train through it.</p><p>Your progress saves to this device and, when you are signed in, syncs to your account.</p></div>';
-  h+='<section class="uncwhat"><h3>What\u2019s an Unc?</h3><p>Slang for uncle. It\u2019s what younger players call the older guy on the field, usually as a dig. Second Half turns it into a compliment.</p></section>';
+  h+='<p class="setabout"><button type="button" class="bklink" data-act="mabout">About Second Half</button> \u00b7 <button type="button" class="bklink" data-act="mres">Research and studies</button></p>';
   h+='<footer class="credit"><p>Developed by Ben Popken with Claude Code.</p><p>Feedback: <a href="mailto:ben@bpopken.com">ben@bpopken.com</a></p></footer>';
   return h;
 }
@@ -1169,7 +1203,7 @@ function render(){
   FIG.unmountWithin(main);
   document.body.classList.toggle('mday',UI.tab==='today'&&!!UI.mday);if(UI.tab!=='today')UI.mday=false;
   main.innerHTML='<div class="'+(anim?'view':'')+'">'+h+'</div>';
-  figs(main);if($('.unc,.uncwhat',main))rag(main);
+  figs(main);if($('.unc',main))rag(main);
 }
 function go(tab){if(tab==='settings'&&UI.tab!=='settings')UI.prev=UI.tab;UI.tab=tab;UI.erase=false;render();window.scrollTo({top:0,behavior:'instant' in window?'instant':'auto'})}
 
@@ -1335,6 +1369,8 @@ document.addEventListener('click',function(e){
     case 'pvexit':endPreview();break;
     case 'mbk':menuToggle(false);bkSheet();break;
     case 'munc':menuToggle(false);uncSheet();break;
+    case 'mabout':menuToggle(false);aboutSheet();break;
+    case 'mres':menuToggle(false);resSheet();break;
     case 'bksave':bkFile('second-half-backup-'+D.today()+'.json',bkText());break;
     case 'bkcopy':bkCopy(bkText());break;
     case 'bkpaste':{var pt=$('#bkin');bkCheck(pt?pt.value:'');break}

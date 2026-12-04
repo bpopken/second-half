@@ -1110,3 +1110,53 @@ body.mday .uncsheet .uncs,.uncsheet .uncs{background:#0b0d12}
 .uncwhat{margin:26px 0 0;padding:14px 16px;border-left:3px solid var(--blue)}
 .uncwhat h3{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:22px;margin:0 0 4px}
 .uncwhat p{font-size:14px;line-height:1.5;margin:0}
+/* Hall of Unc figures */
+.uncrow{display:flex;align-items:flex-end;justify-content:space-between;gap:6px}
+.ufig{flex:0 0 46%;max-width:180px;margin:0 -8px -6px 0}
+.ufig svg{width:100%;height:auto;display:block;overflow:visible}
+.ufig{--fig:#fff;--fig2:rgba(255,255,255,.55);--bg:#2448ff;--bg3:rgba(255,255,255,.28)}
+body.mday .unc .ufig{--bg:#0b0d12}
+.uncsheet .unc .ufig{--bg:#2448ff}
+.ufig .f-shadow{fill:#000;opacity:.18}
+.f-goal{fill:none;stroke:var(--fig);stroke-width:3;stroke-linejoin:round}
+.f-net{stroke:var(--fig2);stroke-width:1.2}
+.f-pole{stroke:var(--fig);stroke-width:3;stroke-linecap:round}
+.f-flag{fill:var(--fig)}
+/* Menu sheet (Last Cup pattern) */
+.msheet h2{margin:0 0 4px}
+.msum{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:var(--blue-soft);padding:14px 16px;margin:10px 0 4px;border-radius:12px}
+.msum .big{font-family:var(--disp);font-style:italic;font-weight:900;font-size:46px;line-height:.85;color:var(--blue)}
+.msum p{margin:3px 0 0!important;font-size:15px;font-weight:600}
+.msec{margin:22px 0 0;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.mlist{list-style:none;margin:6px 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.mlist li+li{border-top:1px solid var(--line)}
+.mlist button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:15px 2px;font:inherit;font-weight:700;font-size:16px;color:var(--ink);text-align:left;cursor:pointer}
+.mlist small{font-weight:400;font-size:12.5px;color:var(--ink2);text-align:right}
+.mnote{margin-top:20px!important;font-size:12.5px!important;color:var(--ink3);text-align:center}
+/* Research */
+.resg{margin-top:6px;border-top:2px solid var(--ink)}
+.rg{border-bottom:1px solid var(--line)}
+.rg summary{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 2px;cursor:pointer;list-style:none}
+.rg summary::-webkit-details-marker{display:none}
+.rg summary b{display:block;font-size:16px}
+.rg summary small{display:block;font-size:13px;line-height:1.4;color:var(--ink2);margin-top:2px}
+.rgn{font-family:var(--disp);font-style:italic;font-weight:900;font-size:26px;color:var(--blue);line-height:1}
+.rg[open] .rgn{color:var(--ink)}
+.rg .refs{list-style:none;margin:0 0 12px;padding:0}
+.rg .refs li{padding:9px 0 9px 12px;border-left:3px solid var(--blue-soft);margin:6px 0;font-size:14px;line-height:1.4}
+.rg .refs a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--blue);text-underline-offset:3px}
+.rg .refs span{display:block;font-size:12.5px;color:var(--ink2);margin-top:2px}
+/* About */
+.uncdefbox{margin:20px 0;padding:16px 18px;background:#2448ff;color:#fff;border-radius:14px}
+.uncdefbox h3{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:26px;margin:0 0 6px}
+.uncdefbox p{color:#fff!important;font-size:15px;line-height:1.5}
+.abh{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:22px;margin:22px 0 4px}
+.ablinks a,.aboutsheet p a{color:var(--blue);font-weight:600}
+.setabout{text-align:center;font-size:14px;margin:22px 0 0}
+.uncrow{align-items:flex-end;margin-top:10px}
+.uncrow .uncn{margin-top:0}
+.ufig{flex:0 0 58%;max-width:220px;margin:-10px -10px -4px 0}
+.ufig .f-floor{display:none}
+.ressheet p,.aboutsheet p{margin:0 0 12px}
+.uncdefbox p{margin:0 0 8px}.uncdefbox p:last-child{margin:0}
+.mnote{background:none!important}
