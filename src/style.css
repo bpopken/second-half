@@ -1318,3 +1318,5 @@ body.mday .unc .ufig{--bg:#0b0d12}
 .mxm .pb button{background:#fff;color:var(--ink);border:1px solid var(--line)}.mxm .pb button.hi{background:#fff}
 .mxm .pb button[aria-checked="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
 .mxm .pe{color:var(--ink2)}
+.fuel .fi .icn{width:24px;height:24px;color:var(--blue)}
+.stepg .sgi{width:22px;height:22px;flex:none;color:var(--blue);margin-top:1px}

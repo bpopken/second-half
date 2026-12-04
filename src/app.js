@@ -209,7 +209,7 @@ function mxStep(sp,key){var e=S.mxp[key],m=S.mx[sp];if(!m||e.d==null||e.m==null)
   return 'Saved. Same level next time.'}
 function ankSide(){var s=(S.ank&&S.ank.side)||'R';return s==='L'?'on the left':s==='B'?'on both sides':'on the right'}
 function mxPicker(sel,side,act){return '<div class="mxq"><div class="fql">Rolled the same ankle more than once?</div>'+'<div class="seg">'+[['','No'],['L','Left'],['R','Right'],['B','Both']].map(function(o){return '<button type="button" role="radio" aria-checked="'+((side||'')===o[0])+'" data-act="'+act+'" data-side="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div></div>'+
-  '<div class="mxopts">'+Object.keys(MXS).map(function(sp){var on=sel.indexOf(sp)>=0;return '<button type="button" class="mxop'+(on?' on':'')+'" aria-pressed="'+on+'" data-act="'+act+'" data-sp="'+sp+'"><span class="mxi">'+icon(sp==='ank'?'shield':'dumbbell')+'</span><span><b>'+MXS[sp][0]+'</b><small>'+MXS[sp][1]+'</small></span></button>'}).join('')+'</div><p class="mut mxnote">Pick up to two. Groin and hamstrings are already covered by Copenhagen planks and Nordic curls in your plan. Your answers here stay on this device.</p>'}
+  '<div class="mxopts">'+Object.keys(MXS).map(function(sp){var on=sel.indexOf(sp)>=0;return '<button type="button" class="mxop'+(on?' on':'')+'" aria-pressed="'+on+'" data-act="'+act+'" data-sp="'+sp+'"><span class="mxi">'+icon({ach:'calf',knee:'knee',heel:'heel',ank:'ankle'}[sp])+'</span><span><b>'+MXS[sp][0]+'</b><small>'+MXS[sp][1]+'</small></span></button>'}).join('')+'</div><p class="mut mxnote">Pick up to two. Groin and hamstrings are already covered by Copenhagen planks and Nordic curls in your plan. Your answers here stay on this device.</p>'}
 function mxSettings(){var sel=mxOn();if(S.ank&&S.ank.on)sel.push('ank');
   return '<p class="mut">Six to eight minutes, three times a week, at the end of a session, never on game day or the day before. Pick up to two. Levels move up and down with your morning checks.</p>'+mxPicker(sel,S.ank&&S.ank.side,'mxset')+
     sel.map(function(sp){var lv=sp==='ank'?S.ank.lvl:S.mx[sp].lvl;return '<div class="mxlv"><span>'+MXS[sp][0]+'</span><div class="seg">'+[1,2,3,4].map(function(v){return '<button type="button" role="radio" aria-checked="'+(lv===v)+'" data-act="mxlvl" data-sp="'+sp+'" data-v="'+v+'">Level '+v+'</button>'}).join('')+'</div></div>'}).join('')+
@@ -446,7 +446,13 @@ var IC={
   star:'<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>',
   lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>'
 };
-var ICP={net:'<path d="M3 19.5V6h18v13.5"/><path d="M3 6l3.2 3.5h11.6L21 6M6.2 9.5v10M17.8 9.5v10M10.1 9.5v10M13.9 9.5v10M6.2 14.5h11.6"/>',
+var ICP={calf:'<path d="M9 2.5v13.5"/><path d="M13.5 2.5c4.2 3.2 4.6 8.6 1.2 12.2l-.7 1.3"/><path d="M9 16v3.5h9.7c1 0 1.1-1.6.1-2L14 16"/>',
+knee:'<path d="M4 3.5l5.6 7.2M8.6 2.4l5.2 6.6"/><path d="M9.6 10.7l-.9 10.8M13.8 9l-.3 12.5"/><circle cx="12.6" cy="10.4" r="2.1"/>',
+heel:'<path d="M3.5 19.5h4.2c2.2-2.6 6.2-2.6 8.4 0h4c1 0 1.1-1.5.1-2l-6.4-3.1c-1.8-.9-3-2.5-3.4-4.4L10 6.5H5.5L4.3 12c-.5 2.4-.8 5-.8 7.5z"/><circle cx="6.4" cy="16.2" r="1.3"/>',
+ankle:'<path d="M8.5 2.5v11.5M13.5 2.5v9.5c0 2.2 1.4 3.6 5.4 4.8 1.1.3 1.1 2.7-.1 2.7H8.5V14"/><circle cx="11" cy="15" r="1.8"/>',
+steps:'<path d="M7 3.5c1.8 0 2.8 2 2.8 4.6S8.8 13 7 13s-2.8-2.3-2.8-4.9S5.2 3.5 7 3.5zM5.6 15.2h2.8v1.6a1.4 1.4 0 0 1-2.8 0z"/><path d="M17 6.5c1.8 0 2.8 2 2.8 4.6S18.8 16 17 16s-2.8-2.3-2.8-4.9 1-4.6 2.8-4.6zM15.6 18.2h2.8v1.1a1.4 1.4 0 0 1-2.8 0z"/>',
+meal:'<circle cx="12.4" cy="12.5" r="4.9"/><circle cx="12.4" cy="12.5" r="2.2"/><path d="M3.5 3v4.5a1.5 1.5 0 0 0 3 0V3M5 9v12M20.5 3c-1.6 1-2.2 3.8-2.2 7.5h2.2V21"/>',
+net:'<path d="M3 19.5V6h18v13.5"/><path d="M3 6l3.2 3.5h11.6L21 6M6.2 9.5v10M17.8 9.5v10M10.1 9.5v10M13.9 9.5v10M6.2 14.5h11.6"/>',
  shield:'<path d="M12 2.8l8 3v6.1c0 4.6-3.4 8.4-8 9.3-4.6-.9-8-4.7-8-9.3V5.8z"/><path d="M8.6 12l2.4 2.4 4.4-4.8"/>',
  bolt:'<path d="M13.5 2L4.5 13.5h6.8L10.5 22l9-11.5h-6.8z"/>',
  dumbbell:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.2v5.6M20.5 9.2v5.6M6.5 12h11"/>',
@@ -468,7 +474,7 @@ var ICP={net:'<path d="M3 19.5V6h18v13.5"/><path d="M3 6l3.2 3.5h11.6L21 6M6.2 9
  medal:'<circle cx="12" cy="15" r="6"/><path d="M8.6 10L6 3h4l2 4 2-4h4l-2.6 7"/>',
  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
 function icon(n,cls){return '<svg class="icn'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(ICP[n]||ICP.spark)+'</svg>'}
-var SESSI={Ma:'shield',Mk:'shield',Mh:'shield',A:'shield',W:'moon',H:'dumbbell',mH:'dumbbell',Hm:'dumbbell',mHm:'dumbbell',E:'speed',mE:'speed',U:'shield',mU:'shield',S:'ball',P:'spark',R:'moon',RS:'moon',X:'moon',pre:'flame',game:'net',post:'moon'};
+var SESSI={Ma:'calf',Mk:'knee',Mh:'heel',A:'ankle',W:'moon',H:'dumbbell',mH:'dumbbell',Hm:'dumbbell',mHm:'dumbbell',E:'speed',mE:'speed',U:'shield',mU:'shield',S:'ball',P:'spark',R:'moon',RS:'moon',X:'moon',pre:'flame',game:'net',post:'moon'};
 var ROLEI={G:'net',H:'dumbbell',E:'speed',U:'shield',S:'ball',P:'spark',R:'moon',X:'moon'};
 var MARK='<svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path class="h" d="M14 2.6a11.4 11.4 0 0 1 0 22.8z"/><circle class="o" cx="14" cy="14" r="11.4"/><line class="c" x1="14" y1="2" x2="14" y2="26"/></svg>';
 
@@ -581,7 +587,7 @@ function viewToday(){
   var pc=st.t?Math.round(st.d/st.t*100):0,doneAll=st.t&&st.d+st.s>=st.t;
   h+=nav+'<section class="tday"><div class="tk">'+esc(meta.join(' \u00b7 '))+'</div><h1 class="disp">'+esc(day.title)+'</h1>'+
     (st.t?'<div class="tmeta">'+(tmins?'About '+tmins+' min \u00b7 ':'')+st.t+' '+(st.t===1?'exercise':'exercises')+'</div>':'')+
-    (day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(S.flags.wl&&k===t?'<div class="stepg"><span aria-hidden="true">\ud83d\udc5f</span><span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
+    (day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(S.flags.wl&&k===t?'<div class="stepg">'+icon('steps','sgi')+'<span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
     (st.t?'<div class="tprog" aria-label="'+st.d+' of '+st.t+' done"><i style="width:'+pc+'%"></i></div><div class="tgo"><button type="button" class="btn '+(doneAll?'ghost':'blue')+' start" data-act="gym" data-d="'+k+'">'+(doneAll?'Review workout':st.d||st.s?'Resume \u00b7 '+st.d+' of '+st.t+' done':'Start workout')+(doneAll?'':'<span class="arr" aria-hidden="true">'+IC.right+'</span>')+'</button></div>':'')+
     '</section>';
   if(k===t)h+=fuelCard(day,k,st)+ankCard();
@@ -862,7 +868,7 @@ function fuelCard(day,k,st){
       (after?'<ol class="fsteps"><li>Log it in your food app before you eat, so it fits your budget.</li><li>Sit down and eat it as a full meal, not a snack on the go.</li><li>Kitchen closed until your next planned meal.</li></ol><div class="fact"><button type="button" class="btn sm" data-act="fueldone" data-d="'+k+'">'+IC.check+' Refueled</button>'+(P&&UI.fuelOpen!==k?'<button type="button" class="link xs" data-act="fuelopen" data-d="'+k+'">Change meal</button>':'')+'</div>':(P?'<div class="fact"><button type="button" class="link xs" data-act="fuelclose" data-d="'+k+'">Done</button></div>':''))+
       '</section>';
   }
-  return '<button type="button" class="fuel row" data-act="fuelopen" data-d="'+k+'"><span class="fi" aria-hidden="true">🍽️</span><div><b>'+(P?'Refuel plan: '+esc(P.n):'Plan your refuel meal')+'</b><span>'+(P?'Ready for after '+(g?'the game':'your workout')+'. Tap to change.':'Decide now so you are not deciding hungry after '+(g?'the game':'training')+'.')+'</span></div><span class="chev" aria-hidden="true">'+IC.right+'</span></button>';
+  return '<button type="button" class="fuel row" data-act="fuelopen" data-d="'+k+'"><span class="fi">'+icon('meal')+'</span><div><b>'+(P?'Refuel plan: '+esc(P.n):'Plan your refuel meal')+'</b><span>'+(P?'Ready for after '+(g?'the game':'your workout')+'. Tap to change.':'Decide now so you are not deciding hungry after '+(g?'the game':'training')+'.')+'</span></div><span class="chev" aria-hidden="true">'+IC.right+'</span></button>';
 }
 
 /* ---- EQUIPMENT-FREE SWAPS ---- */
