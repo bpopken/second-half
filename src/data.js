@@ -20,11 +20,11 @@ var FOCUS={strength:['Strength','Heavier main lifts and an extra set.','+1 set o
 
 var EX={
   warmup:{n:'Dynamic warm-up',c:'warm',eq:'None',
-    s:['Jog easily for 3 minutes.','March with high knees, swinging the opposite arm, for 30 seconds.','Leg swings front to back and side to side, 10 each leg.','Finish with 3 build-up runs: start easy, reach about 80% by the end.'],
+    s:['Jog easily for 3 minutes.','March with high knees, swinging the opposite arm, for 30 seconds.','Leg swings front to back and side to side, 10 each leg.','Finish with 3 build-up runs of about 30 m, roughly a basketball court. Start easy, reach about 80% by the end, walk back.'],
     cue:'Warm, not tired. You should be lightly sweating and moving freely.',
     why:'Structured warm-ups such as FIFA 11+, from the F\u00e9d\u00e9ration Internationale de Football Association (FIFA), have been shown to reduce injuries in amateur players. Warm muscles also sprint and cut better from the first minute.',
     ez:'Skip the build-up runs and walk briskly instead.',hd:'Add 3 short sprints with a change of direction at the end.',
-    m:{futsal:'Add quick side shuffles and a few hard cuts. Futsal starts at full speed.',full:'Add 2 longer build-up runs of 30 to 40 m.'}},
+    m:{futsal:'Add quick side shuffles and a few hard cuts. Futsal starts at full speed.',full:'Make the last 2 runs 40 to 50 m, across the field.'}},
   wgs:{n:'World’s greatest stretch',c:'warm',eq:'None',
     s:['Step into a long lunge, back knee off the floor.','Put both hands on the floor inside your front foot.','Rotate and reach the arm on the front-leg side to the sky. Follow your hand with your eyes.','Hold 2 breaths, return, then switch sides. 3 to 5 each side.'],
     cue:'Squeeze the glute of your back leg to open the front of that hip.',

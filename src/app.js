@@ -167,6 +167,7 @@ function plan(k){
   var r=readinessFor(k);
   if(r.lvl>0)D.adjust(day,r.lvl);
   applyApps(day,k);
+  applyGym(day,k);
   if(S.ank&&S.ank.on)applyAnk(day,k);
   applyMx(day,k);
   if(S.flags.wl)applyWL(day);
@@ -551,7 +552,7 @@ function itemRow(it,day){
   var v=S.log[it.key],x=EX[it.ex],cls=v===1?' done':v===2?' skip':'';
   return '<li class="item'+cls+'"><button type="button" class="open" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'" aria-label="Open '+esc(x.n)+' guide"></button>'+
     '<div class="th"><svg data-th="'+it.ex+'" aria-hidden="true"></svg></div>'+
-    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
+    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">No equipment</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
     '<button type="button" class="ck'+(v===2?' sk':'')+'" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+(v===1)+'" aria-label="'+esc(x.n)+(v===1?': done':v===2?': skipped':': mark done')+'"><i>'+IC.check+'</i></button>'+howTo(it).split('\u0001')[1]+'</li>';
 }
 function sessHTML(s,day){
@@ -607,7 +608,7 @@ function viewToday(){
   var pc=st.t?Math.round(st.d/st.t*100):0,doneAll=st.t&&st.d+st.s>=st.t;
   h+=nav+'<section class="tday"><div class="tk">'+esc(meta.join(' \u00b7 '))+'</div><h1 class="disp">'+esc(day.title)+'</h1>'+
     (st.t?'<div class="tmeta">'+(day.sessions.some(function(x){return x.app})?'Your plan, then about '+tmins+' min here':(tmins?'About '+tmins+' min \u00b7 ':'')+st.t+' '+(st.t===1?'exercise':'exercises'))+'</div>':'')+
-    (day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(S.flags.wl&&k===t?'<div class="stepg">'+icon('steps','sgi')+'<span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
+    gymPill(day,k)+(day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(S.flags.wl&&k===t?'<div class="stepg">'+icon('steps','sgi')+'<span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
     (st.t?'<div class="tprog" aria-label="'+st.d+' of '+st.t+' done"><i style="width:'+pc+'%"></i></div>'+focusActs(day,k,st,doneAll):'')+
     '</section>';
   if(k===t)h+=fuelCard(day,k,st)+ankCard();
@@ -909,6 +910,20 @@ function fuelCard(day,k,st){
   return '<button type="button" class="fuel row" data-act="fuelopen" data-d="'+k+'"><span class="fi">'+icon('meal')+'</span><div><b>'+(P?'Refuel plan: '+esc(P.n):'Plan your refuel meal')+'</b><span>'+(P?'Ready for after '+(g?'the game':'your workout')+'. Tap to change.':'Decide now so you are not deciding hungry after '+(g?'the game':'training')+'.')+'</span></div><span class="chev" aria-hidden="true">'+IC.right+'</span></button>';
 }
 
+/* ---- GYM ACCESS TODAY: gym versions for one day ---- */
+var GYMV={squat:'legpress'};
+function gymDayOK(day){return S.profile&&S.profile.equip!=='gym'&&day.sessions.some(function(s){return !s.app&&s.items.some(function(i){return GYMV[i.ex]||i.ex==='rdl'})})}
+function applyGym(day,k){
+  if(!S.flags['gym:'+k]||!S.profile||S.profile.equip==='gym')return;
+  day.gymOn=1;
+  day.sessions.forEach(function(s){if(s.app)return;s.items=s.items.map(function(it){
+    if(GYMV[it.ex]&&EX[GYMV[it.ex]]){var o=it.ex;return Object.assign({},it,{ex:GYMV[o],kx:it.kx||o,gym:1,note:it.note===EX[o].bw?'':it.note})}
+    if(it.ex==='rdl')return Object.assign({},it,{gym:1,dose:it.dose.replace(/ each leg/,'')+', barbell',note:it.note===EX.rdl.bw?'':it.note});
+    return it})});
+}
+function gymPill(day,k){if(!gymDayOK(day))return '';var on=!!day.gymOn,n=0;if(on)day.list.forEach(function(i){if(i.gym&&!swInfo(i,k))n++});
+  return '<button type="button" class="gympill'+(on?' on':'')+'" data-act="gymday" data-d="'+k+'" aria-pressed="'+on+'">'+icon('dumbbell')+(on?'<span>Gym today</span><small>\u00b7 '+n+' '+(n===1?'exercise':'exercises')+' on gym gear</small>':'<span>I have gym access today</span>')+'</button>'}
+
 /* ---- EQUIPMENT-FREE SWAPS ---- */
 var NOEQ={bbsquat:['bwsquat','split','stepup'],legpress:['split','bwsquat','stepup'],squat:['bwsquat','split','stepup'],rdl:['bridge','nordic'],legcurl:['bridge','nordic'],row:['bprow']};
 var BIKE={zone2:'bikeeasy',tempo:'biketempo',intervals:'bikeint'};
@@ -916,15 +931,10 @@ var NOEQD={biketempo:'8 \u00d7 30 s strong, 60 s easy',bikeint:'8 \u00d7 20 s ha
 function swOpts(it,k){var L=NOEQ[it.ex];if(!L)return [];var d=plan(k),have=d?d.list.map(function(x){return x.ex}):[];return L.filter(function(e){return EX[e]&&have.indexOf(e)<0})}
 function swInfo(it,k){var a=S.adj[k];return a&&!a.off&&a.sw&&a.sw[it.ex]?a.sw[it.ex]:null}
 function swBtn(it,k){if(!it.key||it.test)return '';var si=swInfo(it,k);
-  if(si)return '<span class="swd">Swapped from '+esc(EX[si.from]?EX[si.from].n:si.from)+' <button type="button" class="link xs" data-act="swundo" data-k="'+esc(it.key)+'">Undo</button></span>';
+  if(si)return '<button type="button" class="swb" data-act="swundo" data-k="'+esc(it.key)+'"><span aria-hidden="true">\u21c4</span> '+(S.flags['gym:'+k]?'Use the gym version':'Use equipment')+'</button>';
   var bk=BIKE[it.ex]&&EX[BIKE[it.ex]]?'<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+BIKE[it.ex]+'" aria-label="Swap for a bike version"><span aria-hidden="true">\u21c4</span> Bike instead</button>':'';
-  return bk+(swOpts(it,k).length?'<button type="button" class="swb" data-act="swopen" data-k="'+esc(it.key)+'" aria-label="Swap for a no-equipment version"><span aria-hidden="true">\u21c4</span> No equipment</button>':'')}
-function swSheet(key){
-  var it=itemByKey(key);if(!it)return;var k=key.split('|')[0],O=swOpts(it,k);if(!O.length)return;
-  openSheet('<div class="exh"><div class="cat">No equipment</div><h2 class="disp">Swap '+esc(EX[it.ex].n)+'</h2><p class="mut" style="margin-top:6px">Pick a version you can do anywhere. You can switch back any time.</p></div><div class="swl">'+
-    O.map(function(e,i){var x=EX[e];return '<button type="button" class="swo" data-act="swdo" data-k="'+esc(key)+'" data-ex="'+e+'"><svg class="th" data-th="'+e+'" viewBox="0 0 120 80" aria-hidden="true"></svg><span><b>'+esc(x.n)+(i===0?' <em>Best match</em>':'')+'</b><span>'+esc(NOEQD[e]||'')+' \u00b7 '+esc(x.eq)+'</span></span></button>'}).join('')+'</div>',EX[it.ex].n);
-  figs($('#panel'));
-}
+  var O=swOpts(it,k);
+  return bk+(O.length?'<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+O[0]+'" aria-label="Switch to '+esc(EX[O[0]].n)+', no equipment"><span aria-hidden="true">\u21c4</span> No equipment</button>':'')}
 function swDo(key,to){
   var it=itemByKey(key);if(!it||!EX[to])return;var k=key.split('|')[0],from=it.ex;
   var a=S.adj[k]||cleanAdj({});if(a.off){a=cleanAdj({})}a.sw=a.sw||{};
@@ -1177,6 +1187,22 @@ function gymAfter(key){
   setTimeout(function(){GYM.i=nx;gymRender('r')},300);return true;
 }
 
+/* ---- warm-up: four moves, each on its own screen, inside one exercise ---- */
+var WSUB=[{n:'Easy jog',fig:'zone2',d:'3 min',secs:180,cue:'Easy, conversation pace. Just get warm.'},
+  {n:'High-knee march',fig:'warmup',d:'30 s',secs:30,cue:'Knees up to hip height, arms swinging.'},
+  {n:'Leg swings',fig:'legswing',d:'10 each leg, each way',cue:'Swing loose and easy, front to back, then side to side. Hold a wall if you need it.'},
+  {n:'Build-up runs',fig:'accel',d:'3 \u00d7 30 m',runs:3,cue:'Start easy, reach about 80% by the end. Walk back to the start.'}];
+var WT2=null;
+function wsTimer(){var w=WSUB[GYM.sub||0],T=WT2&&WT2.i===GYM.sub&&WT2.key===GYM.key?WT2:null,left=T?T.left:w.secs,m=Math.floor(Math.ceil(left)/60),sec=Math.ceil(left)%60;
+  return '<button type="button" class="gtmr'+(T&&T.run?' run':'')+(T&&T.done?' fin':'')+'" data-act="wstmr"><span class="gtd">'+m+':'+(sec<10?'0':'')+sec+'</span><span class="gts">'+(T&&T.done?'Time. Tap Next move.':T&&T.run?'Tap to pause':T&&left<w.secs?'Tap to resume':'Tap to start')+'</span><i style="width:'+Math.round((1-left/w.secs)*100)+'%"></i></button>'}
+function wsTick(){if(!WT2||!WT2.run)return;var now=performance.now();WT2.left=Math.max(0,WT2.left-(now-WT2.t)/1000);WT2.t=now;
+  if(WT2.left<=0){WT2.run=false;WT2.done=true;clearInterval(WT2.iv);try{alarm();navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}
+  var b=gym&&$('[data-act="wstmr"]',gym);if(b&&WT2.i===GYM.sub)b.outerHTML=wsTimer()}
+function wsTap(){var w=WSUB[GYM.sub||0];if(!w.secs)return;
+  if(!WT2||WT2.i!==GYM.sub||WT2.key!==GYM.key||WT2.done){if(WT2)clearInterval(WT2.iv);WT2={i:GYM.sub,key:GYM.key,left:w.secs,run:false}}
+  WT2.run=!WT2.run;WT2.t=performance.now();clearInterval(WT2.iv);if(WT2.run)WT2.iv=setInterval(wsTick,200);var b=$('[data-act="wstmr"]',gym);if(b)b.outerHTML=wsTimer()}
+function wsStop(){if(WT2){clearInterval(WT2.iv);WT2=null}}
+
 /* ---- GYM MODE: one exercise at a time ---- */
 var GYM={k:null,i:0},gym=null,wake=null;
 function gymItems(k){var d=plan(k);return d?d.list.filter(function(it){return !it.game&&!it.tip&&!it.opt&&EX[it.ex]}):[]}
@@ -1202,22 +1228,25 @@ function gymRender(dir){
   var L=gymItems(GYM.k);if(!L.length){closeGym();return}
   if(GYM.i>=L.length)GYM.i=L.length-1;
   var it=L[GYM.i],x=EX[it.ex],v=S.log[it.key],d=plan(GYM.k),nd=L.filter(function(z){return S.log[z.key]===1}).length;
+  if(GYM.key!==it.key){GYM.key=it.key;GYM.sub=dir==='l'&&it.ex==='warmup'?WSUB.length-1:0;GYM.runs=[];wsStop()}
+  var ws=it.ex==='warmup'&&!it.test?WSUB[GYM.sub||0]:null;
   var nx=nextUndone(L,GYM.i),up=nx>=0&&nx!==GYM.i?L[nx]:null;
-  var seg=L.map(function(z,j){var w=S.log[z.key];return '<i class="'+(w===1?'d':w===2?'s':'')+(j===GYM.i?' c':'')+'"></i>'}).join('');
+  var seg=L.map(function(z,j){var w=S.log[z.key];if(ws&&j===GYM.i)return '<i class="sub">'+WSUB.map(function(q,qi){return '<em class="'+(w===1||qi<GYM.sub?'d':'')+(qi===GYM.sub?' c':'')+'"></em>'}).join('')+'</i>';return '<i class="'+(w===1?'d':w===2?'s':'')+(j===GYM.i?' c':'')+'"></i>'}).join('');
   var body='';
   if(it.test){var sl=d.wk===3?'re':'base',n=d.cyc.n,cur=S.tests[n]&&S.tests[n][sl]&&S.tests[n][sl][it.test];
     body='<form class="tin" data-k="'+esc(it.key)+'" data-test="'+it.test+'" data-sl="'+sl+'" data-n="'+n+'"><label class="sr" for="g'+it.test+'">Best time in seconds</label><input id="g'+it.test+'" inputmode="decimal" autocomplete="off" placeholder="'+(it.test==='d20'?'3.40':it.test==='d10'?'1.95':'5.10')+'" value="'+(cur||'')+'"><span>s</span><button type="submit" class="btn sm '+(cur?'ghost':'blue')+'">'+(cur?'Update':'Save time')+'</button></form><div class="terr" role="alert"></div>'}
   gym.innerHTML='<div class="gin"><div class="gtop"><button type="button" class="gx" data-act="gclose" aria-label="Close workout">×</button><div class="gseg" aria-hidden="true">'+seg+'</div><span class="gct">'+(GYM.i+1)+' / '+L.length+'</span></div>'+
     '<div class="gmain'+(dir?' in'+dir:'')+'"><div class="gfig"><svg data-fig="'+it.ex+'" aria-hidden="true"></svg>'+(v===1?'<span class="gdone">'+IC.check+' Done</span>':v===2?'<span class="gdone sk">Skipped</span>':'')+'</div>'+
-    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it)+(WT[it.ex]?wBox(it,GYM.k):'')+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
-    '<p class="gcue">'+rich(x.cue,it.ex)+'</p>'+
+    (ws?'<div class="gtx"><div class="wsk">Warm-up \u00b7 '+(GYM.sub+1)+' of '+WSUB.length+'</div><h2 class="disp">'+esc(ws.n)+'</h2><div class="gdose">'+esc(ws.d)+'</div>'+(ws.secs?wsTimer():'')+(ws.runs?'<div class="wruns" role="group" aria-label="Build-up runs">'+[0,1,2].map(function(r){var on=!!(GYM.runs||[])[r];return '<button type="button" class="'+(on?'d':'')+'" data-act="wsrun" data-v="'+r+'" aria-pressed="'+on+'">'+(r+1)+'<span>'+(on?'Done':'Tap after')+'</span></button>'}).join('')+'</div>':'')+'<p class="gcue">'+esc(ws.cue)+'</p>':
+    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it))+(ws?'':(WT[it.ex]?wBox(it,GYM.k):'')+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
+    '<p class="gcue">'+rich(x.cue,it.ex)+'</p>')+
     '<details class="gsteps"><summary>How to do it</summary><ol>'+x.s.map(function(t){return '<li>'+rich(t,it.ex)+'</li>'}).join('')+'</ol><button type="button" class="link sm" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'">Full guide</button></details></div></div>'+
-    '<div class="gfoot">'+(up?'<div class="gup">Up next · <b>'+esc(EX[up.ex].n)+'</b></div>':nd===L.length?'<div class="gup">All done. Nice work.</div>':'')+
-    '<div class="gact"><button type="button" class="btn ghost gnav" data-act="gprev" aria-label="Previous exercise"'+(GYM.i===0?' disabled':'')+'>'+IC.left+'</button>'+
-    '<button type="button" class="btn blue gok" data-act="gdone">'+(v===1?'Undo':'Done')+'</button>'+
-    '<button type="button" class="btn ghost gnav" data-act="gnext" aria-label="Next exercise"'+(GYM.i===L.length-1?' disabled':'')+'>'+IC.right+'</button></div>'+
+    '<div class="gfoot">'+(ws&&GYM.sub<WSUB.length-1?'<div class="gup">Up next · <b>'+esc(WSUB[GYM.sub+1].n)+'</b></div>':up?'<div class="gup">Up next · <b>'+esc(EX[up.ex].n)+'</b></div>':nd===L.length?'<div class="gup">All done. Nice work.</div>':'')+
+    '<div class="gact"><button type="button" class="btn ghost gnav" data-act="gprev" aria-label="Previous"'+(GYM.i===0&&!(ws&&GYM.sub>0)?' disabled':'')+'>'+IC.left+'</button>'+
+    (ws&&GYM.sub<WSUB.length-1?'<button type="button" class="btn blue gok" data-act="wsnext">Next move</button>':'<button type="button" class="btn blue gok" data-act="gdone">'+(v===1?'Undo':'Done')+'</button>')+
+    '<button type="button" class="btn ghost gnav" data-act="gnext" aria-label="Next"'+(GYM.i===L.length-1&&!(ws&&GYM.sub<WSUB.length-1)?' disabled':'')+'>'+IC.right+'</button></div>'+
     (v===1?'':'<button type="button" class="link xs gskip" data-act="gskip">'+(v===2?'Unskip':'Skip this one')+'</button>')+'</div></div>';
-  var sv=$('svg[data-fig]',gym);FIG.unmountWithin(gym);FIG.mount(sv,MOVES[it.ex]||MOVES.warmup,{observe:false});
+  var sv=$('svg[data-fig]',gym);FIG.unmountWithin(gym);FIG.mount(sv,(ws&&MOVES[ws.fig])||MOVES[it.ex]||MOVES.warmup,{observe:false});
   if(!S.seen[it.ex]){S.seen[it.ex]=1;save();setTimeout(checkAch,400)}
   var ok=$('.gok',gym);if(ok)ok.focus({preventScroll:true});
 }
@@ -1599,7 +1628,7 @@ document.addEventListener('click',function(e){
     case 'fuelpick':{var fk=el.getAttribute('data-d');S.fuel[fk]=Object.assign({},S.fuel[fk]||{},{p:el.getAttribute('data-v')});UI.fuelOpen=null;save();var yf3=scrollY;render();scrollTo(0,yf3);toast('Refuel plan set: '+FUEL[S.fuel[fk].p].n+'.');break}
     case 'fueldone':{var fk2=el.getAttribute('data-d');S.fuel[fk2]=Object.assign({},S.fuel[fk2]||{},{done:1});UI.fuelOpen=null;save();var yf4=scrollY;render();scrollTo(0,yf4);toast('Refueled. Nice work today.');break}
     case 'fuelundo':{var fk3=el.getAttribute('data-d');if(S.fuel[fk3])delete S.fuel[fk3].done;save();var yf5=scrollY;render();scrollTo(0,yf5);break}
-    case 'swopen':swSheet(el.getAttribute('data-k'));break;
+    case 'gymday':{var gk=el.getAttribute('data-d');if(S.flags['gym:'+gk])delete S.flags['gym:'+gk];else S.flags['gym:'+gk]=1;save();bump();var gy=scrollY;render();scrollTo(0,gy);toast(S.flags['gym:'+gk]?'Gym versions on for this day.':'Back to your usual equipment.');break}
     case 'swdo':swDo(el.getAttribute('data-k'),el.getAttribute('data-ex'));break;
     case 'swundo':swUndo(el.getAttribute('data-k'));break;
     case 'wlog':wSheet(el.getAttribute('data-k'));break;
@@ -1615,8 +1644,11 @@ document.addEventListener('click',function(e){
     case 'gclose':closeGym();break;
     case 'gdone':gymMark(1);break;
     case 'gskip':gymMark(2);break;
-    case 'gprev':if(GYM.i>0){GYM.i--;gymRender('l')}break;
-    case 'gnext':{var GL=gymItems(GYM.k);if(GYM.i<GL.length-1){GYM.i++;gymRender('r')}break}
+    case 'gprev':{var GL0=gymItems(GYM.k),c0=GL0[GYM.i];if(c0&&c0.ex==='warmup'&&GYM.sub>0){GYM.sub--;wsStop();gymRender('l')}else if(GYM.i>0){GYM.i--;gymRender('l')}break}
+    case 'wsnext':if(GYM.sub<WSUB.length-1){GYM.sub++;wsStop();gymRender('r')}break;
+    case 'wstmr':wsTap();break;
+    case 'wsrun':{var ri=+el.getAttribute('data-v');GYM.runs=GYM.runs||[];GYM.runs[ri]=!GYM.runs[ri];if(GYM.runs[ri])sfx('tap');gymRender();break}
+    case 'gnext':{var GL=gymItems(GYM.k),c1=GL[GYM.i];if(c1&&c1.ex==='warmup'&&GYM.sub<WSUB.length-1){GYM.sub++;wsStop();gymRender('r')}else if(GYM.i<GL.length-1){GYM.i++;gymRender('r')}break}
     case 'hype':{var hk=el.getAttribute('data-d'),cur0=UI.hypeK===hk?UI.hype:(D.diff(hk,nextGame(hk)||hk)===1);UI.hypeK=hk;UI.hype=!cur0;var yh=scrollY;render();scrollTo(0,yh);break}
     case 'exfold':{e.preventDefault();var xk=el.getAttribute('data-d');UI.exo=UI.exo===xk?null:xk;el.parentNode.open=UI.exo===xk;break}
     case 'appsheet':appSheet(el.getAttribute('data-d'),el.getAttribute('data-sid'));break;

@@ -31,3 +31,41 @@ function squeezedButtons(rootSel) {
   return hits;
 }
 module.exports = { squeezedButtons };
+
+// Finds text or buttons drawn on top of another button. A button's own label is fine.
+function overlaps(rootSel) {
+  const root = document.querySelector(rootSel);
+  if (!root) return [];
+  const vis = (el) => el.offsetParent && (!el.checkVisibility || el.checkVisibility()) && !(el.closest('details:not([open])') && !el.closest('summary')) && getComputedStyle(el).visibility !== 'hidden' && parseFloat(getComputedStyle(el).opacity) > 0.05;
+  const layer = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return e; } return null; };
+  // Real buttons: they show text or an icon. Invisible full-row hit areas are skipped.
+  const btns = [...root.querySelectorAll('button, a.btn')].filter((b) => vis(b) && (b.innerText.trim() || b.querySelector('svg, i')) && b.getBoundingClientRect().width > 2);
+  const hits = [];
+  const inter = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 2 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 2;
+  const label = (el) => (el.innerText || el.getAttribute('aria-label') || el.className || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  btns.forEach((b) => {
+    const br = b.getBoundingClientRect(), bl = layer(b);
+    // Other buttons
+    btns.forEach((o) => {
+      if (o === b || b.contains(o) || o.contains(b) || layer(o) !== bl) return;
+      if (btns.indexOf(o) < btns.indexOf(b)) return;
+      if (inter(br, o.getBoundingClientRect())) hits.push(`button "${label(b)}" overlaps button "${label(o)}"`);
+    });
+    // Text that is not the button's own label
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let t;
+    while ((t = w.nextNode())) {
+      if (!t.data.trim() || b.contains(t)) continue;
+      const pe = t.parentElement;
+      if (!pe || !vis(pe) || pe.closest('[aria-hidden="true"]') || pe.contains(b) || layer(pe) !== bl) continue;
+      const ob = pe.closest('button, a.btn');
+      if (ob && btns.indexOf(ob) >= 0 && btns.indexOf(ob) < btns.indexOf(b)) continue; // pair already checked
+      const rg = document.createRange(); rg.selectNodeContents(t);
+      for (const r of rg.getClientRects()) {
+        if (r.width > 1 && inter(br, r)) { hits.push(`text "${t.data.trim().slice(0, 40)}" overlaps button "${label(b)}"`); break; }
+      }
+    }
+  });
+  return [...new Set(hits)];
+}
+module.exports.overlaps = overlaps;

@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { APP, KEY, WIDTHS, launch, watchErrors, claudeMock, shortLastLines, fontsReady, walkOnboarding } = require('./helpers');
-const { squeezedButtons } = require('./layout');
+const { squeezedButtons, overlaps } = require('./layout');
 
 // Fields that must never leave the device (see HANDOVER.md, Privacy).
 const HEALTH_KEYS = ['checks', 'gl', 'srt', 'ank', 'mx', 'mxp'];
@@ -26,7 +26,7 @@ test.before(async () => { browser = await launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
 for (const vp of WIDTHS) {
-  test(`onboarding at ${vp.width}px: no 1 or 2 word last lines, no console errors`, async () => {
+  test(`onboarding at ${vp.width}px: no 1 or 2 word last lines, no overlaps, no console errors`, async () => {
     const ctx = await browser.newContext({ viewport: vp });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -36,6 +36,7 @@ for (const vp of WIDTHS) {
     const hits = [];
     const check = async (name) => {
       for (const h of await page.evaluate(shortLastLines, '#setup')) hits.push(`[${name}] ${h.lastLineWords} word(s): "${h.text}"`);
+      for (const o of await page.evaluate(overlaps, '#setup')) hits.push(`[${name}] ${o}`);
     };
     await check('Welcome');
     // Welcome CTA must be visible without scrolling.
@@ -45,7 +46,7 @@ for (const vp of WIDTHS) {
     await page.waitForTimeout(2000);
     assert.ok(await page.locator('#app').isVisible(), 'App did not open after onboarding');
     await ctx.close();
-    const problems = hits.map((h) => 'Short last line ' + h).concat(errors);
+    const problems = hits.concat(errors);
     assert.deepEqual(problems, [], problems.join('\n'));
   });
 }
@@ -157,7 +158,7 @@ test('focus-first day: use my own plan, generic and only on matching days', asyn
 });
 
 for (const vp of WIDTHS) {
-  test(`buttons are never squeezed into a narrow column at ${vp.width}px`, async () => {
+  test(`buttons are never squeezed or covered by other text or buttons at ${vp.width}px`, async () => {
     const ctx = await browser.newContext({ viewport: vp });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -177,7 +178,10 @@ for (const vp of WIDTHS) {
     await page.waitForTimeout(1500);
     assert.ok(await page.locator('#view .note:has-text("Rolled an ankle?")').count(), 'Ankle card should show');
     const hits = [];
-    const scan = async (where) => { for (const x of await page.evaluate(squeezedButtons, 'body')) hits.push(`[${where}] "${x.text}" ${x.width}px, ${x.lines} lines${x.overflow ? ', spills out' : ''}`); };
+    const scan = async (where) => {
+      for (const x of await page.evaluate(squeezedButtons, 'body')) hits.push(`[${where}] "${x.text}" ${x.width}px, ${x.lines} lines${x.overflow ? ', spills out' : ''}`);
+      for (const o of await page.evaluate(overlaps, 'body')) hits.push(`[${where}] ${o}`);
+    };
     await scan('today');
     for (let i = 1; i <= 10; i++) {
       await page.click('#view .datenav [data-act="date"][data-v="1"]');
@@ -195,6 +199,71 @@ for (const vp of WIDTHS) {
     assert.deepEqual(problems, [], problems.join('\n'));
   });
 }
+
+test('gym access today switches to gym versions for that day, one button per exercise', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[0] });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await walkOnboarding(page);
+  await page.waitForTimeout(1500);
+  for (let i = 0; i < 14 && !(await page.locator('#view .gympill').count()); i++) {
+    await page.click('#view .datenav [data-act="date"][data-v="1"]');
+    await page.waitForTimeout(200);
+  }
+  const pill = page.locator('#view .gympill');
+  assert.match(await pill.innerText(), /I have gym access today/);
+  await page.click('#view .gympill');
+  await page.waitForTimeout(300);
+  assert.match(await page.locator('#view .gympill').innerText(), /Gym today/);
+  const open = async () => { if (!(await page.locator('#view details.exfold[open]').count())) await page.click('#view details.exfold > summary'); };
+  await open();
+  const lp = page.locator('#view .item:has-text("Leg press")');
+  assert.equal(await lp.count(), 1, 'Goblet squat should become Leg press');
+  // One button flips it to equipment-free, and the same spot flips it back.
+  await lp.locator('.swb').click();
+  await page.waitForTimeout(300);
+  await open();
+  const free = page.locator('#view .item:has(.ftag)');
+  assert.equal(await free.count(), 1);
+  assert.match(await free.locator('.swb').innerText(), /Use the gym version/);
+  await free.locator('.swb').click();
+  await page.waitForTimeout(300);
+  await open();
+  assert.equal(await page.locator('#view .item:has-text("Leg press")').count(), 1);
+  // Only that day: the next day with the pill is back to normal.
+  const k = await page.locator('#view .gympill').getAttribute('data-d');
+  assert.ok(await page.evaluate(([key, d]) => JSON.parse(localStorage.getItem(key)).flags['gym:' + d] === 1, [KEY, k]));
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
+test('workout splits the warm-up into four moves, each on its own screen', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[1] });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await walkOnboarding(page);
+  await page.waitForTimeout(1500);
+  await page.click('#view [data-act="gym"]');
+  await page.waitForTimeout(700);
+  const title = () => page.locator('#gym h2').textContent();
+  assert.equal(await title(), 'Easy jog');
+  assert.equal(await page.locator('#gym .gct').innerText(), '1 / ' + (await page.locator('#gym .gseg > i').count()));
+  for (const t of ['High-knee march', 'Leg swings', 'Build-up runs']) {
+    await page.click('#gym [data-act="wsnext"]');
+    await page.waitForTimeout(300);
+    assert.equal(await title(), t);
+    assert.deepEqual(await page.evaluate(overlaps, '#gym'), []);
+  }
+  assert.match(await page.locator('#gym .gdose').innerText(), /3 × 30 m/);
+  await page.click('#gym [data-act="gdone"]');
+  await page.waitForTimeout(800);
+  assert.notEqual(await title(), 'Build-up runs', 'Done should move on to the next exercise');
+  assert.equal(await page.locator('#gym .gct').innerText().then((x) => x.split(' ')[0]), '2');
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
 
 test('no health data in server writes', async () => {
   // 1. Fresh onboarding with a trouble spot, a maintenance add-on and "How games feel" answers.

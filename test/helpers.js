@@ -63,7 +63,7 @@ function shortLastLines(rootSel) {
   }
   const hits = [];
   blocks.forEach((el) => {
-    if (!el.offsetParent || el.closest('[aria-hidden="true"], svg')) return;
+    if (!el.offsetParent || el.closest('[aria-hidden="true"], svg') || (el.closest('details:not([open])') && !el.closest('summary'))) return;
     const box = el.getBoundingClientRect();
     if (box.width <= 2 || box.height <= 2) return; // screen-reader-only text (.sr) is not seen
     const tops = [];
