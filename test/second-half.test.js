@@ -265,6 +265,47 @@ test('workout splits the warm-up into four moves, each on its own screen', async
   await ctx.close();
 });
 
+for (const vp of WIDTHS) {
+  test(`speed test guide logs 3 tries and has a big-button stopwatch at ${vp.width}px`, async () => {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    await fontsReady(page);
+    await walkOnboarding(page);
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => {
+      const b = document.createElement('button');
+      b.id = 'opentest'; b.setAttribute('data-act', 'ex'); b.setAttribute('data-ex', 'test20');
+      document.querySelector('#view').appendChild(b);
+    });
+    await page.locator('#opentest').dispatchEvent('click');
+    await page.waitForTimeout(600);
+    await page.locator('.tlog .trin').nth(0).fill('3.40');
+    await page.locator('.tlog .trin').nth(0).dispatchEvent('change');
+    await page.waitForTimeout(400);
+    await page.click('.tlog [data-act="swopen2"]');
+    await page.click('.swatch [data-act="swgo"]');
+    await page.waitForTimeout(2700);
+    await page.click('.swatch [data-act="swgo"]');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await page.evaluate(overlaps, '.swatch'), []);
+    assert.deepEqual(await page.evaluate(shortLastLines, '.swatch'), []);
+    await page.click('.swatch [data-act="swsave"]');
+    await page.waitForTimeout(500);
+    const vals = await page.locator('.tlog .trin').evaluateAll((els) => els.map((e) => e.value));
+    assert.equal(vals[0], '3.40');
+    assert.ok(+vals[1] >= 2.6 && +vals[1] < 3.4, 'Stopwatch time should land in try 2, got ' + vals[1]);
+    const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).tests['1'].base, KEY);
+    assert.equal(saved.d20, +vals[1], 'Best try is saved as the week 1 time');
+    assert.deepEqual(await page.evaluate(overlaps, '.tlog'), []);
+    assert.deepEqual(await page.evaluate(shortLastLines, '.tlog'), []);
+    assert.deepEqual(await page.evaluate(squeezedButtons, '.tlog'), []);
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  });
+}
+
 test('no health data in server writes', async () => {
   // 1. Fresh onboarding with a trouble spot, a maintenance add-on and "How games feel" answers.
   let ctx = await browser.newContext({ viewport: WIDTHS[0] });

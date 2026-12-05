@@ -1387,6 +1387,34 @@ details.exfold[open]>summary .chev{transform:rotate(90deg)}
 .wruns button span{font-family:Inter,sans-serif;font-style:normal;font-weight:650;font-size:12px;margin-top:4px}
 .wruns button.d{background:var(--blue);color:#fff}
 
+/* speed test tries + stopwatch */
+.tlog{margin:16px 0 6px;padding:16px;border-radius:16px;background:var(--blue-soft)}
+.tlog h3{font-size:24px;text-transform:uppercase;margin:2px 0 10px}
+.tries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tries label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:650;color:var(--ink2)}
+.tin2{display:flex;align-items:baseline;gap:3px;background:var(--bg);border-radius:12px;padding:8px 10px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.tries label.best .tin2{box-shadow:inset 0 0 0 2px var(--blue)}
+.tin2 input{width:100%;min-width:0;border:0;background:none;font-family:var(--disp);font-style:italic;font-weight:900;font-size:26px;color:var(--ink);padding:0}
+.tries label.best input{color:var(--blue)}
+.tin2 input::placeholder{color:var(--ink3);opacity:.4}
+.tin2 small{font-size:13px;font-weight:600;color:var(--ink3)}
+.tbest{margin:10px 0 12px;font-size:14px;font-weight:600}.tbest b{color:var(--blue)}
+.tlog .btn{width:100%}.tlog .btn .icn{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.swatch{position:fixed;inset:0;z-index:68;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;padding:calc(16px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom))}
+.swatch[hidden]{display:none}
+.swatch.run{background:var(--blue);color:#fff}
+.swtop{align-self:stretch;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
+.swatch.run .swtop{color:#fff}
+.swx{width:44px;height:44px;display:grid;place-items:center;color:inherit}.swx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2}
+.swtm{font-family:var(--disp);font-style:italic;font-weight:900;font-size:min(120px,30vw);line-height:1;margin-top:48px;font-variant-numeric:tabular-nums}
+.swtm small{font-size:.33em}
+.swbig{margin-top:40px;width:min(250px,64vw);aspect-ratio:1;border-radius:50%;background:var(--blue);color:#fff;font-family:var(--disp);font-style:italic;font-weight:900;font-size:52px;text-transform:uppercase;box-shadow:0 16px 40px rgba(36,72,255,.35)}
+.swatch.run .swbig{background:#fff;color:var(--blue);box-shadow:0 16px 40px rgba(0,0,30,.35)}
+.swnb{margin-top:36px;font-size:18px;font-weight:700;color:var(--blue)}
+.swrow{display:flex;gap:10px;margin-top:24px;width:100%}.swrow .btn{flex:1}
+.swhint{margin-top:auto;text-align:center;font-size:14.5px;line-height:1.45;color:var(--ink2);max-width:320px}
+.swatch.run .swhint{color:rgba(255,255,255,.85)}
+
 </style>
 </head>
 <body>
@@ -2746,7 +2774,7 @@ function clean(o){
     s.moves[m]={to:/^\d{4}-\d\d-\d\d$/.test(v.to)?v.to:null,kind:['move','fold','drop'].indexOf(v.kind)>=0?v.kind:'drop',trim:!!v.trim};if(!s.moves[m].to)s.moves[m].kind='drop'});
   ['gp','gc'].forEach(function(f){if(o[f]&&typeof o[f]==='object')Object.keys(o[f]).forEach(function(k){if(/^\d{4}-\d\d-\d\d$/.test(k)){var v=clamp(o[f][k],0,f==='gp'?5:31);s[f][k]=v}})});
   if(o.tests&&typeof o.tests==='object')Object.keys(o.tests).forEach(function(n){if(!/^\d{1,3}$/.test(n))return;var t=o.tests[n],out={};
-    ['base','re'].forEach(function(sl){var x=t&&t[sl];if(!x)return;var y={};['d10','d20','a5105'].forEach(function(f){var v=+x[f];if(v>=1&&v<=15)y[f]=Math.round(v*100)/100});if(Object.keys(y).length){y.date=typeof x.date==='string'?x.date.slice(0,10):'';out[sl]=y}});
+    ['base','re'].forEach(function(sl){var x=t&&t[sl];if(!x)return;var y={};['d10','d20','a5105'].forEach(function(f){var v=+x[f];if(v>=1&&v<=15)y[f]=Math.round(v*100)/100;var tr=x['t_'+f];if(Array.isArray(tr)){var q=tr.slice(0,3).map(function(z){z=+z;return z>=1&&z<=15?Math.round(z*100)/100:null});if(q.some(function(z){return z!=null}))y['t_'+f]=q}});if(Object.keys(y).length){y.date=typeof x.date==='string'?x.date.slice(0,10):'';out[sl]=y}});
     if(Object.keys(out).length)s.tests[n]=out});
   Object.keys(s.checks).forEach(function(k){var c=s.checks[k];if(!c||typeof c!=='object')delete s.checks[k];else s.checks[k]={legs:clamp(c.legs,0,3),sleep:clamp(c.sleep,0,2),pain:clamp(c.pain,0,2)}});
   Object.keys(s.log).forEach(function(k){if(s.log[k]!==1&&s.log[k]!==2)delete s.log[k]});
@@ -3906,6 +3934,44 @@ function wsTap(){var w=WSUB[GYM.sub||0];if(!w.secs)return;
   WT2.run=!WT2.run;WT2.t=performance.now();clearInterval(WT2.iv);if(WT2.run)WT2.iv=setInterval(wsTick,200);var b=$('[data-act="wstmr"]',gym);if(b)b.outerHTML=wsTimer()}
 function wsStop(){if(WT2){clearInterval(WT2.iv);WT2=null}}
 
+/* ---- speed test: log 3 tries in the guide, plus a big-button stopwatch ---- */
+var TLIM={d10:[1.2,4.5,'1.95','10 m'],d20:[2.4,7,'3.40','20 m'],a5105:[3.5,9,'5.10','5-10-5']};
+var TFIELD={test20:'d20',test5105:'a5105'};
+function testSlot(key){if(key){var dk=key.split('|')[0],d=plan(dk);if(d)return {n:d.cyc.n,sl:d.wk===3?'re':'base'}}var c=curCyc(),cw=Math.floor(D.diff(c.start,D.today())/7);return {n:c.n,sl:UI.tslot||(cw>=3?'re':'base')}}
+function tlogBox(id,key){var tt=TFIELD[id];if(!tt||!S.profile||!S.cyc.length)return '';var ts=testSlot(key),R=(S.tests[ts.n]||{})[ts.sl]||{},tr=R['t_'+tt]||[],best=R[tt];
+  var bi=-1,bv=1e9;tr.forEach(function(v,i){if(v!=null&&v<bv){bv=v;bi=i}});
+  return '<div class="tlog" data-test="'+tt+'" data-n="'+ts.n+'" data-sl="'+ts.sl+'" data-id="'+id+'"'+(key?' data-k="'+esc(key)+'"':'')+'><div class="kick">'+(ts.sl==='re'?'Week 4 retest':'Week 1 baseline')+'</div><h3 class="disp">Log your tries</h3>'+
+    '<div class="tries">'+[0,1,2].map(function(i){var v=tr[i];return '<label class="'+(i===bi?'best':'')+'"><span>Try '+(i+1)+'</span><span class="tin2"><input class="trin" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="'+TLIM[tt][2]+'" value="'+(v!=null?v.toFixed(2):'')+'" aria-label="Try '+(i+1)+' time in seconds"><small>s</small></span></label>'}).join('')+'</div>'+
+    '<div class="terr" role="alert"></div><p class="tbest">'+(best!=null?'Best so far: <b>'+best.toFixed(2)+' s</b>. Saved as your '+(ts.sl==='re'?'week\u00a04':'week\u00a01')+'\u00a0time.':'Your best try is the one that counts.')+'</p>'+
+    '<button type="button" class="btn blue" data-act="swopen2">'+icon('watch')+'<span>Open stopwatch</span></button></div>'}
+function tryPut(b,i,v){var n=+b.getAttribute('data-n'),sl=b.getAttribute('data-sl'),tt=b.getAttribute('data-test'),key=b.getAttribute('data-k'),id=b.getAttribute('data-id');
+  var T=S.tests[n]=S.tests[n]||{},R=T[sl]=T[sl]||{},tr=(R['t_'+tt]||[null,null,null]).slice(0,3);while(tr.length<3)tr.push(null);
+  var prev=R[tt];tr[i]=v==null?null:Math.round(v*100)/100;R['t_'+tt]=tr;var ok=tr.filter(function(z){return z!=null});
+  if(ok.length){R[tt]=Math.min.apply(null,ok);R.date=D.today();if(key){S.log[key]=1;S.last=D.today()}}else{delete R[tt];delete R['t_'+tt]}
+  save();var L=TLIM[tt];
+  if(R[tt]!=null&&R[tt]!==prev){var msg=L[3]+' best: '+R[tt].toFixed(2)+' s.';if(sl==='re'&&T.base&&T.base[tt]){var dd=T.base[tt]-R[tt];msg=L[3]+': '+Math.abs(dd).toFixed(2)+' s '+(dd>=0?'faster':'slower')+' than week 1.';if(dd>0&&(prev==null||R[tt]<prev))celebrate([{type:'pb',t:tt==='a5105'?'5-10-5':L[3]+' sprint',v:R[tt],d:dd}])}toast(msg);checkAch()}
+  var st=panel.scrollTop;if(!sheet.hidden){exSheet(id,key||undefined);panel.scrollTop=st}
+}
+var SW=null,swEl=null;
+function swOpen(b){var tt=b.getAttribute('data-test'),tr=$$('.trin',b).map(function(x){return x.value.trim()}),i=tr.indexOf('');if(i<0)i=2;
+  SW={b:b,tt:tt,i:i,run:false,el:0,t0:0,raf:0};
+  if(!swEl){swEl=document.createElement('div');swEl.className='swatch';swEl.setAttribute('role','dialog');swEl.setAttribute('aria-modal','true');swEl.setAttribute('aria-label','Stopwatch');document.body.appendChild(swEl)}
+  swEl.hidden=false;swPaint()}
+function swFmt(ms){return (ms/1000).toFixed(2)}
+function swPaint(){if(!SW)return;var tt=SW.tt,nm=tt==='a5105'?'5-10-5 shuttle':TLIM[tt][3]+' sprint',stopped=!SW.run&&SW.el>0;
+  var tr=$$('.trin',SW.b).map(function(x){var v=parseFloat(x.value);return isNaN(v)?null:v}),others=tr.filter(function(v,j){return v!=null&&j!==SW.i}),t=SW.el/1000,nb=stopped&&others.length>0&&others.every(function(v){return t<v});
+  swEl.className='swatch'+(SW.run?' run':'');
+  swEl.innerHTML='<div class="swtop"><span>'+esc(nm)+' \u00b7 Try '+(SW.i+1)+' of 3</span><button type="button" class="swx" data-act="swclose" aria-label="Close stopwatch">'+IC.x+'</button></div>'+
+    '<div class="swtm" aria-live="off">'+swFmt(SW.el)+'<small> s</small></div>'+
+    (stopped?'<p class="swnb">'+(nb?'New best of your tries':'\u00a0')+'</p><div class="swrow"><button type="button" class="btn ghost" data-act="swredo">Redo</button><button type="button" class="btn blue" data-act="swsave">Save try '+(SW.i+1)+'</button></div>':
+      '<button type="button" class="swbig" data-act="swgo">'+(SW.run?'Stop':'Start')+'</button>')+
+    '<p class="swhint">'+(SW.run?'Tap anywhere on the blue to stop.':stopped?'Your best of the 3 tries is the one that counts.':'Hand the phone to a friend at the finish. They tap Start on your first move and Stop as your chest crosses the line.')+'</p>';
+}
+function swTick(){if(!SW||!SW.run)return;SW.el=performance.now()-SW.t0;var e=$('.swtm',swEl);if(e)e.firstChild.nodeValue=swFmt(SW.el);SW.raf=requestAnimationFrame(swTick)}
+function swGo(){if(!SW)return;if(SW.run){SW.el=performance.now()-SW.t0;SW.run=false;cancelAnimationFrame(SW.raf);sfx('tap');swPaint();return}
+  SW.run=true;SW.el=0;SW.t0=performance.now();swPaint();SW.raf=requestAnimationFrame(swTick)}
+function swClose(){if(SW)cancelAnimationFrame(SW.raf);SW=null;if(swEl){swEl.hidden=true;swEl.textContent=''}}
+
 /* ---- GYM MODE: one exercise at a time ---- */
 var GYM={k:null,i:0},gym=null,wake=null;
 function gymItems(k){var d=plan(k);return d?d.list.filter(function(it){return !it.game&&!it.tip&&!it.opt&&EX[it.ex]}):[]}
@@ -4168,7 +4234,7 @@ function exSheet(id,key){
     '<div class="exh"><div class="cat">'+esc(CATS[x.c])+' · '+esc(x.eq==='None'?'No equipment':x.eq)+'</div><h2 class="disp">'+esc(x.n)+'</h2></div>';
   if(it)h+='<div class="dosebox"><b>'+esc(it.dose)+'</b>'+(it.note?'<span>'+rich(it.note,id)+'</span>':'')+'</div>';
   if(alt)h+='<div class="mnote" style="background:var(--blue-soft)"><b style="color:var(--blue-ink)">With your equipment: </b>'+rich(alt,id)+'</div>';
-  h+='<ol class="steps">'+x.s.map(function(s){return '<li><span>'+rich(s,id)+'</span></li>'}).join('')+'</ol>';
+  h+='<ol class="steps">'+x.s.map(function(s){return '<li><span>'+rich(s,id)+'</span></li>'}).join('')+'</ol>'+tlogBox(id,key);
   h+='<p class="cue">'+rich(x.cue,id)+'</p>';
   h+='<div class="exs"><h3>Why it matters</h3><p>'+rich(x.why,id)+'</p></div>';
   h+=evHTML(id);
@@ -4348,6 +4414,11 @@ document.addEventListener('click',function(e){
     case 'gdone':gymMark(1);break;
     case 'gskip':gymMark(2);break;
     case 'gprev':{var GL0=gymItems(GYM.k),c0=GL0[GYM.i];if(c0&&c0.ex==='warmup'&&GYM.sub>0){GYM.sub--;wsStop();gymRender('l')}else if(GYM.i>0){GYM.i--;gymRender('l')}break}
+    case 'swopen2':swOpen(el.closest('.tlog'));break;
+    case 'swgo':swGo();break;
+    case 'swclose':swClose();break;
+    case 'swredo':SW.el=0;SW.run=false;swPaint();break;
+    case 'swsave':{var sb=SW.b,si=SW.i,sv=Math.round(SW.el/10)/100,L2=TLIM[SW.tt];if(!(sv>=L2[0]&&sv<=L2[1])){toast('That time looks off. Redo it, or type it in.');break}swClose();tryPut(sb,si,sv);break}
     case 'wsnext':if(GYM.sub<WSUB.length-1){GYM.sub++;wsStop();gymRender('r')}break;
     case 'wstmr':wsTap();break;
     case 'wsrun':{var ri=+el.getAttribute('data-v');GYM.runs=GYM.runs||[];GYM.runs[ri]=!GYM.runs[ri];if(GYM.runs[ri])sfx('tap');gymRender();break}
@@ -4433,7 +4504,7 @@ document.addEventListener('submit',function(e){
   var f=e.target.closest&&e.target.closest('form.tin');if(!f)return;e.preventDefault();
   var inp=$('input',f),v=parseFloat(String(inp.value).replace(',','.')),tt=f.getAttribute('data-test'),err=f.parentNode.querySelector('.terr');
   var TL={d10:[1.2,4.5,'1.95','10 m'],d20:[2.4,7,'3.40','20 m'],a5105:[3.5,9,'5.10','5-10-5']}[tt]||[1,15,'5.00',''],lo=TL[0],hi=TL[1];
-  if(!(v>=lo&&v<=hi)){if(err)err.textContent='Enter a time between '+lo+' and '+hi+' seconds, like '+TL[2]+'.';inp.focus();return}
+  if(!(v>=lo&&v<=hi)){if(err)err.textContent='Enter a time between '+lo+' and '+hi+' seconds,\u00a0like\u00a0'+TL[2]+'.';inp.focus();return}
   var n=+f.getAttribute('data-n'),sl=f.getAttribute('data-sl'),T=S.tests[n]=S.tests[n]||{},R=T[sl]=T[sl]||{};
   R[tt]=Math.round(v*100)/100;R.date=D.today();
   var key=f.getAttribute('data-k');if(key){S.log[key]=1;S.last=D.today()}
@@ -4442,6 +4513,12 @@ document.addEventListener('submit',function(e){
   if(sl==='re'&&T.base&&T.base[tt]){var dd=T.base[tt]-R[tt];msg=TL[3]+': '+Math.abs(dd).toFixed(2)+' s '+(dd>=0?'faster':'slower')+' than week 1.';if(dd>0)celebrate([{type:'pb',t:tt==='5-10-5'?'5-10-5':TL[3]+' sprint',v:R[tt],d:dd}])}
   if(gym&&!gym.hidden){var GL2=gymItems(GYM.k),nx2=nextUndone(GL2,GYM.i);if(nx2<0){closeGym();afterCheck(key,null)}else{GYM.i=nx2;gymRender('r')}}else if(!sheet.hidden&&!key){testSheet()}else{var y=scrollY;render();scrollTo(0,y)}
   toast(msg);checkAch();
+});
+document.addEventListener('change',function(e){
+  var t=e.target;if(!t.classList||!t.classList.contains('trin'))return;
+  var b=t.closest('.tlog'),i=+t.getAttribute('data-i'),raw=String(t.value).trim(),v=raw===''?null:parseFloat(raw.replace(',','.')),tt=b.getAttribute('data-test'),err=$('.terr',b),L=TLIM[tt];
+  if(v!=null&&!(v>=L[0]&&v<=L[1])){err.textContent='Enter a time between '+L[0]+' and '+L[1]+' seconds,\u00a0like\u00a0'+L[2]+'.';t.focus();return}
+  err.textContent='';tryPut(b,i,v);
 });
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){var hm=$('#hmenu');if(hm&&!hm.hidden){menuToggle(false);$('#gear').focus();return}}
