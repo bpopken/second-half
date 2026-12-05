@@ -1464,6 +1464,33 @@ details.exfold[open]>summary .chev{transform:rotate(90deg)}
 .wring>div span{font-size:13px;font-weight:600;opacity:.8}
 @media (prefers-reduced-motion:reduce){.wring circle.on{animation:none}}
 
+.crf{background:#fff;color:var(--ink);border-radius:16px;padding:14px 16px;text-align:left;margin:18px auto 0;width:100%;max-width:420px}
+.crf .kick{color:var(--blue);font-size:11.5px}
+.crf>b{display:block;font-size:17px;font-weight:700;margin-top:3px}
+.crf>b svg{width:18px;height:18px;fill:none;stroke:var(--blue);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:4px}
+.crf p{max-width:none!important;color:var(--ink2);font-size:13.5px;margin-top:4px;line-height:1.4}
+.crfb{display:flex;gap:8px;margin-top:10px}
+.crfb button{flex:1;min-height:44px;border-radius:22px;font-weight:700;font-size:14.5px;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)}
+.crfb button.y{background:var(--blue);color:#fff;box-shadow:none}
+
+/* Menu: sections always open; header is a blue kicker, contents sit in a soft card */
+.mgrp.mopen{border-bottom:0;margin-top:22px}
+.mgrp.mopen .msec{margin:0 0 8px;padding:0 4px;font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--blue)}
+.mgrp.mopen .mlist{margin:0;border:0;background:var(--bg2);border-radius:14px;padding:0 14px}
+.mgrp.mopen .mlist li+li{border-top:1px solid var(--line)}
+.mgrp.mopen .mlist button{padding:14px 0;font-weight:600;font-size:16px}
+.mgrp.mopen .mlist small{margin-left:auto}
+.mchev{width:18px;height:18px;flex:none;color:var(--ink3);display:grid}
+.mchev svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mgrp.mopen .mlist{padding:0 12px}
+.mgrp.mopen .mlist button{gap:8px;font-size:15.5px}
+.mgrp.mopen .mlist button>span{white-space:nowrap}
+.mgrp.mopen .mlist small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mgrp.mopen .mlist button{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:2px;padding:12px 0}
+.mgrp.mopen .mlist button>span{grid-column:1;white-space:normal}
+.mgrp.mopen .mlist small{grid-column:1;grid-row:2;text-align:left;margin:0;white-space:normal;overflow:visible}
+.mgrp.mopen .mchev{grid-column:2;grid-row:1/3;align-self:center}
+
 </style>
 </head>
 <body>
@@ -3219,7 +3246,7 @@ function nextCel(){
     h='<span class="kick">'+esc(it.ti)+'</span><h2 class="ch" id="celh" tabindex="-1">Workout<br><span>complete!</span></h2>'+
       '<div class="wring" role="img" aria-label="'+it.d+' of '+it.t+' exercises done"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="on" cx="50" cy="50" r="44" style="stroke-dasharray:'+C.toFixed(1)+';--o:'+off.toFixed(1)+'"/></svg><div><b>'+it.d+'/'+it.t+'</b><span>exercises</span></div></div>'+
       '<div class="stats2">'+(it.mins?'<div><b>'+it.mins+'</b>minutes</div>':'')+'<div><b>'+it.wf+'</b>this week</div><div><b>+'+it.d*10+'</b>XP</div></div>'+
-      '<p>That is workout '+it.n+' in the books.'+(it.sk?' Skipping '+(NW[it.sk]||it.sk)+' still counts as\u00a0showing\u00a0up.':' Every exercise\u00a0done.')+'</p>'}
+      '<p>That is workout '+it.n+' in the books.'+(it.sk?' Skipping '+(NW[it.sk]||it.sk)+' still counts as\u00a0showing\u00a0up.':' Every exercise\u00a0done.')+'</p>'+celFuel(it.k)}
   if(it.type==='pb')h='<span class="kick">New personal best</span>'+hexBadge('watch')+'<h2 class="ch" id="celh" tabindex="-1">'+esc(it.t)+'<br><span>'+it.v.toFixed(2)+' s</span></h2><p>'+it.d.toFixed(2)+' s faster than week 1. That is what a plan does.</p>';
   celBody.innerHTML=h;celGo.textContent=CQ.length?'Next':'Back to work';
   cel.hidden=false;document.body.style.overflow='hidden';cel.classList.remove('on');void cel.offsetWidth;cel.classList.add('on');
@@ -3272,6 +3299,7 @@ net:'<path d="M3 19.5V6h18v13.5"/><path d="M3 6l3.2 3.5h11.6L21 6M6.2 9.5v10M17.
  speed:'<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
  watch:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5V6M18.4 7.1l1.5-1.5"/>',
+ play:'<path d="M3 3.5l5.5 5.5M8.5 3.5L3 9"/><circle cx="18" cy="18" r="3.2"/><path d="M6.5 12.5c.5 4.5 3 6.2 6.8 5.8" stroke-dasharray="2.2 2.4"/><path d="M11.8 15.4l2.4 2.9-2.9 2.4"/>',
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
  cal:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3M8 14.5l2.5 2.5 5-5"/>',
@@ -3576,6 +3604,10 @@ function wrSlides(){var d=WR.d,c=d.c,n=c.n,sl=[],low=d.pct<0.4,fmt=function(k){v
 function wrGo(i){var el=$('#wrapd'),sl=wrSlides();WR.i=Math.max(0,Math.min(sl.length-1,i));var s=sl[WR.i];
   el.className='wrapd wr'+s[0];el.innerHTML='<div class="wrin"><div class="wrdots">'+sl.map(function(x,j){return '<span'+(j<=WR.i?' class="on"':'')+'></span>'}).join('')+'</div><button type="button" class="wrx" data-act="wrclose" aria-label="Close recap">'+IC.x+'</button><div class="wrs'+(s[2]?' '+s[2]:'')+'" data-act="'+(s[2]?'':'wrnext')+'">'+s[1]+'</div>'+(WR.i>0?'<button type="button" class="wrback" data-act="wrprev">Back</button>':'')+'</div>';
   if(WR.i===0)burst(window.innerWidth/2,window.innerHeight/3);rag(el)}
+// Refuel reminder on the Workout complete screen (only on refuel days, until it is logged).
+function celFuel(k){var d=plan(k);if(!d||!fuelDay(d,k)||k!==D.today())return '';var F=S.fuel[k]||{},P=FUEL[F.p];if(F.done)return '';
+  return '<div class="crf"><span class="kick">Refuel within about an hour</span><b>'+(P?esc(P.n):'Pick your recovery meal')+'</b><p>'+(P?'Log it in your food app first, then sit down\u00a0for\u00a0it.':'Aim for 30 to 40 g of protein. Pick a meal on Today and log it in your\u00a0food\u00a0app.')+'</p>'+
+    '<div class="crfb">'+(P?'<button type="button" class="y" data-act="celfuel" data-d="'+k+'">Refueled</button><button type="button" data-act="celfuelx">Later</button>':'<button type="button" class="y" data-act="celfuelpick" data-d="'+k+'">Pick my meal</button><button type="button" data-act="celfuelx">Later</button>')+'</div></div>'}
 function finBox(k,day){var x=stat(k),left=x.t-x.d-x.s;if(!(x.d>0&&left>0&&k<=D.today()&&day.role!=='G'))return '';
   return '<div class="finbox"><button type="button" class="btn blue" data-act="finsheet" data-d="'+k+'">Finish workout</button><p>'+left+' not done yet. You choose what happens\u00a0to\u00a0'+(left===1?'it':'them')+'.</p></div>'}
 function finSheet(k){var d=plan(k);if(!d)return;var x=stat(k),L=d.list.filter(function(it){return !S.log[it.key]});if(!L.length)return;UI.fin={k:k,v:{}};L.forEach(function(it){UI.fin.v[it.key]=2});
@@ -3590,7 +3622,7 @@ function hypeCard(k,g,dd){
   var first=!S.flags['h'+k]&&k===D.today(),cls='hype'+(first?' unlock':''),h='';
   if(first){S.flags['h'+k]=1;setTimeout(save,50)}
   if(dd>=3){var L=TACT[S.profile.mode],ix=Math.abs(D.diff('2026-01-05',k))%L.length;
-    h='<section class="'+cls+'"><span class="kick">'+icon('target')+' '+dd+' days out · Tactic</span><p class="hq">'+esc(L[ix])+'</p><p class="hn">A new card unlocks every day until kickoff.</p></section>'}
+    h='<section class="'+cls+'"><span class="kick">'+icon('play')+' '+dd+' days out · Tactic</span><p class="hq">'+esc(L[ix])+'</p><p class="hn">A new card unlocks every day until kickoff.</p></section>'}
   else if(dd===2){var pick=S.gp[g];
     h='<section class="'+cls+'"><span class="kick">'+icon('bolt')+' 2 days out · Your game plan</span><p class="hq">Pick one thing to own on '+D.DOWL[D.dow(g)]+'.</p><div class="seg gp" role="radiogroup" aria-label="Game plan">'+GPLAN.map(function(p,i){return '<button type="button" role="radio" aria-checked="'+(pick===i)+'" data-act="gp" data-g="'+g+'" data-v="'+i+'">'+esc(p)+'</button>'}).join('')+'</div></section>'}
   else if(dd===1){var m=S.gc[g]||0,n=0;GCHK.forEach(function(_,i){if(m&1<<i)n++});
@@ -3855,12 +3887,12 @@ function homeSheet(){
 }
 function menuSum(){var t=D.today(),w=weekOf(t),ng=isGame(t)?t:nextGame(t);
   return '<div class="msum"><div class="big">'+(w>3?'✓':w>=0?'W'+(w+1):'–')+'</div><div><span class="kick">'+(w>3?'Cycle done · check-in due':w>=0?'Week '+(w+1)+' of 4 · '+esc(D.PHASE[w].n):'Your plan')+'</span><p>'+(ng===t?'Game day today':ng?'Next game: '+D.DOWL[D.dow(ng)]:'No games this week')+'</p></div></div>'}
-function mrow(act,label,sub){return '<li><button type="button" data-act="'+act+'"><span>'+label+'</span><small>'+sub+'</small></button></li>'}
+function mrow(act,label,sub){return '<li><button type="button" data-act="'+act+'"><span>'+label+'</span><small>'+sub+'</small><i class="mchev" aria-hidden="true">'+IC.right+'</i></button></li>'}
 function menuSheet(){var p=S.profile||{},n=Object.keys(REF).length,seen=Object.keys(uncSeen()).length,gd=Object.keys(gamesDow()||{}).filter(function(k){return gamesDow()[k]}).length;
   openSheet('<div class="sbody msheet"><h2 class="disp">Menu</h2>'+menuSum()+
-    '<details class="mgrp"><summary class="msec">Your plan</summary><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+gd+' game'+(gd===1?'':'s')+' a week')+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+(wrCycle()?mrow('wrap','Cycle recap','Cycle '+wrCycle().c.n):'')+'</ul></details>'+
-    '<details class="mgrp"><summary class="msec">App and data</summary><ul class="mlist">'+mrow('mhome','Save to Home Screen',isStandalone()?'Done':'Keeps your data safe')+mrow('mbk','Back up or restore','Save or load a copy')+'</ul></details>'+
-    '<details class="mgrp"><summary class="msec">About</summary><ul class="mlist">'+mrow('mres','Research and studies',n+' sources')+mrow('mintro','Replay intro','Preview only')+mrow('mabout','About Second Half','Why it exists')+'</ul></details>'+
+    '<section class="mgrp mopen"><h3 class="msec">Your plan</h3><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+gd+' game'+(gd===1?'':'s')+' a week')+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+(wrCycle()?mrow('wrap','Cycle recap','Cycle '+wrCycle().c.n):'')+'</ul></section>'+
+    '<section class="mgrp mopen"><h3 class="msec">App and data</h3><ul class="mlist">'+mrow('mhome','Save to Home Screen',isStandalone()?'Done':'Keeps your data safe')+mrow('mbk','Back up or restore','Save or load a copy')+'</ul></section>'+
+    '<section class="mgrp mopen"><h3 class="msec">About</h3><ul class="mlist">'+mrow('mres','Research and studies',n+' sources')+mrow('mintro','Replay intro','Preview only')+mrow('mabout','About Second Half','Why it exists')+'</ul></section>'+
     '<p class="mnote">Training guidance, not medical advice.</p></div>','Menu')}
 function menuToggle(open){if(open===false){if(!sheet.hidden&&panel.getAttribute('aria-label')==='Menu')closeSheet();return}menuSheet()}
 document.addEventListener('click',function(e){var m=$('#hmenu');if(m&&!m.hidden&&!e.target.closest('.mwrapr'))menuToggle(false)},true);
@@ -4458,6 +4490,9 @@ document.addEventListener('click',function(e){
       d.sessions.forEach(function(s){if(s.id!==sid)return;s.items.forEach(function(it){if(it.tip||!it.key)return;if(a==='sall'){if(!S.log[it.key]){S.log[it.key]=1;last=it.key}}else delete S.log[it.key]})});
       if(a==='sall'&&last){if(new Date().getHours()<7)S.flags.early=1;if(S.last&&D.diff(S.last,D.today())>=7)S.flags.comeback=1;S.last=D.today()}
       save();updateRow(dk+'|x');if(last)afterCheck(last,el);break}
+    case 'celfuel':{var ck=el.getAttribute('data-d');S.fuel[ck]=Object.assign({},S.fuel[ck]||{},{done:1});save();var cb=el.closest('.crf');if(cb)cb.innerHTML='<b>'+IC.check+' Refueled. Nice\u00a0work\u00a0today.</b>';if(UI.tab==='today'){var yc=scrollY;render();scrollTo(0,yc)}break}
+    case 'celfuelx':{var cx=el.closest('.crf');if(cx)cx.remove();break}
+    case 'celfuelpick':{UI.fuelOpen=el.getAttribute('data-d');if(UI.tab==='today'){var yp=scrollY;render();scrollTo(0,yp)}nextCel();break}
     case 'finsheet':finSheet(el.getAttribute('data-d'));break;
     case 'finv':{if(!UI.fin)break;UI.fin.v[el.getAttribute('data-k')]=+el.getAttribute('data-v');radio(el);var fb=$('#panel [data-act="fingo"]');if(fb)fb.textContent=finLabel();break}
     case 'fingo':{var F=UI.fin;if(!F)break;var lk=null;Object.keys(F.v).forEach(function(q){if(!S.log[q]){S.log[q]=F.v[q];lk=q}});UI.fin=null;
