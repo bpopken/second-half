@@ -131,7 +131,7 @@ test('focus-first day: use my own plan, generic and only on matching days', asyn
   // Sheet: generic wording, add-on on by default.
   await page.click('#view .appgo');
   await page.waitForTimeout(400);
-  const sheetText = await page.locator('#panel').innerText();
+  const sheetText = (await page.locator('#panel').innerText()).replace(/\u00a0/g, ' '); // guides bind their last words with no-break spaces
   assert.match(sheetText, /Use your own plan today/i);
   assert.match(sheetText, /strength plan/);
   assert.equal(await page.getAttribute('#panel .apptog', 'aria-pressed'), 'true');
@@ -302,6 +302,45 @@ for (const vp of WIDTHS) {
     assert.deepEqual(await page.evaluate(shortLastLines, '.tlog'), []);
     assert.deepEqual(await page.evaluate(squeezedButtons, '.tlog'), []);
     assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  });
+}
+
+// Every exercise guide (the sheet behind each exercise name), at every width.
+const EX_IDS = (() => {
+  const vm = require('node:vm');
+  const c = {};
+  vm.createContext(c);
+  vm.runInContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'data.js'), 'utf8') + ';this.ids=Object.keys(EX)', c);
+  return c.ids;
+})();
+
+for (const vp of WIDTHS) {
+  test(`every exercise guide at ${vp.width}px: no 1 or 2 word last lines, no overlaps, no console errors`, async () => {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    assert.ok(await fontsReady(page), 'Fonts did not load, so line wraps cannot be checked');
+    await walkOnboarding(page);
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => {
+      const b = document.createElement('button');
+      b.id = 'openex'; b.setAttribute('data-act', 'ex');
+      document.querySelector('#view').appendChild(b);
+    });
+    const hits = [];
+    for (const id of EX_IDS) {
+      await page.evaluate((x) => { const b = document.getElementById('openex'); b.setAttribute('data-ex', x); b.click(); }, id);
+      await page.waitForTimeout(150);
+      await page.evaluate(() => document.querySelectorAll('#sheet details').forEach((d) => { d.open = true; }));
+      for (const h of await page.evaluate(shortLastLines, '#sheet')) hits.push(`[${id}] ${h.lastLineWords} word(s): "${h.text}"`);
+      for (const o of await page.evaluate(overlaps, '#sheet')) hits.push(`[${id}] ${o}`);
+      const wide = await page.evaluate(() => { const p = document.querySelector('#panel'); return p ? p.scrollWidth - p.clientWidth : 0; });
+      if (wide > 1) hits.push(`[${id}] sheet scrolls sideways by ${wide}px`);
+      if (errors.length) hits.push(`[${id}] ` + errors.splice(0).join('; '));
+    }
+    assert.deepEqual(hits, []);
     await ctx.close();
   });
 }

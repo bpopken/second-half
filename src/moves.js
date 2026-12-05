@@ -202,7 +202,7 @@ var MOVES=(function(){
   M.uncdribble=Object.assign({},M.dribbling);M.uncpass=Object.assign({},M.wallpass);
   ['uncwalk','uncvolley','unctackle','uncpen','uncdive','uncdance','unchead','uncdribble','uncpass'].forEach(function(k){M[k].vb='22 14 218 174'});
   M._gait=gait;M._off=off;
-  M.test10=M.accel;M.test20=M.accel;M.mxheel=M.calf;M.mxbent=M.calf;M.towelraise=M.calf;M.mxsplit=M.split;M.wallsit=M.squathold;M.test5105=M.shuttle;
+  M.test10=M.accel;M.test20=M.accel;M.mxheel=M.calf;M.mxbent=M.calf;M.towelraise=M.calf;M.mxsplit=M.split;M.test5105=M.shuttle;
   M.bwsquat=Object.assign({},M.squat,{gob:0});M.bprow=M.row;
   M.heeltoe=M.walk;M.bikeeasy=M.bike;M.biketempo=M.bike;M.bikeint=M.bike;M.cooldown=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
   M.slstand={hi:['nS','nT'],k:[
@@ -218,6 +218,7 @@ var MOVES=(function(){
   M.squathold={hi:['nT'],k:[
     {h:[112,150],t:34,fa:[128,177],ta:15,fb:[122,177],tb:15,ha:[150,128],hb:[146,128],d:1300,hold:200},
     {h:[112,153],t:30,fa:[128,177],ta:15,fb:[122,177],tb:15,ha:[152,124],hb:[148,124],d:1300,hold:200}]};
+  M.wallsit=M.squathold;
   M.kneelrise={hi:['nT'],k:[
     {h:[116,138],t:4,fa:[143,177],ta:22,fb:[92,172],tb:58,ha:[126,112],hb:[120,112],d:900,hold:500},
     {h:[134,101],t:6,fa:[143,177],ta:22,fb:[128,177],tb:25,ha:[142,84],hb:[136,84],d:1000,hold:500},

@@ -1474,6 +1474,7 @@ function openSheet(html,label){
   panel.innerHTML='<div class="grab" aria-hidden="true"></div><button type="button" class="x" data-act="close" aria-label="Close">'+IC.x+'</button>'+html;
   panel.setAttribute('aria-label',label||'Details');
   sheet.hidden=false;panel.scrollTop=0;
+  unwid(panel);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!sheet.hidden)unwid(panel)});
   requestAnimationFrame(function(){requestAnimationFrame(function(){sheet.classList.add('on')})});
   setTimeout(function(){var x=$('.x',panel);if(x)x.focus({preventScroll:true})},60);
   document.body.style.overflow='hidden';
@@ -1867,6 +1868,30 @@ var stageFig=null;
 function lastLineWords(el){var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n,tops=[];
   while(n=tw.nextNode()){var re=/\S+/g,m;while(m=re.exec(n.data)){var r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);var rc=r.getClientRects();if(rc.length)tops.push(Math.round(rc[rc.length-1].top))}}
   if(tops.length<4)return 9;var last=tops[tops.length-1],first=tops[0];if(last-first<4)return 9;return tops.filter(function(t){return Math.abs(t-last)<4}).length}
+// Keep the last 3 words of each text block together, so no line ends with 1 or 2 stranded words.
+// Wording is untouched; if the bound words would overflow, the block is left as it was.
+function unwid(root){if(!root)return;var inl=function(e){return getComputedStyle(e).display==='inline'};
+  var blocks=[],seen=new Set(),tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
+  while((n=tw.nextNode())){if(!n.data.trim())continue;var e=n.parentElement;while(e&&e!==root&&inl(e))e=e.parentElement;
+    if(e&&!seen.has(e)&&!e.uw&&!e.closest('button,svg,input,textarea,.swatch')){seen.add(e);e.uw=1;blocks.push(e)}}
+  blocks.forEach(function(el){
+    // A block ending in an exercise link (an inline-block button): keep the 2 words before it on the same line.
+    var cn=[].slice.call(el.childNodes),li=-1;for(var c=cn.length-1;c>=0;c--){var z=cn[c];if(z.nodeType===3&&!/\s/.test(z.data))continue;if(z.nodeType===1&&!inl(z))li=c;break}
+    if(li>0&&cn[li-1].nodeType===3){var pt=cn[li-1],m=pt.data.match(/(\S+\s+\S+\s*)$/);if(m){var cut=pt.splitText(pt.data.length-m[1].length),nw=document.createElement('span');nw.style.whiteSpace='nowrap';el.insertBefore(nw,cut);cn.slice(li).concat([cut]).forEach(function(z){nw.appendChild(z)});nw.insertBefore(cut,nw.firstChild);
+      if(el.scrollWidth>el.clientWidth+1){while(nw.firstChild)el.insertBefore(nw.firstChild,nw);el.removeChild(nw)}return}}
+    var ts=[],w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),t;
+    while((t=w.nextNode())){var q=t.parentElement;while(q&&q!==el&&inl(q))q=q.parentElement;if(q===el)ts.push(t)}
+    var need=2,ch=[],len=0;
+    for(var i=ts.length-1;i>=0&&need>0;i--){var d=ts[i].data,end=d.length;
+      if(!ch.length&&len===0){end=d.replace(/\s+$/,'').length}
+      for(var j=end-1;j>=0&&need>0;j--){if(/[ \t\n]/.test(d[j])){if(len>0){ch.push([ts[i],j,i]);need--;len=0;while(j>0&&/[ \t\n]/.test(d[j-1]))j--}}else len++}}
+    if(need>0||!ch.length)return;var last=ch[ch.length-1],tail=ts.slice(last[2]),old=tail.map(function(z){return z.data});
+    ch.forEach(function(c){var d=c[0].data;c[0].data=d.slice(0,c[1])+' '+d.slice(c[1]+1)});
+    // Hyphens inside the bound words become non-breaking too (two-leg, add-on).
+    tail.forEach(function(z,k){var from=k===0?last[1]:0;z.data=z.data.slice(0,from)+z.data.slice(from).replace(/-/g,'\u2011')});
+    if(el.scrollWidth<=el.clientWidth+1)return;
+    if(/^H[1-4]$/.test(el.tagName)){var fs=parseFloat(getComputedStyle(el).fontSize),f=fs;while(f>fs*0.8&&el.scrollWidth>el.clientWidth+1){f-=1;el.style.fontSize=f+'px'}if(el.scrollWidth<=el.clientWidth+1)return;el.style.fontSize=''}
+    tail.forEach(function(z,k){z.data=old[k]})})}
 function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.unc p,.wrs p,.fql,.uncdef,.uncwhat p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
   if(!el.offsetParent)return;el.style.maxWidth='';if(lastLineWords(el)>2)return;var w=el.getBoundingClientRect().width,k=0.96;
   while(k>0.55){el.style.maxWidth=Math.floor(w*k)+'px';if(lastLineWords(el)>2)return;k-=0.04}el.style.maxWidth=''})};
