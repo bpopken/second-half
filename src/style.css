@@ -819,7 +819,9 @@ details.more .note{margin:0 8px 8px;background:var(--bg)}
 .fuel.row div,.fuel.done div{flex:1;min-width:0}
 .fuel b{display:block;font-size:15px;font-weight:650}
 .fuel.row span:not(.fi):not(.chev),.fuel.done span:not(.fi){display:block;font-size:13.5px;color:var(--ink2);margin-top:2px}
-.fuel.done{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.fuel.done{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:44px}
+.fuel.done b{font-size:14.5px}.fuel.done b span{display:inline!important;font-weight:500;color:var(--ink2);margin:0!important;font-size:inherit!important}
+.fuel.done .fi svg{width:18px!important;height:18px!important}
 .fuel.done .fi{color:var(--blue)}
 .fuel.done .fi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 section.fuel{padding:16px}
@@ -1397,3 +1399,50 @@ details.exfold[open]>summary .chev{transform:rotate(90deg)}
 .swrow{display:flex;gap:10px;margin-top:24px;width:100%}.swrow .btn{flex:1}
 .swhint{margin-top:auto;text-align:center;font-size:14.5px;line-height:1.45;color:var(--ink2);max-width:320px}
 .swatch.run .swhint{color:rgba(255,255,255,.85)}
+
+/* Matchday cards: locked until their day, unlock once */
+.hype.locked{position:relative;overflow:hidden;min-height:118px}
+.hblur{filter:blur(5px);opacity:.5}
+.hblur i{display:block;height:14px;border-radius:7px;background:var(--ink3);margin-top:10px;width:92%}.hblur i.s{width:60%}
+.hlk{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:4px;text-align:center;padding:10px;background:color-mix(in srgb,var(--bg) 50%,transparent)}
+.hlki{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;margin-bottom:4px}
+.hlki svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hlk b{font-size:15px;font-weight:700;color:var(--ink)}.hlk span{font-size:13px;color:var(--ink2)}
+.mstrip[data-lk] .chev{display:none}
+.hype.unlock{position:relative;overflow:hidden;animation:none}
+.hype.unlock>:not(.hlock):not(.hburst){animation:hunblur .5s ease 1.3s both}
+.hype.unlock .hq{animation:hunblur .5s ease 1.3s both,hslam .55s cubic-bezier(.2,1.4,.4,1) 1.35s both}
+.hlock{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;animation:hfade .3s ease 1.25s both}
+.hlock .hlki{margin:0;animation:hshake .5s ease .4s both}
+.hlock path{transform-origin:16px 10.5px;animation:hopen .35s cubic-bezier(.2,1.4,.4,1) .9s both}
+.hburst i{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:2px;background:var(--blue);opacity:0;animation:hfly .8s ease-out 1.25s both}
+.hburst i:nth-child(1){--x:-90px;--y:-40px}.hburst i:nth-child(2){--x:80px;--y:-45px;background:var(--ink)}.hburst i:nth-child(3){--x:-60px;--y:40px;background:#c9d3ff}
+.hburst i:nth-child(4){--x:100px;--y:30px}.hburst i:nth-child(5){--x:10px;--y:-55px;background:var(--ink)}.hburst i:nth-child(6){--x:-120px;--y:5px;background:#c9d3ff}
+@keyframes hunblur{from{filter:blur(6px);opacity:.5}to{filter:none;opacity:1}}
+@keyframes hslam{from{transform:scale(1.2)}to{transform:none}}
+@keyframes hfade{to{opacity:0;transform:scale(1.3)}}
+@keyframes hshake{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+@keyframes hopen{to{transform:translate(0,-3px) rotate(-28deg)}}
+@keyframes hfly{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(200deg)}}
+@media (prefers-reduced-motion:reduce){.hype.unlock>*,.hype.unlock .hq{animation:none!important}.hlock,.hburst{display:none}}
+
+/* Finish workout */
+.finbox{padding:14px 0 4px}.finbox .btn{width:100%}.finbox p{font-size:13px;color:var(--ink3);text-align:center;margin-top:8px}
+.finsh h2{font-size:34px;margin:6px 0 8px}
+.finl{margin:8px 0 4px}
+.finr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.finr>div:first-child{flex:1;min-width:0}.finr b{display:block;font-size:15.5px;font-weight:650}.finr span{font-size:13px;color:var(--ink3)}
+.finseg{display:flex;background:var(--bg2);border-radius:20px;padding:3px;flex:none}
+.finseg button{min-height:38px;padding:0 12px;border-radius:17px;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.finseg button[aria-checked=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.finsh .hint{font-size:13px;color:var(--ink3);margin:12px 0 14px}
+.finsh .shacts{display:grid;gap:10px}.finsh .shacts .btn{width:100%}
+.wring{width:170px;height:170px;margin:18px auto 6px;position:relative}
+.wring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.wring circle{fill:none;stroke:rgba(255,255,255,.22);stroke-width:8}
+.wring circle.on{stroke:#fff;stroke-linecap:round;stroke-dashoffset:var(--o);animation:wring 1s cubic-bezier(.3,.9,.3,1) .3s both}
+@keyframes wring{from{stroke-dashoffset:276.5}}
+.wring>div{position:absolute;inset:0;display:grid;place-items:center;align-content:center}
+.wring b{font-family:var(--disp);font-style:italic;font-weight:900;font-size:64px;line-height:1}
+.wring>div span{font-size:13px;font-weight:600;opacity:.8}
+@media (prefers-reduced-motion:reduce){.wring circle.on{animation:none}}

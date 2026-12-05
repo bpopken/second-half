@@ -345,6 +345,73 @@ for (const vp of WIDTHS) {
   });
 }
 
+async function dismissCelebrations(page) {
+  for (let i = 0; i < 5; i++) {
+    const g = page.locator('#cel.on button').last();
+    if (await g.count() && await g.isVisible()) { await g.click(); await page.waitForTimeout(450); } else break;
+  }
+}
+
+test('finish workout with a skip: sheet, Workout complete, stats', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[1] });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await fontsReady(page);
+  await walkOnboarding(page);
+  await page.waitForTimeout(1500);
+  await dismissCelebrations(page);
+  await page.click('#view details.exfold summary');
+  await page.locator('#view .ck').first().click();
+  await page.waitForTimeout(1500);
+  await dismissCelebrations(page);
+  assert.equal(await page.locator('#view .finbox').count(), 1, 'Finish workout box shows once something is checked');
+  await page.locator('#view .tgo [data-act="finsheet"]').click();
+  await page.waitForTimeout(600);
+  const rows = await page.locator('#panel .finr').count();
+  await page.locator('#panel [data-act="finv"][data-v="1"]').first().click();
+  assert.match(await page.locator('#panel [data-act="fingo"]').innerText(), new RegExp(`Finish with 2 of ${rows + 1}`));
+  assert.deepEqual(await page.evaluate(shortLastLines, '#panel'), []);
+  assert.deepEqual(await page.evaluate(overlaps, '#panel'), []);
+  await page.click('#panel [data-act="fingo"]');
+  await page.waitForTimeout(1500);
+  assert.match((await page.locator('#celbody').innerText()).replace(/\s+/g, ' '), /WORKOUT COMPLETE!/i);
+  assert.deepEqual(await page.evaluate(shortLastLines, '#cel'), []);
+  const day = await page.evaluate((k) => Object.entries(JSON.parse(localStorage.getItem(k)).log).filter(([x]) => x.startsWith('2026-') || x.match(/^\d{4}-/)).map(([, v]) => v), KEY);
+  assert.ok(day.includes(2), 'The unchecked exercise is logged as skipped');
+  await dismissCelebrations(page);
+  await page.click('#tabs [data-act="tab"][data-v="progress"]');
+  await page.waitForTimeout(600);
+  assert.match(await page.locator('.stats').innerText(), /1\s*\/\s*\d+\s*Workouts this week/);
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
+test('tactic cards: open on their day, close stays closed, future days locked', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[0] });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await walkOnboarding(page);
+  await page.waitForTimeout(1200);
+  await dismissCelebrations(page);
+  if (!(await page.locator('#view .mstrip').count())) { await ctx.close(); return; } // no game ahead in this plan
+  assert.equal(await page.locator('#view .mcard .hype:not(.locked)').count(), 1, 'Today\'s card opens by itself');
+  await page.click('#view .mstrip');
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.waitForTimeout(1200);
+  assert.equal(await page.locator('#view .mcard').count(), 0, 'A closed card stays closed');
+  await page.click('[data-act="date"][data-v="1"]');
+  await page.waitForTimeout(500);
+  if (await page.locator('#view .mstrip').count()) {
+    assert.equal(await page.locator('#view .hype.locked').count(), 1, 'Tomorrow\'s card is locked');
+    assert.equal(await page.locator('#view .hype .hq').count(), 0, 'Locked cards do not hold the real text');
+  }
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
 test('no health data in server writes', async () => {
   // 1. Fresh onboarding with a trouble spot, a maintenance add-on and "How games feel" answers.
   let ctx = await browser.newContext({ viewport: WIDTHS[0] });
