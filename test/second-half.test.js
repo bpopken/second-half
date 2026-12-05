@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { APP, KEY, WIDTHS, launch, watchErrors, claudeMock, shortLastLines, fontsReady, walkOnboarding } = require('./helpers');
+const { squeezedButtons } = require('./layout');
 
 // Fields that must never leave the device (see HANDOVER.md, Privacy).
 const HEALTH_KEYS = ['checks', 'gl', 'srt', 'ank', 'mx', 'mxp'];
@@ -154,6 +155,46 @@ test('focus-first day: use my own plan, generic and only on matching days', asyn
   assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
   await ctx.close();
 });
+
+for (const vp of WIDTHS) {
+  test(`buttons are never squeezed into a narrow column at ${vp.width}px`, async () => {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    await fontsReady(page);
+    await walkOnboarding(page);
+    await page.waitForTimeout(1500);
+    // A pain check after yesterday's game brings up the "Rolled an ankle?" card.
+    await page.evaluate((k) => {
+      const S = JSON.parse(localStorage.getItem(k));
+      const d = new Date(); d.setDate(d.getDate() - 1);
+      S.checks[d.toISOString().slice(0, 10)] = { legs: 2, sleep: 1, pain: 1 };
+      S.updated = Date.now();
+      localStorage.setItem(k, JSON.stringify(S));
+    }, KEY);
+    await page.reload();
+    await page.waitForTimeout(1500);
+    assert.ok(await page.locator('#view .note:has-text("Rolled an ankle?")').count(), 'Ankle card should show');
+    const hits = [];
+    const scan = async (where) => { for (const x of await page.evaluate(squeezedButtons, 'body')) hits.push(`[${where}] "${x.text}" ${x.width}px, ${x.lines} lines${x.overflow ? ', spills out' : ''}`); };
+    await scan('today');
+    for (let i = 1; i <= 10; i++) {
+      await page.click('#view .datenav [data-act="date"][data-v="1"]');
+      await page.waitForTimeout(200);
+      await page.evaluate(() => document.querySelectorAll('#view details').forEach((d) => { d.open = true; }));
+      await scan('day +' + i);
+    }
+    for (const v of await page.locator('#tabs [data-act="tab"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-v')))) {
+      await page.click(`#tabs [data-act="tab"][data-v="${v}"]`);
+      await page.waitForTimeout(400);
+      await scan('tab ' + v);
+    }
+    await ctx.close();
+    const problems = [...new Set(hits)].concat(errors);
+    assert.deepEqual(problems, [], problems.join('\n'));
+  });
+}
 
 test('no health data in server writes', async () => {
   // 1. Fresh onboarding with a trouble spot, a maintenance add-on and "How games feel" answers.

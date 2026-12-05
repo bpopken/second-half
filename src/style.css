@@ -101,7 +101,8 @@ main{max-width:760px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-left
 .datenav button:hover{background:var(--bg2);color:var(--ink)}
 .datenav .dl{font-weight:600;font-size:15px;padding:0 4px;color:var(--ink)}
 .datenav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.backtoday{margin-left:6px}
+.backtoday{margin-left:6px;flex:none;white-space:nowrap;padding:0 12px}
+.datenav .dl{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 
 /* ---- notices ---- */
 .note{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start;padding:16px 18px;border-radius:var(--r);background:var(--bg2);margin:0 0 18px}
@@ -111,6 +112,9 @@ main{max-width:760px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-left
 .note h3{font-size:16px;font-weight:700;line-height:1.35}
 .note p{font-size:15px;color:var(--ink2);margin-top:3px;text-wrap:pretty}
 .note .acts{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.note:not(:has(>.ic)){grid-template-columns:minmax(0,1fr)}
+.note:not(:has(>.ic)) .acts{grid-column:1}
+.note .acts .btn{flex:1 1 auto;max-width:100%;text-align:center}
 .note.blue{background:var(--blue-soft)}.note.blue .ic{color:var(--blue-ink)}
 .note.amber{background:var(--amber-soft)}.note.amber .ic{color:var(--amber)}
 .note.red{background:var(--red-soft)}.note.red .ic{color:var(--red)}
@@ -933,9 +937,6 @@ section.fuel.now .tk{color:#fff;opacity:.85}
 .appb span{display:block;font-size:14px;line-height:1.45;color:var(--ink2);margin-top:4px}
 .appb .link{margin-top:8px;font-size:14px;font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 .appb.plain{background:var(--bg2);border-left-color:var(--line)}
-.appn{display:block;margin-top:12px}
-.appn span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
-.appn i{font-style:normal;font-weight:500;color:var(--ink3)}
 .credit{margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--ink3);text-align:center}
 .credit a{color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
 .sact:empty{display:none}

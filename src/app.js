@@ -580,7 +580,7 @@ function checkinCard(g){
 }
 function viewToday(){
   var t=D.today(),k=UI.date||t,day=plan(k),h='';
-  var nav='<div class="datenav"><button type="button" data-act="date" data-v="-1" aria-label="Previous day">'+IC.left+'</button><span class="dl">'+esc(rel(k))+(Math.abs(D.diff(D.today(),k))<=1?'<span class="mut" style="font-weight:500"> \u00b7 '+esc(fmtDate(k))+'</span>':'')+'</span><button type="button" data-act="date" data-v="1" aria-label="Next day">'+IC.right+'</button>'+(k!==t?'<button type="button" class="pill blue backtoday" data-act="date" data-v="today">Back to today</button>':'')+'</div>';
+  var nav='<div class="datenav"><button type="button" data-act="date" data-v="-1" aria-label="Previous day">'+IC.left+'</button><span class="dl">'+esc(Math.abs(D.diff(D.today(),k))<=1?rel(k):D.parse(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))+(Math.abs(D.diff(D.today(),k))<=1?'<span class="mut" style="font-weight:500"> \u00b7 '+esc(fmtDate(k))+'</span>':'')+'</span><button type="button" data-act="date" data-v="1" aria-label="Next day">'+IC.right+'</button>'+(k!==t?'<button type="button" class="pill blue backtoday" data-act="date" data-v="today">Back to today</button>':'')+'</div>';
   if(!day){return nav+'<div class="hero"><div><h1 class="disp">Before kickoff</h1><p class="why">Your plan started on '+esc(fmtDate(S.cyc[0].start,true))+'. Nothing to log here.</p></div></div>'}
   var st=stat(k),c=day.cyc,wk=day.wk;
   var chip=day.over?'<span class="pill orange">Cycle '+c.n+' complete</span>':'<span class="pill blue">Week '+(wk+1)+' of 4 · '+esc(day.phase.n)+'</span>';
@@ -1346,8 +1346,7 @@ var CTL={
   len:function(p){return segList('len',p.len,[[20,'20 min'],[35,'35 min'],[50,'50 min']])},
   equip:function(p){return optList('equip',p.equip,[['gym','Gym','Barbells, dumbbells, benches.'],['db','Dumbbells at home','A pair of dumbbells or a kettlebell.'],['bw','Bodyweight only','No equipment. We adjust the lifts.']])},
   age:function(p){return segList('age',p.age,[['25','Under 30'],['35','30 to 39'],['45','40 to 49'],['50','50+']])},
-  apps:function(p){var a=p.apps||{};return '<div class="multi" role="group" aria-label="Other apps">'+Object.keys(APPS).map(function(c){return '<button type="button" data-act="appt" data-v="'+c+'" aria-pressed="'+(c in a)+'">'+esc(APPS[c][0])+'</button>'}).join('')+'</div>'+
-    Object.keys(APPS).filter(function(c){return c in a}).map(function(c){return '<label class="appn"><span>'+esc(APPS[c][0])+' app or plan name <i>(optional)</i></span><input class="txt" id="an_'+c+'" type="text" maxlength="24" autocomplete="off" value="'+esc(a[c])+'" placeholder="'+(c==='str'?'e.g. Strong':c==='run'?'e.g. Strava':'e.g. your ball app')+'"></label>'}).join('')},
+  apps:function(p){var a=p.apps||{};return '<div class="multi" role="group" aria-label="Other apps">'+Object.keys(APPS).map(function(c){return '<button type="button" data-act="appt" data-v="'+c+'" aria-pressed="'+(c in a)+'">'+esc(APPS[c][0])+'</button>'}).join('')+'</div>'},
   spots:function(p){return '<div class="multi" role="group" aria-label="Trouble spots">'+Object.keys(SPOTS).map(function(s){return '<button type="button" data-act="spot" data-v="'+s+'" aria-pressed="'+(p.spots.indexOf(s)>=0)+'">'+esc(SPOTS[s])+'</button>'}).join('')+'</div>'}
 };
 function focusCtl(c,setup){
@@ -1691,7 +1690,6 @@ function refreshGrid(){var g=$('#dgrid');if(!g)return;var mode=S.profile.mode,f=
 var nmT=0;
 document.addEventListener('input',function(e){
   if(e.target.id==='q'){UI.q=e.target.value;refreshGrid()}
-  if(/^an_/.test(e.target.id)){var c=e.target.id.slice(3),tg=target();if(tg.apps&&c in tg.apps){tg.apps[c]=e.target.value.replace(/[\u0000-\u001f<>]/g,'').slice(0,24);if(!UI.draft){clearTimeout(nmT);nmT=setTimeout(function(){save()},400)}}}
   if(e.target.id==='nm'&&UI.draft){var hh=$('#setup .step h1.disp');if(hh&&STEPS[UI.step]==='ready')hh.textContent='Your first week'+(e.target.value.trim()?', '+e.target.value.trim().slice(0,24):'')}
   if(e.target.id==='nm'){var v=e.target.value.replace(/[\u0000-\u001f<>]/g,'').slice(0,24);target().name=v;if(!UI.draft){clearTimeout(nmT);nmT=setTimeout(function(){save()},400)}}
 });
