@@ -1,0 +1,114 @@
+// Second Half checks. Run from the repo root after `python3 build.py`:
+//   node --test test/
+// Needs the `playwright` package and network access to Google Fonts
+// (wrap checks are only meaningful with the real fonts).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { APP, KEY, WIDTHS, launch, watchErrors, claudeMock, shortLastLines, fontsReady, walkOnboarding } = require('./helpers');
+
+// Fields that must never leave the device (see HANDOVER.md, Privacy).
+const HEALTH_KEYS = ['checks', 'gl', 'srt', 'ank', 'mx', 'mxp'];
+
+function healthLeaks(data) {
+  const leaks = [];
+  HEALTH_KEYS.forEach((k) => { if (k in data) leaks.push(k); });
+  if (data.profile && 'spots' in data.profile) leaks.push('profile.spots');
+  Object.keys(data.flags || {}).forEach((f) => { if (f.startsWith('q:')) leaks.push('flags.' + f); });
+  ['tomb', 'addt'].forEach((t) => Object.keys(data[t] || {}).forEach((x) => {
+    if (HEALTH_KEYS.includes(x.split('|')[0])) leaks.push(t + '.' + x);
+  }));
+  return leaks;
+}
+
+let browser;
+test.before(async () => { browser = await launch(); });
+test.after(async () => { if (browser) await browser.close(); });
+
+for (const vp of WIDTHS) {
+  test(`onboarding at ${vp.width}px: no 1 or 2 word last lines, no console errors`, async () => {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    assert.ok(await fontsReady(page), 'Barlow Condensed and Inter did not load, so line wraps cannot be checked');
+    await page.waitForTimeout(800);
+    const hits = [];
+    const check = async (name) => {
+      for (const h of await page.evaluate(shortLastLines, '#setup')) hits.push(`[${name}] ${h.lastLineWords} word(s): "${h.text}"`);
+    };
+    await check('Welcome');
+    // Welcome CTA must be visible without scrolling.
+    const box = await page.locator('#setup .cta [data-act="snext"]').boundingBox();
+    assert.ok(box && box.y + box.height <= vp.height, `Welcome button is below the fold at ${vp.width}x${vp.height}`);
+    await walkOnboarding(page, check);
+    await page.waitForTimeout(2000);
+    assert.ok(await page.locator('#app').isVisible(), 'App did not open after onboarding');
+    await ctx.close();
+    const problems = hits.map((h) => 'Short last line ' + h).concat(errors);
+    assert.deepEqual(problems, [], problems.join('\n'));
+  });
+}
+
+test('main tabs open with no console errors', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[0] });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await walkOnboarding(page);
+  await page.waitForTimeout(2000);
+  const tabs = await page.locator('#tabs [data-act="tab"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-v')));
+  assert.ok(tabs.length >= 2, 'Expected bottom tabs');
+  for (const v of tabs) {
+    await page.click(`#tabs [data-act="tab"][data-v="${v}"]`);
+    await page.waitForTimeout(700);
+  }
+  await page.click('#gear');
+  await page.waitForTimeout(400);
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
+test('no health data in server writes', async () => {
+  // 1. Fresh onboarding with a trouble spot, a maintenance add-on and "How games feel" answers.
+  let ctx = await browser.newContext({ viewport: WIDTHS[0] });
+  await ctx.addInitScript(claudeMock);
+  let page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await walkOnboarding(page);
+  await page.waitForTimeout(1500);
+  let writes = await page.evaluate(() => window.__writes);
+  assert.ok(writes.length > 0, 'Expected at least one db write after onboarding');
+  for (const w of writes) {
+    assert.match(w.path, /^data\/users\/test-user\/state$/);
+    assert.deepEqual(healthLeaks(w.data), [], 'Health fields sent to the server');
+  }
+  const local = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+  assert.ok(local.profile.spots && local.profile.spots.includes('calves'), 'Trouble spots should stay on the device');
+  assert.ok(Object.keys(local.flags).some((f) => f.startsWith('q:')), '"How games feel" answers should stay on the device');
+  await ctx.close();
+
+  // 2. Reload with a device copy full of health data (check-ins, late-game legs, pain checks)
+  //    and let the first sync push it. Nothing health-related may go up.
+  const today = new Date().toISOString().slice(0, 10);
+  local.checks = { [today]: { legs: 2, sleep: 3, pain: 1 } };
+  local.gl = { [today]: 4 };
+  local.srt = { [today]: 8 };
+  local.mxp = { [today]: { ach: 3 } };
+  local.tomb = Object.assign({}, local.tomb, { 'checks|2026-01-01': 1 });
+  local.updated = Date.now();
+  ctx = await browser.newContext({ viewport: WIDTHS[0] });
+  await ctx.addInitScript(claudeMock);
+  await ctx.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [KEY, JSON.stringify(local)]);
+  page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  await page.goto(APP);
+  await page.waitForTimeout(1500);
+  writes = await page.evaluate(() => window.__writes);
+  assert.ok(writes.length > 0, 'Expected the seeded state to sync');
+  for (const w of writes) assert.deepEqual(healthLeaks(w.data), [], 'Health fields sent to the server');
+  const after = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+  assert.ok(after.gl && after.gl[today] === 4, 'Late-game legs should still be on the device');
+  assert.deepEqual(errors, [], 'Page errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
