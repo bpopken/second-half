@@ -193,6 +193,10 @@ main{max-width:760px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-left
 .played span{font-size:14px;color:var(--ink2)}
 .upnext{margin-top:6px;padding:16px 0;border-top:1px solid var(--line);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;font-size:15px}
 .upnext b{font-family:var(--disp);font-size:20px;text-transform:uppercase}
+button.upnext{width:100%;background:none;border:0;border-top:1px solid var(--line);border-radius:0;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer;align-items:center;flex-wrap:nowrap;min-height:54px}
+.upnext .unt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.upnext .chev{width:22px;height:22px;color:var(--blue)}
+.upnext:active .chev{transform:translateX(3px)}
 .wknotes{font-size:14px;color:var(--ink2);margin-top:4px}
 .wknotes p{margin-top:6px}
 
@@ -3443,7 +3447,7 @@ function restToday(day,k,t){
   h+=day.sessions.map(function(s){return sessHTML(s,day)}).join('');
   if(day.role==='X')h+='<p class="lead" style="margin-top:-12px">The walk is optional and does not count against you.</p>';
   var tm=D.add(k,1),nd=plan(tm);
-  if(nd)h+='<div class="upnext"><span class="mut">'+(k===t?'Tomorrow':esc(fmtDate(tm,true)))+'</span><b class="disp">'+esc(nd.title)+'</b></div>';
+  if(nd){var unl=k===t?'Tomorrow':fmtDate(tm,true);h+='<button type="button" class="upnext" data-act="day" data-v="'+tm+'" aria-label="'+esc(unl+': '+nd.title+'. Open that day')+'"><span class="unt"><span class="mut">'+esc(unl)+'</span><b class="disp">'+esc(nd.title)+'</b></span><span class="chev" aria-hidden="true">'+IC.right+'</span></button>'}
   if(day.notes&&day.notes.length&&D.dow(k)===0)h+='<div class="wknotes">'+day.notes.map(function(n){return '<p>'+rich(n)+'</p>'}).join('')+'</div>';
   return h;
 }

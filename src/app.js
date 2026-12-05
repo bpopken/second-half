@@ -792,7 +792,7 @@ function restToday(day,k,t){
   h+=day.sessions.map(function(s){return sessHTML(s,day)}).join('');
   if(day.role==='X')h+='<p class="lead" style="margin-top:-12px">The walk is optional and does not count against you.</p>';
   var tm=D.add(k,1),nd=plan(tm);
-  if(nd)h+='<div class="upnext"><span class="mut">'+(k===t?'Tomorrow':esc(fmtDate(tm,true)))+'</span><b class="disp">'+esc(nd.title)+'</b></div>';
+  if(nd){var unl=k===t?'Tomorrow':fmtDate(tm,true);h+='<button type="button" class="upnext" data-act="day" data-v="'+tm+'" aria-label="'+esc(unl+': '+nd.title+'. Open that day')+'"><span class="unt"><span class="mut">'+esc(unl)+'</span><b class="disp">'+esc(nd.title)+'</b></span><span class="chev" aria-hidden="true">'+IC.right+'</span></button>'}
   if(day.notes&&day.notes.length&&D.dow(k)===0)h+='<div class="wknotes">'+day.notes.map(function(n){return '<p>'+rich(n)+'</p>'}).join('')+'</div>';
   return h;
 }

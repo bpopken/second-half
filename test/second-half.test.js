@@ -68,6 +68,30 @@ test('main tabs open with no console errors', async () => {
   await ctx.close();
 });
 
+test('tapping the Tomorrow row opens the next day', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[0] });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await walkOnboarding(page);
+  await page.waitForTimeout(2000);
+  const row = page.locator('#view button.upnext');
+  await row.scrollIntoViewIfNeeded();
+  assert.match(await row.locator('.mut').textContent(), /^Tomorrow$/);
+  const title = (await row.locator('b').textContent()).trim();
+  const target = await row.getAttribute('data-v');
+  await row.click();
+  await page.waitForTimeout(600);
+  assert.match(await page.locator('#view .datenav .dl').textContent(), /^Tomorrow/, 'Should land on tomorrow');
+  assert.ok((await page.evaluate(() => window.scrollY)) < 5, 'Should scroll to the top of the day');
+  assert.ok((await page.locator('#view').textContent()).toUpperCase().includes(title.toUpperCase()), 'Tomorrow should show its session: ' + title);
+  // The next row now points one day further on.
+  const next = await page.locator('#view button.upnext').getAttribute('data-v');
+  assert.equal(new Date(next) - new Date(target), 86400000);
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
 test('no health data in server writes', async () => {
   // 1. Fresh onboarding with a trouble spot, a maintenance add-on and "How games feel" answers.
   let ctx = await browser.newContext({ viewport: WIDTHS[0] });
