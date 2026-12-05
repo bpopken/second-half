@@ -3654,11 +3654,12 @@ function restToday(day,k,t){
     if(wm.length){exh=exh||'Your week was reshuffled';ex+='<div class="note blue"><div class="ic">\u21c4</div><div><h3>Your week was reshuffled</h3>'+wm.map(function(m){var v=S.moves[m],f=m.slice(0,10),sid=m.slice(11),nm=sid==='H'?'Leg day':sid==='E'?D.engineTitle(S.profile.mode):'Upper body';
       return '<p>'+esc(nm)+' from '+D.DOWL[D.dow(f)]+(v.kind==='move'?' moved to '+(v.to===t?'today':D.DOWL[D.dow(v.to)])+(v.trim?', with sprints and jumps trimmed':'')+'.':v.kind==='fold'?': key lifts moved to '+(v.to===t?'today':D.DOWL[D.dow(v.to)])+'.':' dropped. No safe day left before the next game.')+
         (v.kind!=='drop'?' <button type="button" class="link xs" style="min-height:32px" data-act="mvdrop" data-m="'+m+'">Drop it instead</button>':'')+'</p>'}).join('')+'</div></div>'}}
-  if(ex)h+='<details class="more"'+(UI.moreK===k?' open':'')+'><summary data-act="more" data-d="'+k+'"><span class="dot"></span>'+esc(exh)+'<span class="sm mut">Why</span></summary>'+ex+'</details>';
+  var moreH='';if(ex)moreH='<details class="more"'+(UI.moreK===k?' open':'')+'><summary data-act="more" data-d="'+k+'"><span class="dot"></span>'+esc(exh)+'<span class="sm mut">Why</span></summary>'+ex+'</details>';
   var sh=day.sessions.map(function(s){return sessHTML(s,day)}).join(''),ns=day.list.length,mins=day.sessions.reduce(function(a,x){return a+(x.mins||0)},0);
   if(ns&&day.role!=='G'&&day.role!=='X'){var apd=day.sessions.some(function(x){return x.app});
     h+='<details class="exfold"'+(UI.exo===k?' open':'')+'><summary data-act="exfold" data-d="'+k+'"><span>'+(apd?'See today\u2019s list':'See the '+ns+' '+(ns===1?'exercise':'exercises'))+'</span>'+(mins?'<span class="mut">'+mins+' min</span>':'')+'<span class="chev" aria-hidden="true">'+IC.right+'</span></summary>'+sh+finBox(k,day)+'</details>'}
   else h+=sh;
+  h+=moreH; // notes about changes to the day sit under the exercise list
   if(day.role==='X')h+='<p class="lead" style="margin-top:-12px">The walk is optional and does not count against you.</p>';
   var tm=D.add(k,1),nd=plan(tm);
   if(nd){var unl=k===t?'Tomorrow':fmtDate(tm,true);h+='<button type="button" class="upnext" data-act="day" data-v="'+tm+'" aria-label="'+esc(unl+': '+nd.title+'. Open that day')+'"><span class="unt"><span class="mut">'+esc(unl)+'</span><b class="disp">'+esc(nd.title)+'</b></span><span class="chev" aria-hidden="true">'+IC.right+'</span></button>'}
