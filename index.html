@@ -1342,6 +1342,33 @@ body.mday .unc .ufig{--bg:#0b0d12}
 .fuel .fi .icn{width:24px;height:24px;color:var(--blue)}
 .stepg .sgi{width:22px;height:22px;flex:none;color:var(--blue);margin-top:1px}
 
+/* focus first: own plan today */
+.tgo{display:flex;flex-direction:column;gap:10px}
+.btn.appgo{font-size:16px}
+.btn.appgo .icn,.appc .icn{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tgo .tlink{align-self:center;min-height:44px;font-size:14.5px;font-weight:600;color:var(--blue)}
+.appc{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);margin:14px 0}
+.appc .ab{width:40px;height:40px;border-radius:10px;background:var(--blue-soft);color:var(--blue);display:flex;align-items:center;justify-content:center;flex:none}
+.appc div{flex:1;min-width:0}.appc b{display:block;font-size:15px;font-weight:700}.appc span{font-size:13.5px;color:var(--ink2)}
+.appc .okc{width:26px;height:26px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;flex:none}
+.appc .okc svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3}
+details.exfold{border-top:1px solid var(--line);margin-top:4px}
+details.exfold>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;font-size:15px;font-weight:600;cursor:pointer}
+details.exfold>summary::-webkit-details-marker{display:none}
+details.exfold>summary span:first-child{flex:1}
+details.exfold>summary .mut{font-weight:500}
+details.exfold>summary .chev{color:var(--blue);transition:transform .25s var(--ease)}
+details.exfold[open]>summary .chev{transform:rotate(90deg)}
+.appsh .kick{display:block;margin-top:4px}
+.appsh h2{font-size:30px;text-transform:uppercase;margin:4px 0 6px}
+.appsh p{color:var(--ink2);font-size:15px;line-height:1.45;margin:0 0 14px}
+.apptog{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px;border-radius:14px;background:var(--blue-soft);color:inherit;margin-bottom:16px}
+.apptog>i{flex:none;width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--blue);display:flex;align-items:center;justify-content:center}
+.apptog>i svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;opacity:0}
+.apptog[aria-pressed=true]>i{background:var(--blue)}.apptog[aria-pressed=true]>i svg{opacity:1}
+.apptog b{display:block;font-size:15px;font-weight:700}.apptog span span{display:block;font-size:13.5px;color:var(--ink2);margin-top:2px}
+.appsh .btn{width:100%}.appsh .appcancel{display:block;width:100%;min-height:44px;margin-top:6px;color:var(--blue);font-weight:600;text-align:center}
+
 </style>
 </head>
 <body>
@@ -2905,23 +2932,39 @@ var APPADD={
   str:[['copenhagen','2 \u00d7 20 s each side','Groin strength. Most lifting programs skip it, and it is one of the best-studied ways to protect the groin in soccer.'],['calf','2 \u00d7 12 each leg, 3 seconds down','Calves take a beating in cutting sports.'],['balance','2 \u00d7 6 each leg','Ankle and knee control on one leg.']],
   run:[['copenhagen','2 \u00d7 20 s each side','Groin strength that straight-line running does not build.'],['nordic','2 \u00d7 4, slow','Hamstrings take the hit when you sprint.'],['slstand','2 \u00d7 30 s each leg','Ankle control for cutting and landing.']],
   ball:[['copenhagen','2 \u00d7 20 s each side','Groin strength for passing and shooting.'],['calf','2 \u00d7 12 each leg, 3 seconds down','Calf strength for quick feet.'],['slstand','2 \u00d7 30 s each leg','Ankle control for cutting and landing.']]};
-function appLabel(cat){var n=(S.profile&&S.profile.apps||{})[cat];return n?n:'your '+APPS[cat][1]}
+var PLANL={str:'strength plan',run:'running plan',ball:'dribbling plan'};
+var PHONE='<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>';
+function appLabel(cat){return 'your '+PLANL[cat]}
+var APPADDL={str:'Copenhagen plank, calf raises and balance work.',run:'Copenhagen plank, Nordic curls and balance work.',ball:'Copenhagen plank, calf raises and balance work.'};
 function applyApps(day,k){
-  var ap=S.profile&&S.profile.apps;if(!ap||!Object.keys(ap).length)return;
+  var ap=(S.profile&&S.profile.apps)||{};
   day.sessions.forEach(function(s){
-    var cat=APPF[s.id];if(!cat||!(cat in ap)||(s.missed&&s.missed.kind==='drop'))return;
-    var fk='appx:'+k+':'+s.id;if(S.flags[fk]){s.appBack={cat:cat,fk:fk};return}
+    var cat=APPF[s.id];if(!cat||(s.missed&&s.missed.kind==='drop'))return;
+    var fk='appx:'+k+':'+s.id,fy='appy:'+k+':'+s.id,pref=cat in ap,y=S.flags[fy];
+    s.appCat=cat;
+    if(pref&&S.flags[fk]&&!(y>0)){s.appBack={cat:cat,fk:fk};return}
+    if(!pref&&!(y>0))return;
     var have={};day.sessions.forEach(function(o){if(o!==s)o.items.forEach(function(i){have[i.ex]=1})});
-    s.app={cat:cat,fk:fk};
-    var nm=S.profile.apps[cat];s.items=[{ex:'app'+cat,nm:nm?'Your session in '+nm:'',dose:'Your usual workout',note:''}].concat(APPADD[cat].filter(function(x){return !have[x[0]]}).map(function(x){return {ex:x[0],dose:x[1],note:x[2]}}));
-    s.mins=(s.id==='Hm'||s.id==='mHm')?10:s.mins;
+    s.app={cat:cat,fk:fk,fy:fy,pref:pref,add:y!==2};
+    var add=y===2?[]:APPADD[cat].filter(function(x){return !have[x[0]]}).map(function(x){return {ex:x[0],dose:x[1],note:x[2]}});
+    s.items=[{ex:'app'+cat,nm:'Your '+PLANL[cat],dose:'Your usual workout',note:''}].concat(add);
+    s.mins=add.length?10:0;
     if(cat==='str'){var t0=s.title;s.title=s.title.replace(/ \+ power$/i,'');if(day.title===t0)day.title=s.title}
   });
 }
 function appBanner(s){
-  if(s.app){var L=appLabel(s.app.cat);return '<div class="appb"><b>Use '+esc(L)+' today</b><span>Do your usual '+esc(APPS[s.app.cat][0].toLowerCase())+' session, then the 10-minute soccer add-on below. It covers what general programs usually skip.</span><button type="button" class="link" data-act="appx" data-f="'+esc(s.app.fk)+'" data-v="1">Use Second Half exercises instead</button></div>'}
-  if(s.appBack)return '<div class="appb plain"><span>Second Half exercises today instead of '+esc(appLabel(s.appBack.cat))+'.</span><button type="button" class="link" data-act="appx" data-f="'+esc(s.appBack.fk)+'" data-v="0">Back to '+esc(appLabel(s.appBack.cat))+'</button></div>';
+  if(s.app)return '<div class="appb plain"><span>'+(s.items.length>1?'Your plan first, then this add-on.':'Your own plan today.')+'</span><button type="button" class="link" data-act="appoff" data-d="'+esc(s.app.fy.split(':')[1])+'" data-sid="'+s.id+'">Use Second Half exercises instead</button></div>';
   return '';
+}
+function appSheet(k,sid){
+  var d=plan(k),s=d&&d.sessions.filter(function(x){return x.id===sid})[0];if(!s||!s.appCat)return;var cat=s.appCat,L=PLANL[cat];
+  openSheet('<div class="appsh"><span class="kick">'+esc(s.title)+'</span><h2 class="disp">Use your own plan today</h2><p>Do your usual workout in your '+esc(L)+', then tap Done. It still counts toward your week.</p>'+
+    '<button type="button" class="apptog" data-act="apptog" aria-pressed="true"><i>'+IC.check+'</i><span><b>Add the 10-minute soccer add-on</b><span>'+APPADDL[cat]+' The parts most plans skip.</span></span></button>'+
+    '<button type="button" class="btn blue" data-act="appuse" data-d="'+k+'" data-sid="'+sid+'">Use my '+esc(L)+' today</button><button type="button" class="link appcancel" data-act="close">Cancel</button></div>','Use your own plan');
+}
+function appSet(k,sid,on,add){var fk='appx:'+k+':'+sid,fy='appy:'+k+':'+sid,ap=(S.profile&&S.profile.apps)||{},pref=APPF[sid] in ap;
+  if(on){S.flags[fy]=add?1:2;if(pref)S.flags[fk]=0}else{delete S.flags[fy];if(pref)S.flags[fk]=1}
+  save();bump();
 }
 /* ---- weight-loss mode ---- */
 function applyWL(day){
@@ -3245,12 +3288,27 @@ function viewToday(){
   if(day.adjusted)meta.push('Adjusted');
   var pc=st.t?Math.round(st.d/st.t*100):0,doneAll=st.t&&st.d+st.s>=st.t;
   h+=nav+'<section class="tday"><div class="tk">'+esc(meta.join(' \u00b7 '))+'</div><h1 class="disp">'+esc(day.title)+'</h1>'+
-    (st.t?'<div class="tmeta">'+(tmins?'About '+tmins+' min \u00b7 ':'')+st.t+' '+(st.t===1?'exercise':'exercises')+'</div>':'')+
+    (st.t?'<div class="tmeta">'+(day.sessions.some(function(x){return x.app})?'Your plan, then about '+tmins+' min here':(tmins?'About '+tmins+' min \u00b7 ':'')+st.t+' '+(st.t===1?'exercise':'exercises'))+'</div>':'')+
     (day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(S.flags.wl&&k===t?'<div class="stepg">'+icon('steps','sgi')+'<span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
-    (st.t?'<div class="tprog" aria-label="'+st.d+' of '+st.t+' done"><i style="width:'+pc+'%"></i></div><div class="tgo"><button type="button" class="btn '+(doneAll?'ghost':'blue')+' start" data-act="gym" data-d="'+k+'">'+(doneAll?'Review workout':st.d||st.s?'Resume \u00b7 '+st.d+' of '+st.t+' done':'Start workout')+(doneAll?'':'<span class="arr" aria-hidden="true">'+IC.right+'</span>')+'</button></div>':'')+
+    (st.t?'<div class="tprog" aria-label="'+st.d+' of '+st.t+' done"><i style="width:'+pc+'%"></i></div>'+focusActs(day,k,st,doneAll):'')+
     '</section>';
   if(k===t)h+=fuelCard(day,k,st)+ankCard();
   return h+restToday(day,k,t);
+}
+/* ---- focus first: do the Second Half workout, or your own plan today ---- */
+function focusActs(day,k,st,doneAll){
+  var arr='<span class="arr" aria-hidden="true">'+IC.right+'</span>';
+  var as=day.sessions.filter(function(x){return x.app})[0];
+  if(as){var ai=as.items[0],dn=S.log[ai.key]===1,rest=day.list.filter(function(i){return i.key!==ai.key&&S.log[i.key]!==1&&S.log[i.key]!==2}).length,x=0;
+    return '<div class="appc">'+'<span class="ab">'+PHONE+'</span><div><b>Your '+esc(PLANL[as.app.cat])+'</b><span>'+(dn?'Done. It counts toward your week.':'Tap Done when you finish.')+'</span></div>'+(dn?'<i class="okc" aria-hidden="true">'+IC.check+'</i>':'')+'</div>'+
+      '<div class="tgo">'+(dn?'':'<button type="button" class="btn blue start" data-act="appdone" data-k="'+esc(ai.key)+'">Done with my plan'+arr+'</button>')+
+      (rest?'<button type="button" class="btn '+(dn?'blue':'ghost')+' start" data-act="gym" data-d="'+k+'">'+(as.items.slice(1).some(function(i){return S.log[i.key]!==1&&S.log[i.key]!==2})?'Start the soccer add-on':'Start the rest')+(dn?arr:'')+'</button>':'')+
+      (dn?'<button type="button" class="link tlink" data-act="appdone" data-k="'+esc(ai.key)+'">Undo Done</button>':'')+
+      '<button type="button" class="link tlink" data-act="appoff" data-d="'+k+'" data-sid="'+as.id+'">Use Second Half exercises instead</button></div>';
+  }
+  var el=day.sessions.filter(function(x){return x.appCat&&!x.app&&!x.items.some(function(i){return S.log[i.key]})})[0];
+  return '<div class="tgo"><button type="button" class="btn '+(doneAll?'ghost':'blue')+' start" data-act="gym" data-d="'+k+'">'+(doneAll?'Review workout':st.d||st.s?'Resume \u00b7 '+st.d+' of '+st.t+' done':'Start workout')+(doneAll?'':arr)+'</button>'+
+    (el&&!doneAll?'<button type="button" class="btn ghost start appgo" data-act="appsheet" data-d="'+k+'" data-sid="'+el.id+'">'+PHONE+'Use my '+esc(PLANL[el.appCat])+' today</button>':'')+'</div>';
 }
 var TACT={
  futsal:['Defend in pairs: one presses the ball, the nearest teammate covers behind at an angle.','After you pass, move. The give-and-go beats more defenders than any dribble.','Receive on the half-turn with your sole so you can see the whole court.','When the pivot drops to the ball, the far winger runs in behind.','Shoot early and low. Toe pokes near the keeper’s feet are hard to stop.','Kick-ins must be taken within 4 seconds. Agree on one quick routine before the game.','From the sixth team foul in a half, every foul gives a direct free kick with no wall. Defend clean late in each half.','Win it back in the first few seconds after you lose it. Futsal punishes slow transitions.'],
@@ -3444,7 +3502,10 @@ function restToday(day,k,t){
       return '<p>'+esc(nm)+' from '+D.DOWL[D.dow(f)]+(v.kind==='move'?' moved to '+(v.to===t?'today':D.DOWL[D.dow(v.to)])+(v.trim?', with sprints and jumps trimmed':'')+'.':v.kind==='fold'?': key lifts moved to '+(v.to===t?'today':D.DOWL[D.dow(v.to)])+'.':' dropped. No safe day left before the next game.')+
         (v.kind!=='drop'?' <button type="button" class="link xs" style="min-height:32px" data-act="mvdrop" data-m="'+m+'">Drop it instead</button>':'')+'</p>'}).join('')+'</div></div>'}}
   if(ex)h+='<details class="more"'+(UI.moreK===k?' open':'')+'><summary data-act="more" data-d="'+k+'"><span class="dot"></span>'+esc(exh)+'<span class="sm mut">Why</span></summary>'+ex+'</details>';
-  h+=day.sessions.map(function(s){return sessHTML(s,day)}).join('');
+  var sh=day.sessions.map(function(s){return sessHTML(s,day)}).join(''),ns=day.list.length,mins=day.sessions.reduce(function(a,x){return a+(x.mins||0)},0);
+  if(ns&&day.role!=='G'&&day.role!=='X'){var apd=day.sessions.some(function(x){return x.app});
+    h+='<details class="exfold"'+(UI.exo===k?' open':'')+'><summary data-act="exfold" data-d="'+k+'"><span>'+(apd?'See today\u2019s list':'See the '+ns+' '+(ns===1?'exercise':'exercises'))+'</span>'+(mins?'<span class="mut">'+mins+' min</span>':'')+'<span class="chev" aria-hidden="true">'+IC.right+'</span></summary>'+sh+'</details>'}
+  else h+=sh;
   if(day.role==='X')h+='<p class="lead" style="margin-top:-12px">The walk is optional and does not count against you.</p>';
   var tm=D.add(k,1),nd=plan(tm);
   if(nd){var unl=k===t?'Tomorrow':fmtDate(tm,true);h+='<button type="button" class="upnext" data-act="day" data-v="'+tm+'" aria-label="'+esc(unl+': '+nd.title+'. Open that day')+'"><span class="unt"><span class="mut">'+esc(unl)+'</span><b class="disp">'+esc(nd.title)+'</b></span><span class="chev" aria-hidden="true">'+IC.right+'</span></button>'}
@@ -4240,6 +4301,12 @@ document.addEventListener('click',function(e){
     case 'gprev':if(GYM.i>0){GYM.i--;gymRender('l')}break;
     case 'gnext':{var GL=gymItems(GYM.k);if(GYM.i<GL.length-1){GYM.i++;gymRender('r')}break}
     case 'hype':{var hk=el.getAttribute('data-d'),cur0=UI.hypeK===hk?UI.hype:(D.diff(hk,nextGame(hk)||hk)===1);UI.hypeK=hk;UI.hype=!cur0;var yh=scrollY;render();scrollTo(0,yh);break}
+    case 'exfold':{e.preventDefault();var xk=el.getAttribute('data-d');UI.exo=UI.exo===xk?null:xk;el.parentNode.open=UI.exo===xk;break}
+    case 'appsheet':appSheet(el.getAttribute('data-d'),el.getAttribute('data-sid'));break;
+    case 'apptog':el.setAttribute('aria-pressed',el.getAttribute('aria-pressed')==='true'?'false':'true');break;
+    case 'appuse':{var ak=el.getAttribute('data-d'),as2=el.getAttribute('data-sid'),tg=$('.apptog',panel),L=PLANL[APPF[as2]];appSet(ak,as2,true,!tg||tg.getAttribute('aria-pressed')==='true');closeSheet();render();window.scrollTo(0,0);toast('Your '+L+' is set for today.');break}
+    case 'appoff':{appSet(el.getAttribute('data-d'),el.getAttribute('data-sid'),false);var y2=scrollY;render();scrollTo(0,y2);toast('Second Half exercises are back for today.');break}
+    case 'appdone':{var dk2=el.getAttribute('data-k');toggle(dk2);var y3=scrollY;render();scrollTo(0,y3);if(S.log[dk2]===1){sfx('tap');afterCheck(dk2,$('.appc'))}break}
     case 'more':{e.preventDefault();var mk2=el.getAttribute('data-d');UI.moreK=UI.moreK===mk2?null:mk2;var dt=el.parentNode;dt.open=UI.moreK===mk2;break}
     case 'mvdrop':{var mm=el.getAttribute('data-m');S.moves[mm]={to:null,kind:'drop',trim:false};save();var yy=scrollY;render();scrollTo(0,yy);toast('Dropped. The rest of your week is back to normal.');break}
     case 'mxd':{var md=el.getAttribute('data-d'),ms=el.getAttribute('data-s');S.mxp[md+'|'+ms]=Object.assign({},S.mxp[md+'|'+ms]||{},{d:+el.getAttribute('data-v')});save();var y1=scrollY;render();scrollTo(0,y1);break}

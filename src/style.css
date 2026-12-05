@@ -1324,3 +1324,30 @@ body.mday .unc .ufig{--bg:#0b0d12}
 .mxm .pe{color:var(--ink2)}
 .fuel .fi .icn{width:24px;height:24px;color:var(--blue)}
 .stepg .sgi{width:22px;height:22px;flex:none;color:var(--blue);margin-top:1px}
+
+/* focus first: own plan today */
+.tgo{display:flex;flex-direction:column;gap:10px}
+.btn.appgo{font-size:16px}
+.btn.appgo .icn,.appc .icn{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tgo .tlink{align-self:center;min-height:44px;font-size:14.5px;font-weight:600;color:var(--blue)}
+.appc{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);margin:14px 0}
+.appc .ab{width:40px;height:40px;border-radius:10px;background:var(--blue-soft);color:var(--blue);display:flex;align-items:center;justify-content:center;flex:none}
+.appc div{flex:1;min-width:0}.appc b{display:block;font-size:15px;font-weight:700}.appc span{font-size:13.5px;color:var(--ink2)}
+.appc .okc{width:26px;height:26px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;flex:none}
+.appc .okc svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3}
+details.exfold{border-top:1px solid var(--line);margin-top:4px}
+details.exfold>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;font-size:15px;font-weight:600;cursor:pointer}
+details.exfold>summary::-webkit-details-marker{display:none}
+details.exfold>summary span:first-child{flex:1}
+details.exfold>summary .mut{font-weight:500}
+details.exfold>summary .chev{color:var(--blue);transition:transform .25s var(--ease)}
+details.exfold[open]>summary .chev{transform:rotate(90deg)}
+.appsh .kick{display:block;margin-top:4px}
+.appsh h2{font-size:30px;text-transform:uppercase;margin:4px 0 6px}
+.appsh p{color:var(--ink2);font-size:15px;line-height:1.45;margin:0 0 14px}
+.apptog{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px;border-radius:14px;background:var(--blue-soft);color:inherit;margin-bottom:16px}
+.apptog>i{flex:none;width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--blue);display:flex;align-items:center;justify-content:center}
+.apptog>i svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;opacity:0}
+.apptog[aria-pressed=true]>i{background:var(--blue)}.apptog[aria-pressed=true]>i svg{opacity:1}
+.apptog b{display:block;font-size:15px;font-weight:700}.apptog span span{display:block;font-size:13.5px;color:var(--ink2);margin-top:2px}
+.appsh .btn{width:100%}.appsh .appcancel{display:block;width:100%;min-height:44px;margin-top:6px;color:var(--blue);font-weight:600;text-align:center}

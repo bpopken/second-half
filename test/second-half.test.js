@@ -92,6 +92,69 @@ test('tapping the Tomorrow row opens the next day', async () => {
   await ctx.close();
 });
 
+test('focus-first day: use my own plan, generic and only on matching days', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[0] });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await walkOnboarding(page);
+  await page.waitForTimeout(2000);
+  const LABEL = { H: 'strength', Hm: 'strength', mH: 'strength', mHm: 'strength', E: 'running', mE: 'running', S: 'dribbling' };
+  let found = null;
+  for (let i = 0; i < 14; i++) {
+    const info = await page.evaluate(() => {
+      const b = document.querySelector('#view .appgo');
+      const sids = [...document.querySelectorAll('#view .sess')].map((x) => x.getAttribute('data-sid'));
+      return { btn: b && b.textContent.trim(), sid: b && b.getAttribute('data-sid'), sids, fold: !!document.querySelector('#view details.exfold'), open: !!document.querySelector('#view details.exfold[open]') };
+    });
+    const relevant = info.sids.filter((x) => LABEL[x]);
+    if (info.btn) {
+      assert.equal(info.btn, `Use my ${LABEL[info.sid]} plan today`, 'Button must name a generic plan for that day');
+      assert.ok(relevant.includes(info.sid));
+      assert.ok(info.fold && !info.open, 'Exercise list should start folded');
+      if (!found && LABEL[info.sid] === 'strength') found = await page.evaluate(() => document.querySelector('#view .appgo').getAttribute('data-d'));
+    } else {
+      assert.deepEqual(relevant, [], 'Days with strength, running or ball work should offer the own-plan button');
+    }
+    await page.click('#view .datenav [data-act="date"][data-v="1"]');
+    await page.waitForTimeout(250);
+  }
+  assert.ok(found, 'Expected a strength day in the next two weeks');
+  await page.click('#view .datenav [data-v="today"]').catch(() => {});
+  await page.evaluate((d) => { const b = document.createElement('button'); b.setAttribute('data-act', 'day'); b.setAttribute('data-v', d); document.querySelector('#view').appendChild(b); b.click(); }, found);
+  await page.waitForTimeout(400);
+  // Folded list opens on tap.
+  await page.click('#view details.exfold > summary');
+  assert.ok(await page.locator('#view details.exfold[open]').count(), 'Tapping the summary opens the list');
+  // Sheet: generic wording, add-on on by default.
+  await page.click('#view .appgo');
+  await page.waitForTimeout(400);
+  const sheetText = await page.locator('#panel').innerText();
+  assert.match(sheetText, /Use your own plan today/i);
+  assert.match(sheetText, /strength plan/);
+  assert.equal(await page.getAttribute('#panel .apptog', 'aria-pressed'), 'true');
+  await page.click('#panel [data-act="appuse"]');
+  await page.waitForTimeout(500);
+  assert.match(await page.locator('#view .appc').innerText(), /Your strength plan/);
+  // Done with my plan counts as done.
+  await page.click('#view [data-act="appdone"]');
+  await page.waitForTimeout(400);
+  const logged = await page.evaluate((k) => Object.keys(JSON.parse(localStorage.getItem(k)).log).filter((x) => /:appstr$/.test(x)), KEY);
+  assert.equal(logged.length, 1, 'Own-plan session should be logged as done');
+  assert.ok(await page.locator('#view .appc .okc').count(), 'Card shows done');
+  // Survives a reload, then switches back.
+  await page.reload();
+  await page.waitForTimeout(1200);
+  await page.evaluate((d) => { const b = document.createElement('button'); b.setAttribute('data-act', 'day'); b.setAttribute('data-v', d); document.querySelector('#view').appendChild(b); b.click(); }, found);
+  await page.waitForTimeout(400);
+  assert.ok(await page.locator('#view .appc').count(), 'Own-plan choice should persist');
+  await page.click('#view .tgo [data-act="appoff"]');
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('#view .appc').count(), 0);
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
 test('no health data in server writes', async () => {
   // 1. Fresh onboarding with a trouble spot, a maintenance add-on and "How games feel" answers.
   let ctx = await browser.newContext({ viewport: WIDTHS[0] });
