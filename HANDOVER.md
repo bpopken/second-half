@@ -16,7 +16,7 @@ One self-contained HTML file. Source lives in `src/`, and `build.py` inlines it 
 - Republish the artifact to the same slug, never a new one.
 - Push without force. Git author is bpopken <ben@bpopken.com>.
 - `sfx.js` (sound) is deliberately left out of the build until real crowd recordings are approved.
-- Test scripts (Playwright) were kept in the old session only, not in the repo. Key checks to recreate: onboarding at 390, 375 and 430 px widths with no 1 to 2 word last lines, no console errors, and no health data in server writes.
+- Tests: `npm test` rebuilds and runs the Playwright checks in `test/` (onboarding at 390, 375 and 430 px with no 1 or 2 word last lines, no console errors, no health data in server writes). See `test/README.md`.
 
 ## Ben's rules for this project
 - Show drafts or mockups for ideas and proposals. Build only on an explicit go-ahead.
