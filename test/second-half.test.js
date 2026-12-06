@@ -457,6 +457,43 @@ test('no health data in server writes', async () => {
   await ctx.close();
 });
 
+test('plank is the default core exercise, dead bug is the easier swap for one day', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[0] });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await walkOnboarding(page);
+  await page.waitForTimeout(1500);
+  const open = async () => { if (await page.locator('#view details.exfold').count() && !(await page.locator('#view details.exfold[open]').count())) await page.click('#view details.exfold > summary'); };
+  let found = false;
+  for (let i = 0; i < 14; i++) {
+    await open();
+    if (await page.locator('#view .item .nm', { hasText: /^Plank/ }).count()) { found = true; break; }
+    await page.click('#view .datenav [data-act="date"][data-v="1"]');
+    await page.waitForTimeout(200);
+  }
+  assert.ok(found, 'An upper body day should include the plank');
+  const row = page.locator('#view .item:has(.nm:text-is("Plank"))');
+  assert.match(await row.locator('.ds').innerText(), /\d+ s$/);
+  // Guide offers the easier dead bug.
+  await row.locator('.hb[data-act="ex"]').click();
+  await page.waitForTimeout(700);
+  assert.match(await page.locator('#sheet .vary').innerText(), /dead bug/i);
+  await page.click('#sheet .ezsw');
+  await page.waitForTimeout(400);
+  await open();
+  const db = page.locator('#view .item:has(.ftag:text-is("Easier"))');
+  assert.equal(await db.count(), 1, 'Dead bug replaces the plank with an Easier tag');
+  assert.match(await db.locator('.ds').innerText(), /6 each side/);
+  assert.match(await db.locator('.swb').innerText(), /Back to the plank/);
+  await db.locator('.swb').click();
+  await page.waitForTimeout(400);
+  await open();
+  assert.equal(await page.locator('#view .item:has(.nm:text-is("Plank"))').count(), 1, 'Back to the plank');
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
 test('sit-to-rise score: type it in a number box, half points, checks the entry', async () => {
   for (const vp of WIDTHS) {
     const ctx = await browser.newContext({ viewport: vp });
