@@ -732,3 +732,55 @@ test('player rating: 7 labeled steps vs your league, change question after each 
     await ctx.close();
   }
 });
+
+// Timed exercises: the guide opened from the plan has the big tap-to-start timer, shared with the plan row.
+for (const vp of WIDTHS) {
+  test(`exercise guide has a start timer for timed exercises at ${vp.width}px`, async () => {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    assert.ok(await fontsReady(page), 'Fonts did not load');
+    await walkOnboarding(page);
+    await page.waitForTimeout(1000);
+    const week = page.locator('[data-act=tab][data-v=week]:visible').first();
+    await week.click();
+    await page.waitForTimeout(500);
+    const days = await page.$$eval('#view [data-act=day]', (e) => e.map((x) => x.getAttribute('data-v')));
+    let opened = false;
+    for (const d of days) {
+      await week.click();
+      await page.waitForTimeout(300);
+      await page.locator(`#view [data-act=day][data-v="${d}"]`).first().click();
+      await page.waitForTimeout(500);
+      await page.evaluate(() => document.querySelectorAll('#view details').forEach((x) => { x.open = true; }));
+      const hb = page.locator('#view .item:has(.tmr) .hb[data-act=ex]');
+      if (!(await hb.count())) continue;
+      await hb.first().click();
+      opened = true;
+      break;
+    }
+    assert.ok(opened, 'Expected a timed exercise this week');
+    await page.waitForTimeout(700);
+    const t = page.locator('#panel .gtmr');
+    assert.equal(await t.count(), 1, 'Guide shows one big timer');
+    assert.match(await t.innerText(), /Tap to start/);
+    assert.deepEqual(await page.evaluate(overlaps, '#panel'), []);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#panel'), []);
+    const start = (await page.locator('#panel .gtmr .gtd').innerText()).trim();
+    await t.click();
+    await page.waitForTimeout(1600);
+    assert.equal(await page.locator('#panel .gtmr.run').count(), 1, 'Timer runs after a tap');
+    assert.notEqual((await page.locator('#panel .gtmr .gtd').innerText()).trim(), start, 'Timer counts down');
+    assert.deepEqual(await page.evaluate(overlaps, '#panel'), []);
+    await page.locator('#sheet .x').click();
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator('#view .tmr.run').count(), 1, 'The same timer keeps running on the plan row');
+    // A guide opened from the Drills tab (no plan dose) shows no timer.
+    await page.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-act', 'ex'); b.setAttribute('data-ex', 'tempo'); document.querySelector('#view').appendChild(b); b.click(); });
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator('#panel .gtmr').count(), 0);
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  });
+}
