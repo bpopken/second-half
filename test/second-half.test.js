@@ -457,6 +457,47 @@ test('no health data in server writes', async () => {
   await ctx.close();
 });
 
+test('sit-to-rise score: type it in a number box, half points, checks the entry', async () => {
+  for (const vp of WIDTHS) {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    await fontsReady(page);
+    await walkOnboarding(page);
+    await page.waitForTimeout(1200);
+    await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); s.ank = { on: true, lvl: 1 }; s.srt = {}; s.updated = Date.now(); localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    await dismissCelebrations(page);
+    if (await page.locator('#view details.exfold summary').count()) await page.click('#view details.exfold summary');
+    await page.locator('#view [data-act="srtlog"]').first().click();
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator('#panel .srin').count(), 1, 'Score is a number box');
+    assert.match(await page.locator('#panel .srtl .kick').innerText(), /Week\s1\sbaseline/i);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#panel'), []);
+    assert.deepEqual(await page.evaluate(overlaps, '#panel'), []);
+    // Out of range: stays open and says why.
+    await page.fill('#panel .srin', '12');
+    await page.click('#panel [data-act="srtsave"]');
+    assert.match(await page.locator('#panel .terr').innerText(), /0 to 10/);
+    assert.deepEqual(await page.evaluate(overlaps, '#panel'), []);
+    // Comma decimal, rounded to the nearest half point, Enter saves.
+    await page.fill('#panel .srin', '8,4');
+    await page.press('#panel .srin', 'Enter');
+    await page.waitForTimeout(600);
+    const s = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+    assert.deepEqual(Object.values(s.srt), [8.5], 'Saved as 8.5');
+    assert.match(await page.locator('#view [data-act="srtlog"]').first().innerText(), /Score 8\.5 \/ 10/);
+    // Reopen: the box holds the saved score.
+    await page.locator('#view [data-act="srtlog"]').first().click();
+    await page.waitForTimeout(500);
+    assert.equal(await page.inputValue('#panel .srin'), '8.5');
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  }
+});
+
 // Distances show walking steps: a chip under any dose in metres, and step counts in the guide text.
 for (const vp of WIDTHS) {
   test(`distance doses show a walking-steps chip at ${vp.width}px`, async () => {

@@ -244,10 +244,14 @@ function ankCard(){
 }
 function srtChip(it,k){if(it.ex!=='srt')return '';var v=S.srt[k];return '<button type="button" class="wchip'+(v!=null?' on':'')+'" data-act="srtlog" data-d="'+k+'" data-k="'+esc(it.key)+'">'+(v!=null?'Score '+v+' / 10':'Log score')+'</button>'}
 function srtSheet(k,key){
-  var v=S.srt[k];
-  openSheet('<div class="exh"><div class="cat">Sit-to-rise check</div><h2 class="disp">Your score</h2><p class="mut" style="margin-top:6px">Start at 10. Minus 1 for each hand, knee, forearm or side of the leg you used. Minus half for a wobble.</p></div><div class="srtg" role="radiogroup" aria-label="Score">'+
-    [10,9.5,9,8.5,8,7.5,7,6.5,6,5.5,5,4.5,4,3.5,3,2.5,2,1.5,1,0.5,0].map(function(n){return '<button type="button" role="radio" aria-checked="'+(v===n)+'" data-act="srtset" data-d="'+k+'" data-k="'+esc(key)+'" data-v="'+n+'">'+n+'</button>'}).join('')+'</div>'+srtHist(),'Sit-to-rise check');
+  var v=S.srt[k],d=plan(k),re=d&&d.wk===3;
+  openSheet('<div class="exh"><div class="cat">Sit-to-rise check</div><h2 class="disp">Your score</h2><p class="mut" style="margin-top:6px">Start at 10. Minus 1 for each hand, knee, forearm or side of the leg you used. Minus half for a wobble.</p></div>'+
+    '<div class="srtl"><div class="kick">'+(re?'Week 4 retest':'Week 1 baseline')+'</div><h3 class="disp">Log your score</h3>'+
+    '<label class="srtb"><input class="srin" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="10" value="'+(v!=null?v:'')+'" aria-label="Score out of 10"><small>/ 10</small></label>'+
+    '<p class="srth">Whole or half points, like 8.5.</p><div class="terr" role="alert"></div>'+
+    '<button type="button" class="btn blue" data-act="srtsave" data-d="'+k+'" data-k="'+esc(key)+'">Save score</button></div>'+srtHist(),'Sit-to-rise check');
 }
+function srtRead(){var el=$('.srin',panel);if(!el)return null;var t=String(el.value).trim().replace(',','.');if(!/^\d{1,2}(\.\d*)?$|^\.\d+$/.test(t))return null;var n=parseFloat(t);if(!(n>=0&&n<=10))return null;return Math.round(n*2)/2}
 function srtHist(){var K=Object.keys(S.srt).sort();return K.length?'<p class="mut" style="margin-top:14px">History: '+K.map(function(k){return esc(fmtDate(k).replace(/^\w+,? /,''))+' '+S.srt[k]}).join(' \u00b7 ')+'</p>':''}
 
 /* ---- other apps: point to them on the right days, plus a short soccer add-on ---- */
@@ -1705,7 +1709,7 @@ document.addEventListener('click',function(e){
     case 'ankup':{S.ank.lvl=Math.min(4,S.ank.lvl+1);S.ank.since=D.today();save();var ya=scrollY;render();scrollTo(0,ya);toast('Level '+S.ank.lvl+': '+ANKN[S.ank.lvl]+'.');break}
     case 'ankwait':{S.ank.since=D.today();save();var ya2=scrollY;render();scrollTo(0,ya2);toast('Staying at level '+S.ank.lvl+'. We will check again in a few sessions.');break}
     case 'srtlog':srtSheet(el.getAttribute('data-d'),el.getAttribute('data-k'));break;
-    case 'srtset':{var sd=el.getAttribute('data-d'),sk=el.getAttribute('data-k');S.srt[sd]=+el.getAttribute('data-v');if(sk&&!S.log[sk])S.log[sk]=1;save();closeSheet();if(!gymAfter(sk||'')){var ys=scrollY;render();scrollTo(0,ys)}toast('Sit-to-rise score saved: '+S.srt[sd]+' / 10.');break}
+    case 'srtsave':{var sd=el.getAttribute('data-d'),sk=el.getAttribute('data-k'),sv=srtRead();if(sv==null){var te=$('.terr',panel);if(te)te.textContent='Enter a score from 0 to 10, like 8.5.';var si=$('.srin',panel);if(si)si.focus();break}S.srt[sd]=sv;if(sk&&!S.log[sk])S.log[sk]=1;save();closeSheet();if(!gymAfter(sk||'')){var ys=scrollY;render();scrollTo(0,ys)}toast('Sit-to-rise score saved: '+S.srt[sd]+' / 10.');break}
     case 'legs':{var lg=el.getAttribute('data-d');S.gl[lg]=+el.getAttribute('data-v');sfx(S.gl[lg]>=4?'legs_ohh':'tap');save();var yl=scrollY;render();scrollTo(0,yl);toast(S.gl[lg]>=4?'Strong finish. That is the training showing up.':'Saved. This is what we are building toward.');break}
     case 'legskip':{S.flags['gls'+el.getAttribute('data-d')]=1;save();var yl2=scrollY;render();scrollTo(0,yl2);break}
     case 'recap':openRecap(el.getAttribute('data-v'));break;
@@ -1844,6 +1848,7 @@ document.addEventListener('keydown',function(e){
     if(e.key==='Tab'){var gf=$$('button,input,summary,[href]',gym).filter(function(x){return !x.disabled&&x.offsetParent!==null});if(gf.length){var ga=gf[0],gz=gf[gf.length-1];if(e.shiftKey&&document.activeElement===ga){e.preventDefault();gz.focus()}else if(!e.shiftKey&&document.activeElement===gz){e.preventDefault();ga.focus()}}}return}
   if(!cel.hidden){if(e.key==='Escape'){e.preventDefault();nextCel()}else if(e.key==='Tab'){e.preventDefault();celGo.focus()}return}
   if(!sheet.hidden&&e.key==='Escape'){closeSheet();return}
+  if(!sheet.hidden&&e.key==='Enter'&&e.target.classList&&e.target.classList.contains('srin')){e.preventDefault();var sb=$('[data-act=srtsave]',panel);if(sb)sb.click();return}
   if(!sheet.hidden&&e.key==='Tab'){var f=$$('button,input,[href],[tabindex]:not([tabindex="-1"])',panel).filter(function(x){return !x.disabled&&x.offsetParent!==null});if(!f.length)return;var a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
 });
