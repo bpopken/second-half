@@ -395,7 +395,7 @@ test('finish workout with a skip: sheet, Workout complete, stats', async () => {
   assert.deepEqual(await page.evaluate(overlaps, '#panel'), []);
   await page.click('#panel [data-act="fingo"]');
   await page.waitForTimeout(1500);
-  assert.match((await page.locator('#celbody').innerText()).replace(/\s+/g, ' '), /WORKOUT COMPLETE!/i);
+  assert.match((await page.locator('#celbody').innerText()).replace(/\s+/g, ' '), /DONE FOR THE DAY/i);
   assert.deepEqual(await page.evaluate(shortLastLines, '#cel'), []);
   const day = await page.evaluate((k) => Object.entries(JSON.parse(localStorage.getItem(k)).log).filter(([x]) => x.startsWith('2026-') || x.match(/^\d{4}-/)).map(([, v]) => v), KEY);
   assert.ok(day.includes(2), 'The unchecked exercise is logged as skipped');
@@ -595,3 +595,61 @@ for (const vp of WIDTHS) {
     await ctx.close();
   });
 }
+// Fix the clock to a Friday leg day so the plan has a full workout to finish.
+function fixedFriday() {
+  const R = Date; const off = new R('2026-12-11T17:30:00').getTime() - R.now();
+  class FD extends R { constructor(...a) { if (!a.length) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } }
+  window.Date = FD;
+}
+
+test('done for the day: takeover, All done stamp on Today, tap shows the exercises', async () => {
+  for (const vp of WIDTHS) {
+    const ctx = await browser.newContext({ viewport: vp });
+    await ctx.addInitScript(fixedFriday);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    await fontsReady(page);
+    await walkOnboarding(page);
+    await page.waitForTimeout(1500);
+    await dismissCelebrations(page);
+    assert.equal(await page.locator('#view .dday').count(), 0, 'No done stamp before the workout');
+    await page.click('#view details.exfold summary');
+    let sawTakeover = false;
+    while (await page.locator('#view [data-act="sall"]').count()) {
+      await page.locator('#view [data-act="sall"]').first().click();
+      await page.waitForTimeout(1500);
+      for (let i = 0; i < 8 && !(await page.locator('#cel').isHidden()); i++) {
+        const txt = (await page.locator('#celbody').innerText()).replace(/\s+/g, ' ');
+        if (/DONE FOR THE DAY/i.test(txt)) {
+          sawTakeover = true;
+          assert.match(txt, /Next up tomorrow|Tomorrow is/);
+          assert.deepEqual(await page.evaluate(shortLastLines, '#cel'), [], `takeover at ${vp.width}px`);
+          assert.deepEqual(await page.evaluate(overlaps, '#cel'), [], `takeover at ${vp.width}px`);
+        }
+        if (sawTakeover && !(await page.locator('#celgo').innerText()).match(/Next/)) assert.equal(await page.locator('#celgo').innerText(), 'Back to Today');
+        await page.click('#celgo');
+        await page.waitForTimeout(500);
+      }
+    }
+    assert.ok(sawTakeover, 'Done for the day takeover shows');
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator('#view .dday').count(), 1, 'Today shows the done stamp');
+    assert.match(await page.locator('#view .dday h1').innerText(), /DONE FOR TODAY/i);
+    assert.equal(await page.locator('#view .tgo').count(), 0, 'Start or Review button is gone');
+    assert.equal(await page.locator('#view details.exfold[open]').count(), 0, 'List starts folded');
+    assert.deepEqual(await page.evaluate(shortLastLines, '#view .dday'), [], `Today at ${vp.width}px`);
+    assert.deepEqual(await page.evaluate(overlaps, '#view .dday'), [], `Today at ${vp.width}px`);
+    await page.click('#view .dday .dtap');
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator('#view details.exfold[open]').count(), 1, 'Tap shows the exercises');
+    await page.click('#view .dday .dstamp');
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('#view details.exfold[open]').count(), 0, 'Tap again hides them');
+    await page.reload();
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator('#view .dday').count(), 1, 'Done stamp stays after a reload');
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  }
+});
