@@ -20,6 +20,10 @@ ALIAS.sort(function(a,b){return b[0].length-a[0].length});
 var ARE=new RegExp('(^|[^\\w-])('+ALIAS.map(function(a){return a[0]}).join('|')+')(?![\\w-])','gi');
 var AMAP=ALIAS.map(function(a){return [new RegExp('^(?:'+a[0]+')$','i'),a[1]]});
 function aliasId(m){for(var i=0;i<AMAP.length;i++)if(AMAP[i][0].test(m))return AMAP[i][1];return null}
+/* walking steps for a distance in a dose: about 0.75 m a step (heel-to-toe: a foot length, about 0.27 m) */
+function stepN(m){var n=m/0.75;return n>=20?Math.round(n/5)*5:Math.round(n)}
+function stChip(dose,ex){var m=/(\d+) m\b/.exec(dose||'');if(!m)return '';var n=+m[1],h=ex==='heeltoe';
+  return '<em class="stpc">'+n+' m is about '+(h?Math.round(n/0.27/5)*5+' heel-to-toe':stepN(n)+' walking')+' steps</em>'}
 function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=aliasId(m);if(!id||id===self||!EX[id])return all;return pre+'<button type="button" class="xm" data-act="ex" data-ex="'+id+'">'+m+'</button>'})}
 
 /* ---- state ---- */
@@ -562,7 +566,7 @@ function itemRow(it,day){
   var v=S.log[it.key],x=EX[it.ex],cls=v===1?' done':v===2?' skip':'';
   return '<li class="item'+cls+'"><button type="button" class="open" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'" aria-label="Open '+esc(x.n)+' guide"></button>'+
     '<div class="th"><svg data-th="'+it.ex+'" aria-hidden="true"></svg></div>'+
-    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">No equipment</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
+    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">No equipment</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(stChip(it.dose,it.ex)+tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
     '<button type="button" class="ck'+(v===2?' sk':'')+'" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+(v===1)+'" aria-label="'+esc(x.n)+(v===1?': done':v===2?': skipped':': mark done')+'"><i>'+IC.check+'</i></button>'+howTo(it).split('\u0001')[1]+'</li>';
 }
 function sessHTML(s,day){
@@ -1302,8 +1306,8 @@ function gymRender(dir){
     body='<form class="tin" data-k="'+esc(it.key)+'" data-test="'+it.test+'" data-sl="'+sl+'" data-n="'+n+'"><label class="sr" for="g'+it.test+'">Best time in seconds</label><input id="g'+it.test+'" inputmode="decimal" autocomplete="off" placeholder="'+(it.test==='d20'?'3.40':it.test==='d10'?'1.95':'5.10')+'" value="'+(cur||'')+'"><span>s</span><button type="submit" class="btn sm '+(cur?'ghost':'blue')+'">'+(cur?'Update':'Save time')+'</button></form><div class="terr" role="alert"></div>'}
   gym.innerHTML='<div class="gin"><div class="gtop"><button type="button" class="gx" data-act="gclose" aria-label="Close workout">×</button><div class="gseg" aria-hidden="true">'+seg+'</div><span class="gct">'+(GYM.i+1)+' / '+L.length+'</span></div>'+
     '<div class="gmain'+(dir?' in'+dir:'')+'"><div class="gfig"><svg data-fig="'+it.ex+'" aria-hidden="true"></svg>'+(v===1?'<span class="gdone">'+IC.check+' Done</span>':v===2?'<span class="gdone sk">Skipped</span>':'')+'</div>'+
-    (ws?'<div class="gtx"><div class="wsk">Warm-up \u00b7 '+(GYM.sub+1)+' of '+WSUB.length+'</div><h2 class="disp">'+esc(ws.n)+'</h2><div class="gdose">'+esc(ws.d)+'</div>'+(ws.secs?wsTimer():'')+(ws.runs?'<div class="wruns" role="group" aria-label="Build-up runs">'+[0,1,2].map(function(r){var on=!!(GYM.runs||[])[r];return '<button type="button" class="'+(on?'d':'')+'" data-act="wsrun" data-v="'+r+'" aria-pressed="'+on+'">'+(r+1)+'<span>'+(on?'Done':'Tap after')+'</span></button>'}).join('')+'</div>':'')+'<p class="gcue">'+esc(ws.cue)+'</p>':
-    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it))+(ws?'':(WT[it.ex]?wBox(it,GYM.k):'')+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
+    (ws?'<div class="gtx"><div class="wsk">Warm-up \u00b7 '+(GYM.sub+1)+' of '+WSUB.length+'</div><h2 class="disp">'+esc(ws.n)+'</h2><div class="gdose">'+esc(ws.d)+'</div>'+stChip(ws.d,'')+(ws.secs?wsTimer():'')+(ws.runs?'<div class="wruns" role="group" aria-label="Build-up runs">'+[0,1,2].map(function(r){var on=!!(GYM.runs||[])[r];return '<button type="button" class="'+(on?'d':'')+'" data-act="wsrun" data-v="'+r+'" aria-pressed="'+on+'">'+(r+1)+'<span>'+(on?'Done':'Tap after')+'</span></button>'}).join('')+'</div>':'')+'<p class="gcue">'+esc(ws.cue)+'</p>':
+    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+stChip(it.dose,it.ex)+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it))+(ws?'':(WT[it.ex]?wBox(it,GYM.k):'')+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
     '<p class="gcue">'+rich(x.cue,it.ex)+'</p>')+
     '<details class="gsteps"><summary>How to do it</summary><ol>'+x.s.map(function(t){return '<li>'+rich(t,it.ex)+'</li>'}).join('')+'</ol><button type="button" class="link sm" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'">Full guide</button></details></div></div>'+
     '<div class="gfoot">'+(ws&&GYM.sub<WSUB.length-1?'<div class="gup">Up next · <b>'+esc(WSUB[GYM.sub+1].n)+'</b></div>':up?'<div class="gup">Up next · <b>'+esc(EX[up.ex].n)+'</b></div>':nd===L.length?'<div class="gup">All done. Nice work.</div>':'')+
@@ -1530,7 +1534,7 @@ function exSheet(id,key){
   var v=it?S.log[it.key]:0,alt=eq==='bw'&&x.bw?x.bw:eq==='gym'&&x.gym?x.gym:'';
   var h='<div class="exfig"><svg data-fig="'+id+'" aria-hidden="true"></svg>'+(FIG.reduce()?'<button type="button" class="play" data-act="play">Play</button>':'')+'</div>'+
     '<div class="exh"><div class="cat">'+esc(CATS[x.c])+' · '+esc(x.eq==='None'?'No equipment':x.eq)+'</div><h2 class="disp">'+esc(x.n)+'</h2></div>';
-  if(it)h+='<div class="dosebox"><b>'+esc(it.dose)+'</b>'+(it.note?'<span>'+rich(it.note,id)+'</span>':'')+'</div>';
+  if(it)h+='<div class="dosebox"><b>'+esc(it.dose)+'</b>'+stChip(it.dose,it.ex)+(it.note?'<span>'+rich(it.note,id)+'</span>':'')+'</div>';
   if(alt)h+='<div class="mnote" style="background:var(--blue-soft)"><b style="color:var(--blue-ink)">With your equipment: </b>'+rich(alt,id)+'</div>';
   h+='<ol class="steps">'+x.s.map(function(s){return '<li><span>'+rich(s,id)+'</span></li>'}).join('')+'</ol>'+tlogBox(id,key);
   h+='<p class="cue">'+rich(x.cue,id)+'</p>';

@@ -1491,6 +1491,11 @@ details.exfold[open]>summary .chev{transform:rotate(90deg)}
 .mgrp.mopen .mlist small{grid-column:1;grid-row:2;text-align:left;margin:0;white-space:normal;overflow:visible}
 .mgrp.mopen .mchev{grid-column:2;grid-row:1/3;align-self:center}
 
+/* walking-steps chip under a distance dose */
+.stpc{display:inline-flex;align-items:center;font:600 13px/1.25 var(--body);font-style:normal;color:var(--blue-ink);background:var(--blue-soft);border-radius:999px;padding:7px 12px}
+.dosebox .stpc{background:var(--bg)}
+.gtx .stpc{margin-top:10px}
+
 </style>
 </head>
 <body>
@@ -2103,7 +2108,7 @@ var MODES={
     game:'Futsal is shift work. Go flat out for your shift, then sub off and breathe through your nose. Stay on your toes and keep your hips low when you defend.',
     spots:['ankles','knees','calves']},
   small:{n:'Small-sided',sub:'5v5 to 8v8, usually on turf',
-    demand:'Repeated sprints of 10 to 20 m, lots of turns and quick one- and two-touch passing. Few breaks, so your engine matters.',
+    demand:'Repeated sprints of 10 to 20 m (13 to 27 walking steps), lots of turns and quick one- and two-touch passing. Few breaks, so your engine matters.',
     game:'Small fields punish standing still. Take short sharp sprints, recover at a walk, and ask for the ball early so you can play it quickly.',
     spots:['hamstrings','groin','ankles']},
   full:{n:'Full field',sub:'11v11 on a full-size pitch',
@@ -2118,11 +2123,11 @@ var FOCUS={strength:['Strength','Heavier main lifts and an extra set.','+1 set o
 
 var EX={
   warmup:{n:'Dynamic warm-up',c:'warm',eq:'None',
-    s:['Jog easily for 3 minutes.','March with high knees, swinging the opposite arm, for 30 seconds.','Leg swings front to back and side to side, 10 each leg.','Finish with 3 build-up runs of about 30 m, roughly a basketball court. Start easy, reach about 80% by the end, walk back.'],
+    s:['Jog easily for 3 minutes.','March with high knees, swinging the opposite arm, for 30 seconds.','Leg swings front to back and side to side, 10 each leg.','Finish with 3 build-up runs of about 30 m (40 walking steps), roughly a basketball court. Start easy, reach about 80% by the end, walk back.'],
     cue:'Warm, not tired. You should be lightly sweating and moving freely.',
     why:'Structured warm-ups such as FIFA 11+, from the F\u00e9d\u00e9ration Internationale de Football Association (FIFA), have been shown to reduce injuries in amateur players. Warm muscles also sprint and cut better from the first minute.',
     ez:'Skip the build-up runs and walk briskly instead.',hd:'Add 3 short sprints with a change of direction at the end.',
-    m:{futsal:'Add quick side shuffles and a few hard cuts. Futsal starts at full speed.',full:'Make the last 2 runs 40 to 50 m, across the field.'}},
+    m:{futsal:'Add quick side shuffles and a few hard cuts. Futsal starts at full speed.',full:'Make the last 2 runs 40 to 50 m (55 to 65 walking steps), across the field.'}},
   wgs:{n:'World’s greatest stretch',c:'warm',eq:'None',
     s:['Step into a long lunge, back knee off the floor.','Put both hands on the floor inside your front foot.','Rotate and reach the arm on the front-leg side to the sky. Follow your hand with your eyes.','Hold 2 breaths, return, then switch sides. 3 to 5 each side.'],
     cue:'Squeeze the glute of your back leg to open the front of that hip.',
@@ -2370,22 +2375,22 @@ var EX={
     why:'Builds the aerobic base that helps you recover between sprints and between games.',
     ez:'Brisk walk on an incline, or an easy bike ride.',hd:'Add 10 minutes.'},
   tempo:{n:'Tempo runs',c:'run',eq:'A field or track',
-    s:['Run 100 m at a strong, smooth pace, about 70 to 75% of top speed.','Walk back 30 to 40 m or about 40 seconds.','Repeat for the set count.','Stay relaxed: loose shoulders, quick feet.'],
+    s:['Run 100 m (about 130 walking steps) at a strong, smooth pace, about 70 to 75% of top speed.','Walk back 30 to 40 m (40 to 55 steps) or about 40 seconds.','Repeat for the set count.','Stay relaxed: loose shoulders, quick feet.'],
     cue:'Fast but relaxed. You should be able to hold your form on the last rep.',
     why:'Full-field games ask you to cover ground again and again. Tempo runs build that engine without hammering your legs.',
-    ez:'Run 60 m instead of 100 m.',hd:'Cut the walk-back rest by 10 seconds.'},
+    ez:'Run 60 m (80 walking steps) instead of 100 m.',hd:'Cut the walk-back rest by 10 seconds.'},
   accel:{n:'Acceleration sprints',c:'run',eq:'A field, court or quiet road',
     s:['Start from a staggered stance, leaning forward.','Drive hard for the set distance, pushing the ground behind you.','Walk back slowly. Full rest, about 60 to 90 seconds.','Stop if you feel any tightness in a hamstring.'],
     cue:'Low and pushing for the first steps, then rise up gradually.',
     why:'Regular fast running gets your hamstrings used to sprint speeds, so game sprints are less of a shock.',
     ez:'Run at 80% instead of all-out.',hd:'Start from lying face down, or react to a clap.',
-    m:{futsal:'Futsal sprints are short. 5 to 10 m with sharp starts is what you need.',small:'Most small-sided sprints are 10 to 20 m.',full:'Add a couple of flying 20 m sprints after a run-up to train top speed.'}},
+    m:{futsal:'Futsal sprints are short. 5 to 10 m (7 to 13 walking steps) with sharp starts is what you need.',small:'Most small-sided sprints are 10 to 20 m (13 to 27 walking steps).',full:'Add a couple of flying 20 m (27 walking steps) sprints after a run-up to train top speed.'}},
   shuttle:{n:'Change-of-direction shuttle',c:'run',eq:'Two cones or markers',
-    s:['Set two markers 5 to 10 m apart.','Sprint to the far marker, plant, turn and sprint back.','Lower your hips before you plant. Short, quick steps into the turn.','Walk recovery between reps.'],
+    s:['Set two markers 5 to 10 m (7 to 13 walking steps) apart.','Sprint to the far marker, plant, turn and sprint back.','Lower your hips before you plant. Short, quick steps into the turn.','Walk recovery between reps.'],
     cue:'Slow down to speed up: brake low, then explode out.',
     why:'Many non-contact knee injuries, including ACL (anterior cruciate ligament) tears, happen while cutting, landing or stopping. Practicing good braking makes those moments safer and faster.',
     ez:'Jog it at 70% and focus on clean turns.',hd:'Turn on a signal, or carry a ball.',
-    m:{futsal:'Use 5 m. Futsal turns come thick and fast.',full:'Use 10 m, and add a longer 20 m return.'}},
+    m:{futsal:'Use 5 m (7 walking steps). Futsal turns come thick and fast.',full:'Use 10 m (13 walking steps), and add a longer 20 m (27 steps) return.'}},
   intervals:{n:'Ball intervals',c:'run',eq:'A ball and some space',
     s:['Each rep: dribble fast with turns, cuts and changes of pace.','Walk with the ball during the rest, keeping it close.','Hit the work time hard, but keep every touch under control.','Stop a set early if your touch gets sloppy.'],
     cue:'Game speed with the ball. Sloppy touches mean you are too tired.',
@@ -2413,7 +2418,7 @@ var EX={
     why:'Horizontal power is what drives your first steps. Sticking the landing trains your legs to absorb force safely.',
     ez:'Shorter jumps, and step out of the landing.',hd:'Three jumps in a row with quick rebounds.'},
   test10:{n:'10 m sprint test',c:'test',eq:'Tape measure or measured lines, a phone',
-    s:['Mark a start line and a finish line 10 m (about 11 yards) apart.','Start still, in a staggered stance with your front foot on the line.','A friend starts the stopwatch on your first movement and stops it as your chest crosses the finish. Or film it and time it from the video.','Do 3 tries with about 2 minutes of rest. Log your best time.'],
+    s:['Mark a start line and a finish line 10 m (about 11 yards, or 13 walking steps) apart.','Start still, in a staggered stance with your front foot on the line.','A friend starts the stopwatch on your first movement and stops it as your chest crosses the finish. Or film it and time it from the video.','Do 3 tries with about 2 minutes of rest. Log your best time.'],
     cue:'Same surface, same shoes, same timing method every time. That is what makes the retest fair.',
     why:'Most game sprints are short, so 10 m speed is the number that matters on the field. Small changes can be timing noise, so look for a clear gap.',
     ez:'Run it at 90% for your first try to warm into it.',hd:'Time a 20 m sprint too, from the same start.'},
@@ -2423,16 +2428,16 @@ var EX={
     why:'20 m covers the burst most game sprints need. It is long enough that small timing errors from a phone stopwatch matter less than they do over 10 m.',
     ez:'Run it at 90% for your first try to warm into it.',hd:'Time a 10 m split from the same video for your first-step speed.'},
   test5105:{n:'5-10-5 shuttle test',c:'test',eq:'Three cones, a phone',
-    s:['Set three cones in a line, 5 yards (4.6 m) apart. That\u2019s about 6 normal walking steps between cones.','Straddle the middle cone. Sprint 5 yards to one side and touch the line.','Turn, sprint 10 yards to the far line and touch it.','Turn and sprint back through the middle. Do one each direction, log your best.'],
+    s:['Set three cones in a line, 5 yards (4.6 m) apart. That\u2019s about 6 normal walking steps between cones.','Straddle the middle cone. Sprint 5 yards (6 walking steps) to one side and touch the line.','Turn, sprint 10 yards (12 walking steps) to the far line and touch it.','Turn and sprint back through the middle. Do one each direction, log your best.'],
     cue:'Low and quick through the turns. Touch each line with your hand.',
     why:'Measures how fast you brake and change direction, which is where most of futsal and small-sided play happens.',
     ez:'Jog it once to learn the pattern before the timed tries.',hd:'Start facing sideways and react to a partner\u2019s call for the direction.'},
   wallpass:{n:'Wall passing',c:'ball',eq:'A ball and a wall',
-    s:['Stand 3 to 8 m from a wall.','Pass firmly into the wall and control the rebound.','Two-touch: control, pass. Then one-touch when you are sharp.','Alternate feet every set.'],
+    s:['Stand 3 to 8 m (4 to 11 walking steps) from a wall.','Pass firmly into the wall and control the rebound.','Two-touch: control, pass. Then one-touch when you are sharp.','Alternate feet every set.'],
     cue:'Open your body to the ball. Lock your ankle for the pass.',
     why:'More touches in 10 minutes than in a whole game, and first touch is the skill that buys you time.',
     ez:'Closer to the wall, two-touch only.',hd:'Move farther back and receive across your body.',
-    m:{full:'Mix in longer driven passes from 15 m.',futsal:'Use the sole to control, then pass.'}}
+    m:{full:'Mix in longer driven passes from 15 m (20 walking steps).',futsal:'Use the sole to control, then pass.'}}
 };
 var LEVELS=['Sunday Sub','Bench Warmer','Rotation Player','Squad Regular','Starter','Engine Room','Playmaker','Vice Captain','Captain','Fan Favorite','Club Legend','Second Half Hero'];
 var ACH=[
@@ -2828,6 +2833,10 @@ ALIAS.sort(function(a,b){return b[0].length-a[0].length});
 var ARE=new RegExp('(^|[^\\w-])('+ALIAS.map(function(a){return a[0]}).join('|')+')(?![\\w-])','gi');
 var AMAP=ALIAS.map(function(a){return [new RegExp('^(?:'+a[0]+')$','i'),a[1]]});
 function aliasId(m){for(var i=0;i<AMAP.length;i++)if(AMAP[i][0].test(m))return AMAP[i][1];return null}
+/* walking steps for a distance in a dose: about 0.75 m a step (heel-to-toe: a foot length, about 0.27 m) */
+function stepN(m){var n=m/0.75;return n>=20?Math.round(n/5)*5:Math.round(n)}
+function stChip(dose,ex){var m=/(\d+) m\b/.exec(dose||'');if(!m)return '';var n=+m[1],h=ex==='heeltoe';
+  return '<em class="stpc">'+n+' m is about '+(h?Math.round(n/0.27/5)*5+' heel-to-toe':stepN(n)+' walking')+' steps</em>'}
 function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=aliasId(m);if(!id||id===self||!EX[id])return all;return pre+'<button type="button" class="xm" data-act="ex" data-ex="'+id+'">'+m+'</button>'})}
 
 /* ---- state ---- */
@@ -3370,7 +3379,7 @@ function itemRow(it,day){
   var v=S.log[it.key],x=EX[it.ex],cls=v===1?' done':v===2?' skip':'';
   return '<li class="item'+cls+'"><button type="button" class="open" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'" aria-label="Open '+esc(x.n)+' guide"></button>'+
     '<div class="th"><svg data-th="'+it.ex+'" aria-hidden="true"></svg></div>'+
-    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">No equipment</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
+    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">No equipment</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(stChip(it.dose,it.ex)+tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
     '<button type="button" class="ck'+(v===2?' sk':'')+'" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+(v===1)+'" aria-label="'+esc(x.n)+(v===1?': done':v===2?': skipped':': mark done')+'"><i>'+IC.check+'</i></button>'+howTo(it).split('\u0001')[1]+'</li>';
 }
 function sessHTML(s,day){
@@ -4110,8 +4119,8 @@ function gymRender(dir){
     body='<form class="tin" data-k="'+esc(it.key)+'" data-test="'+it.test+'" data-sl="'+sl+'" data-n="'+n+'"><label class="sr" for="g'+it.test+'">Best time in seconds</label><input id="g'+it.test+'" inputmode="decimal" autocomplete="off" placeholder="'+(it.test==='d20'?'3.40':it.test==='d10'?'1.95':'5.10')+'" value="'+(cur||'')+'"><span>s</span><button type="submit" class="btn sm '+(cur?'ghost':'blue')+'">'+(cur?'Update':'Save time')+'</button></form><div class="terr" role="alert"></div>'}
   gym.innerHTML='<div class="gin"><div class="gtop"><button type="button" class="gx" data-act="gclose" aria-label="Close workout">×</button><div class="gseg" aria-hidden="true">'+seg+'</div><span class="gct">'+(GYM.i+1)+' / '+L.length+'</span></div>'+
     '<div class="gmain'+(dir?' in'+dir:'')+'"><div class="gfig"><svg data-fig="'+it.ex+'" aria-hidden="true"></svg>'+(v===1?'<span class="gdone">'+IC.check+' Done</span>':v===2?'<span class="gdone sk">Skipped</span>':'')+'</div>'+
-    (ws?'<div class="gtx"><div class="wsk">Warm-up \u00b7 '+(GYM.sub+1)+' of '+WSUB.length+'</div><h2 class="disp">'+esc(ws.n)+'</h2><div class="gdose">'+esc(ws.d)+'</div>'+(ws.secs?wsTimer():'')+(ws.runs?'<div class="wruns" role="group" aria-label="Build-up runs">'+[0,1,2].map(function(r){var on=!!(GYM.runs||[])[r];return '<button type="button" class="'+(on?'d':'')+'" data-act="wsrun" data-v="'+r+'" aria-pressed="'+on+'">'+(r+1)+'<span>'+(on?'Done':'Tap after')+'</span></button>'}).join('')+'</div>':'')+'<p class="gcue">'+esc(ws.cue)+'</p>':
-    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it))+(ws?'':(WT[it.ex]?wBox(it,GYM.k):'')+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
+    (ws?'<div class="gtx"><div class="wsk">Warm-up \u00b7 '+(GYM.sub+1)+' of '+WSUB.length+'</div><h2 class="disp">'+esc(ws.n)+'</h2><div class="gdose">'+esc(ws.d)+'</div>'+stChip(ws.d,'')+(ws.secs?wsTimer():'')+(ws.runs?'<div class="wruns" role="group" aria-label="Build-up runs">'+[0,1,2].map(function(r){var on=!!(GYM.runs||[])[r];return '<button type="button" class="'+(on?'d':'')+'" data-act="wsrun" data-v="'+r+'" aria-pressed="'+on+'">'+(r+1)+'<span>'+(on?'Done':'Tap after')+'</span></button>'}).join('')+'</div>':'')+'<p class="gcue">'+esc(ws.cue)+'</p>':
+    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+stChip(it.dose,it.ex)+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it))+(ws?'':(WT[it.ex]?wBox(it,GYM.k):'')+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
     '<p class="gcue">'+rich(x.cue,it.ex)+'</p>')+
     '<details class="gsteps"><summary>How to do it</summary><ol>'+x.s.map(function(t){return '<li>'+rich(t,it.ex)+'</li>'}).join('')+'</ol><button type="button" class="link sm" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'">Full guide</button></details></div></div>'+
     '<div class="gfoot">'+(ws&&GYM.sub<WSUB.length-1?'<div class="gup">Up next · <b>'+esc(WSUB[GYM.sub+1].n)+'</b></div>':up?'<div class="gup">Up next · <b>'+esc(EX[up.ex].n)+'</b></div>':nd===L.length?'<div class="gup">All done. Nice work.</div>':'')+
@@ -4338,7 +4347,7 @@ function exSheet(id,key){
   var v=it?S.log[it.key]:0,alt=eq==='bw'&&x.bw?x.bw:eq==='gym'&&x.gym?x.gym:'';
   var h='<div class="exfig"><svg data-fig="'+id+'" aria-hidden="true"></svg>'+(FIG.reduce()?'<button type="button" class="play" data-act="play">Play</button>':'')+'</div>'+
     '<div class="exh"><div class="cat">'+esc(CATS[x.c])+' · '+esc(x.eq==='None'?'No equipment':x.eq)+'</div><h2 class="disp">'+esc(x.n)+'</h2></div>';
-  if(it)h+='<div class="dosebox"><b>'+esc(it.dose)+'</b>'+(it.note?'<span>'+rich(it.note,id)+'</span>':'')+'</div>';
+  if(it)h+='<div class="dosebox"><b>'+esc(it.dose)+'</b>'+stChip(it.dose,it.ex)+(it.note?'<span>'+rich(it.note,id)+'</span>':'')+'</div>';
   if(alt)h+='<div class="mnote" style="background:var(--blue-soft)"><b style="color:var(--blue-ink)">With your equipment: </b>'+rich(alt,id)+'</div>';
   h+='<ol class="steps">'+x.s.map(function(s){return '<li><span>'+rich(s,id)+'</span></li>'}).join('')+'</ol>'+tlogBox(id,key);
   h+='<p class="cue">'+rich(x.cue,id)+'</p>';

@@ -456,3 +456,44 @@ test('no health data in server writes', async () => {
   assert.deepEqual(errors, [], 'Page errors:\n' + errors.join('\n'));
   await ctx.close();
 });
+
+// Distances show walking steps: a chip under any dose in metres, and step counts in the guide text.
+for (const vp of WIDTHS) {
+  test(`distance doses show a walking-steps chip at ${vp.width}px`, async () => {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    assert.ok(await fontsReady(page), 'Fonts did not load');
+    await walkOnboarding(page);
+    await page.waitForTimeout(1000);
+    const week = page.locator('[data-act=tab][data-v=week]:visible').first();
+    await week.click();
+    await page.waitForTimeout(500);
+    const days = await page.$$eval('#view [data-act=day]', (e) => e.map((x) => x.getAttribute('data-v')));
+    let found = 0;
+    for (const d of days) {
+      await week.click();
+      await page.waitForTimeout(300);
+      await page.locator(`#view [data-act=day][data-v="${d}"]`).first().click();
+      await page.waitForTimeout(500);
+      await page.evaluate(() => document.querySelectorAll('#view details').forEach((x) => { x.open = true; }));
+      const items = await page.$$eval('#view .item', (els) => els.map((e) => ({ dose: (e.querySelector('.ds') || {}).textContent || '', chip: (e.querySelector('.stpc') || {}).textContent || '' })));
+      for (const it of items) {
+        if (/\d+ m\b/.test(it.dose)) {
+          found++;
+          assert.match(it.chip, /^\d+ m is about \d+ (walking|heel-to-toe) steps$/, 'Missing steps chip for ' + it.dose);
+        } else assert.equal(it.chip, '', 'Chip on a dose with no distance: ' + it.dose);
+      }
+      assert.deepEqual(await page.evaluate(overlaps, '#view'), []);
+      assert.deepEqual(await page.evaluate(shortLastLines, '#view .items, #view .item'), []);
+    }
+    assert.ok(found > 0, 'Expected at least one distance dose this week');
+    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'ox'; b.setAttribute('data-act', 'ex'); b.setAttribute('data-ex', 'tempo'); document.querySelector('#view').appendChild(b); b.click(); });
+    await page.waitForTimeout(500);
+    const txt = (await page.locator('#panel .steps').innerText()).replace(/ /g, ' ');
+    assert.match(txt, /Run 100 m \(about 130 walking steps\)/);
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  });
+}
