@@ -70,26 +70,40 @@ test('main tabs open with no console errors', async () => {
   await ctx.close();
 });
 
-test('tapping the Tomorrow row opens the next day', async () => {
-  const ctx = await browser.newContext({ viewport: WIDTHS[0] });
+test('tapping the Tomorrow row opens the next day, from its label or its title, at every width', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[0], hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(APP);
   await walkOnboarding(page);
   await page.waitForTimeout(2000);
-  const row = page.locator('#view button.upnext');
-  await row.scrollIntoViewIfNeeded();
-  assert.match(await row.locator('.mut').textContent(), /^Tomorrow$/);
-  const title = (await row.locator('b').textContent()).trim();
-  const target = await row.getAttribute('data-v');
-  await row.click();
-  await page.waitForTimeout(600);
-  assert.match(await page.locator('#view .datenav .dl').textContent(), /^Tomorrow/, 'Should land on tomorrow');
-  assert.ok((await page.evaluate(() => window.scrollY)) < 5, 'Should scroll to the top of the day');
-  assert.ok((await page.locator('#view').textContent()).toUpperCase().includes(title.toUpperCase()), 'Tomorrow should show its session: ' + title);
-  // The next row now points one day further on.
-  const next = await page.locator('#view button.upnext').getAttribute('data-v');
-  assert.equal(new Date(next) - new Date(target), 86400000);
+  const today = await page.locator('#view button.upnext').getAttribute('data-v');
+  // Tap the "Tomorrow" label, then the session title under it, then the arrow, at each phone width.
+  for (const vp of WIDTHS) {
+    for (const part of ['.mut', 'b', '.chev']) {
+      await page.setViewportSize(vp);
+      await page.click('#tabs [data-act="tab"][data-v="today"]');
+      await page.waitForTimeout(500);
+      const row = page.locator('#view button.upnext');
+      await row.scrollIntoViewIfNeeded();
+      assert.equal(await row.getAttribute('data-v'), today);
+      assert.match(await row.locator('.mut').textContent(), /^Tomorrow$/);
+      const title = (await row.locator('b').textContent()).trim();
+      const box = await row.locator(part).boundingBox();
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      // Nothing (tab bar, toast, other card) may sit on top of the row where it is tapped.
+      const hit = await page.evaluate(([px, py]) => { const e = document.elementFromPoint(px, py); return !!(e && e.closest('button.upnext')); }, [x, y]);
+      assert.ok(hit, `${vp.width}px: the ${part} part of the Tomorrow row is covered`);
+      await page.touchscreen.tap(x, y);
+      await page.waitForTimeout(600);
+      assert.match(await page.locator('#view .datenav .dl').textContent(), /^Tomorrow/, `${vp.width}px: tapping ${part} should land on tomorrow`);
+      assert.ok((await page.evaluate(() => window.scrollY)) < 5, 'Should scroll to the top of the day');
+      assert.ok((await page.locator('#view').textContent()).toUpperCase().includes(title.toUpperCase()), 'Tomorrow should show its session: ' + title);
+      // The next row now points one day further on.
+      const next = await page.locator('#view button.upnext').getAttribute('data-v');
+      assert.equal(new Date(next) - new Date(today), 86400000);
+    }
+  }
   assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
   await ctx.close();
 });
