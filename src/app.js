@@ -12,7 +12,7 @@ var ALIAS=[['single-leg balance','slstand'],['heel and toe walks?','heeltoe'],['
  ['recovery walks?','walk'],['goblet squats?','squat'],['barbell back squats?','squat'],['bodyweight squats?','squat'],['romanian deadlifts?','rdl'],['rdls?','rdl'],
  ['bulgarian split squats?','split'],['split squats?','split'],['step-ups?','stepup'],['single-leg glute bridges?','bridge'],['glute bridges?','bridge'],['two-leg bridges?','bridge'],
  ['calf raises?','calf'],['nordic hamstring curls?','nordic'],['nordics?','nordic'],['copenhagen planks?','copenhagen'],['copenhagens?','copenhagen'],
- ['single-leg reach(?:es)?','balance'],['push-ups?','pushup'],['dumbbell rows?','row'],['towel rows?','row'],['dead bugs?','deadbug'],['snap-downs?','snapdown'],
+ ['single-leg reach(?:es)?','balance'],['push-ups?','pushup'],['dumbbell rows?','row'],['towel rows?','row'],['dead bugs?','deadbug'],['planks?','plank'],['snap-downs?','snapdown'],
  ['squat jumps?','squatjump'],['skater hops?','skater'],['line hops','linehops'],['ankle hops','pogo'],['easy runs?','zone2'],['zone 2','zone2'],['tempo runs?','tempo'],
  ['acceleration sprints?','accel'],['build-up runs?','accel'],['build-ups','accel'],['strides','accel'],['change-of-direction shuttles?','shuttle'],['shuttles?','shuttle'],
  ['ball intervals?','intervals'],['defensive shuffles?','shuffle'],['side shuffles?','shuffle'],['close-control dribbling','dribbling'],['dribbling','dribbling'],['ball mastery','touches'],['wall passing','wallpass'],['wall passes','wallpass']];
@@ -116,7 +116,7 @@ function cleanAdj(a){
   var r={title:str(a.title,40),head:str(a.head,60),why:str(a.why,200),mins:a.mins!=null?clamp(a.mins,0,180):null,note:str(a.note,400),off:!!a.off,all:!!a.all,drop:exl(a.drop),dose:{},swap:{},add:[]};
   if(a.load!=null)r.load=clamp(a.load,0,5);
   if(a.text)r.text=str(a.text,200);
-  if(a.sw&&typeof a.sw==='object'){r.sw={};Object.keys(a.sw).forEach(function(e){var v=a.sw[e];if(!okx(e)||!v||!okx(v.from))return;var o={from:v.from,base:okx(v.base)?v.base:v.from,add:!!v.add};if(v.prev&&okx(v.prev.ex))o.prev={ex:v.prev.ex,dose:str(v.prev.dose,40),note:str(v.prev.note,160)};r.sw[e]=o})}
+  if(a.sw&&typeof a.sw==='object'){r.sw={};Object.keys(a.sw).forEach(function(e){var v=a.sw[e];if(!okx(e)||!v||!okx(v.from))return;var o={from:v.from,base:okx(v.base)?v.base:v.from,add:!!v.add,easy:v.easy?1:0};if(v.prev&&okx(v.prev.ex))o.prev={ex:v.prev.ex,dose:str(v.prev.dose,40),note:str(v.prev.note,160)};r.sw[e]=o})}
   if(a.dose&&typeof a.dose==='object')Object.keys(a.dose).forEach(function(e){if(okx(e))r.dose[e]=str(a.dose[e],40)});
   if(a.swap&&typeof a.swap==='object')Object.keys(a.swap).forEach(function(e){var v=a.swap[e];if(okx(e)&&v&&okx(v.ex))r.swap[e]={ex:v.ex,dose:str(v.dose,40),note:str(v.note,160)}});
   if(Array.isArray(a.add))a.add.slice(0,12).forEach(function(x){if(x&&okx(x.ex)){var o={ex:x.ex,dose:str(x.dose,40),note:str(x.note,160),at:x.at==='start'?'start':x.at==='afterwarm'?'afterwarm':'end'};if(['d10','d20','a5105'].indexOf(x.test)>=0)o.test=x.test;var nm=str(x.nm||x.name,48);if(nm)o.nm=nm;r.add.push(o)}});
@@ -562,7 +562,7 @@ function itemRow(it,day){
   var v=S.log[it.key],x=EX[it.ex],cls=v===1?' done':v===2?' skip':'';
   return '<li class="item'+cls+'"><button type="button" class="open" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'" aria-label="Open '+esc(x.n)+' guide"></button>'+
     '<div class="th"><svg data-th="'+it.ex+'" aria-hidden="true"></svg></div>'+
-    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">No equipment</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
+    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">'+(swInfo(it,it.key.split('|')[0]).easy?'Easier':'No equipment')+'</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
     '<button type="button" class="ck'+(v===2?' sk':'')+'" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+(v===1)+'" aria-label="'+esc(x.n)+(v===1?': done':v===2?': skipped':': mark done')+'"><i>'+IC.check+'</i></button>'+howTo(it).split('\u0001')[1]+'</li>';
 }
 function sessHTML(s,day){
@@ -953,12 +953,15 @@ function gymPill(day,k){if(!gymDayOK(day))return '';var on=!!day.gymOn,n=0;if(on
 
 /* ---- EQUIPMENT-FREE SWAPS ---- */
 var NOEQ={bbsquat:['bwsquat','split','stepup'],legpress:['split','bwsquat','stepup'],squat:['bwsquat','split','stepup'],rdl:['bridge','nordic'],legcurl:['bridge','nordic'],row:['bprow']};
+var EASY={plank:'deadbug'};
+function easyDose(d){return d.replace(/\d+ s$/,'6 each side')}
 var BIKE={zone2:'bikeeasy',tempo:'biketempo',intervals:'bikeint'};
 var NOEQD={biketempo:'8 \u00d7 30 s strong, 60 s easy',bikeint:'8 \u00d7 20 s hard, 40 s easy',bwsquat:'3 \u00d7 15, 3 seconds down',split:'3 \u00d7 10 each leg, 3 seconds down',stepup:'3 \u00d7 10 each leg',bridge:'3 \u00d7 12 each leg',nordic:'2 \u00d7 4',bprow:'3 \u00d7 12 each arm'};
 function swOpts(it,k){var L=NOEQ[it.ex];if(!L)return [];var d=plan(k),have=d?d.list.map(function(x){return x.ex}):[];return L.filter(function(e){return EX[e]&&have.indexOf(e)<0})}
 function swInfo(it,k){var a=S.adj[k];return a&&!a.off&&a.sw&&a.sw[it.ex]?a.sw[it.ex]:null}
 function swBtn(it,k){if(!it.key||it.test)return '';var si=swInfo(it,k);
-  if(si)return '<button type="button" class="swb" data-act="swundo" data-k="'+esc(it.key)+'"><span aria-hidden="true">\u21c4</span> '+(S.flags['gym:'+k]?'Use the gym version':'Use equipment')+'</button>';
+  if(si)return '<button type="button" class="swb" data-act="swundo" data-k="'+esc(it.key)+'"><span aria-hidden="true">\u21c4</span> '+(si.easy?'Back to the '+esc(EX[si.from].n.toLowerCase()):S.flags['gym:'+k]?'Use the gym version':'Use equipment')+'</button>';
+  if(EASY[it.ex]&&EX[EASY[it.ex]])return '<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+EASY[it.ex]+'" aria-label="Switch to the easier '+esc(EX[EASY[it.ex]].n.toLowerCase())+'"><span aria-hidden="true">\u21c4</span> Easier: '+esc(EX[EASY[it.ex]].n.toLowerCase())+'</button>';
   var bk=BIKE[it.ex]&&EX[BIKE[it.ex]]?'<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+BIKE[it.ex]+'" aria-label="Swap for a bike version"><span aria-hidden="true">\u21c4</span> Bike instead</button>':'';
   var O=swOpts(it,k);
   return bk+(O.length?'<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+O[0]+'" aria-label="Switch to '+esc(EX[O[0]].n)+', no equipment"><span aria-hidden="true">\u21c4</span> No equipment</button>':'')}
@@ -967,7 +970,7 @@ function swDo(key,to){
   var a=S.adj[k]||cleanAdj({});if(a.off){a=cleanAdj({})}a.sw=a.sw||{};
   var base=from,isAdd=false;Object.keys(a.swap).forEach(function(b){if(a.swap[b].ex===from)base=b});
   var ai=-1;a.add.forEach(function(x,i){if(x.ex===from)ai=i});
-  var rec={from:from,base:base,add:ai>=0},nd={ex:to,dose:NOEQD[to]||it.dose,note:''};
+  var ez=EASY[from]===to,rec={from:from,base:base,add:ai>=0,easy:ez?1:0},nd={ex:to,dose:ez?easyDose(it.dose):NOEQD[to]||it.dose,note:''};
   if(ai>=0){rec.prev={ex:a.add[ai].ex,dose:a.add[ai].dose,note:a.add[ai].note};a.add[ai]=Object.assign({},a.add[ai],nd)}
   else{rec.prev=a.swap[base]?Object.assign({},a.swap[base]):null;a.swap[base]=nd}
   a.sw[to]=rec;S.adj[k]=a;save();closeSheet();if(gym&&!gym.hidden)gymRender();else{var y=scrollY;render();scrollTo(0,y)}
@@ -1538,6 +1541,7 @@ function exSheet(id,key){
   h+=evHTML(id);
   if(x.m&&x.m[mode])h+='<div class="mnote"><b>For '+esc(MODES[mode].n.toLowerCase())+': </b>'+rich(x.m[mode],id)+'</div>';
   h+='<div class="vary"><div><h3>Easier</h3><p>'+rich(x.ez,id)+'</p></div><div><h3>Harder</h3><p>'+rich(x.hd,id)+'</p></div></div>';
+  if(it&&EASY[id]&&EX[EASY[id]]&&!swInfo(it,it.key.split('|')[0]))h+='<button type="button" class="btn ghost ezsw" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+EASY[id]+'"><span aria-hidden="true">\u21c4</span> Use the easier '+esc(EX[EASY[id]].n.toLowerCase())+' today</button>';
   if(it)h+='<div class="shacts"><button type="button" class="btn '+(v===1?'ghost':'blue')+'" data-act="ck" data-k="'+esc(it.key)+'" data-close="1">'+(v===1?'Mark not done':'Mark done')+'</button><button type="button" class="btn ghost" data-act="skip" data-k="'+esc(it.key)+'">'+(v===2?'Unskip':'Skip today')+'</button></div>';
   openSheet(h,x.n);
   var s=$('svg[data-fig]',panel);sheetFig=FIG.mount(s,MOVES[id],{observe:false});

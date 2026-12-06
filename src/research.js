@@ -73,6 +73,7 @@ var EVD={
   srt:{l:1,t:'This is the sitting-rising test. Each point gained was linked to about 21% better survival in adults 51 to 80. It is a link, not proof of cause.',r:['brito2014']},
   squathold:{l:0,t:'Builds the hip and ankle range you need to get down to and up from the floor. Little direct research on the hold itself.',r:['brito2014']},
   tgu:{l:0,t:'A whole-body strength and stability drill for getting up and down. Popular with coaches, with little direct research.',r:['lauersen2018']},
+  plank:{l:1,t:'Core training improves power, speed and balance in soccer players, and prevention programmes that include core work lowered knee injuries. The core part alone is hard to separate out.',r:['luo2023','core2022']},
   deadbug:{l:1,t:'Core training improves power, speed and balance in soccer players, and prevention programmes that include core work lowered knee injuries. The core part alone is hard to separate out.',r:['luo2023','core2022']},
   pushup:{l:0,t:'General upper-body strength for shielding and holding off defenders. Strength training lowers injury rates across sports.',r:['lauersen2018']},
   row:{l:0,t:'General upper-back strength for posture and shielding. Strength training lowers injury rates across sports.',r:['lauersen2018']},

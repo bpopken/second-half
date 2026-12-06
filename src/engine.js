@@ -120,7 +120,7 @@ var ENG=(function(){
     var s=lift(c,-1+(mini?-1:0)),items=[];
     items.push(it('pushup',s+X+'8 to 12',TANK[c.ph]));
     items.push(it('row',s+X+'10',c.equip==='bw'?EX.row.bw:TANK[c.ph]));
-    if(!mini&&c.len>=35)items.push(it('deadbug',s+X+'6 each side'));
+    if(!mini&&c.len>=35)items.push(it('plank',s+X+['20 s','30 s','40 s','20 s'][c.ph]));
     return items;
   }
   function proof(c,light){
