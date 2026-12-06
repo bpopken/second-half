@@ -594,7 +594,7 @@ for (const vp of WIDTHS) {
       await page.locator(`#view [data-act=day][data-v="${d}"]`).first().click();
       await page.waitForTimeout(500);
       await page.evaluate(() => document.querySelectorAll('#view details').forEach((x) => { x.open = true; }));
-      const items = await page.$$eval('#view .item', (els) => els.map((e) => ({ dose: (e.querySelector('.ds') || {}).textContent || '', chip: (e.querySelector('.stpc') || {}).textContent || '' })));
+      const items = await page.$$eval('#view .item', (els) => els.map((e) => ({ dose: ((e.querySelector('.ds') || {}).textContent || '').replace(/\u00a0/g, ' '), chip: ((e.querySelector('.stpc') || {}).textContent || '').replace(/\u00a0/g, ' ') })));
       for (const it of items) {
         if (/\d+ m\b/.test(it.dose)) {
           found++;
