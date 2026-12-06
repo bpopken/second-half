@@ -413,7 +413,7 @@ test('finish workout with a skip: sheet, Workout complete, stats', async () => {
   assert.deepEqual(await page.evaluate(overlaps, '#panel'), []);
   await page.click('#panel [data-act="fingo"]');
   await page.waitForTimeout(1500);
-  assert.match((await page.locator('#celbody').innerText()).replace(/\s+/g, ' '), /WORKOUT COMPLETE!/i);
+  assert.match((await page.locator('#celbody').innerText()).replace(/\s+/g, ' '), /DONE FOR THE DAY/i);
   assert.deepEqual(await page.evaluate(shortLastLines, '#cel'), []);
   const day = await page.evaluate((k) => Object.entries(JSON.parse(localStorage.getItem(k)).log).filter(([x]) => x.startsWith('2026-') || x.match(/^\d{4}-/)).map(([, v]) => v), KEY);
   assert.ok(day.includes(2), 'The unchecked exercise is logged as skipped');
@@ -568,6 +568,166 @@ test('sit-to-rise score: type it in a number box, half points, checks the entry'
     await page.locator('#view [data-act="srtlog"]').first().click();
     await page.waitForTimeout(500);
     assert.equal(await page.inputValue('#panel .srin'), '8.5');
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  }
+});
+
+// Distances show walking steps: a chip under any dose in metres, and step counts in the guide text.
+for (const vp of WIDTHS) {
+  test(`distance doses show a walking-steps chip at ${vp.width}px`, async () => {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    assert.ok(await fontsReady(page), 'Fonts did not load');
+    await walkOnboarding(page);
+    await page.waitForTimeout(1000);
+    const week = page.locator('[data-act=tab][data-v=week]:visible').first();
+    await week.click();
+    await page.waitForTimeout(500);
+    const days = await page.$$eval('#view [data-act=day]', (e) => e.map((x) => x.getAttribute('data-v')));
+    let found = 0;
+    for (const d of days) {
+      await week.click();
+      await page.waitForTimeout(300);
+      await page.locator(`#view [data-act=day][data-v="${d}"]`).first().click();
+      await page.waitForTimeout(500);
+      await page.evaluate(() => document.querySelectorAll('#view details').forEach((x) => { x.open = true; }));
+      const items = await page.$$eval('#view .item', (els) => els.map((e) => ({ dose: (e.querySelector('.ds') || {}).textContent || '', chip: (e.querySelector('.stpc') || {}).textContent || '' })));
+      for (const it of items) {
+        if (/\d+ m\b/.test(it.dose)) {
+          found++;
+          assert.match(it.chip, /^About \d+ (walking|heel-to-toe) steps$/, 'Missing steps chip for ' + it.dose);
+        } else assert.equal(it.chip, '', 'Chip on a dose with no distance: ' + it.dose);
+      }
+      assert.deepEqual((await page.evaluate(overlaps, '#view')).filter((o) => !/Best time in seconds/.test(o)), []); // that label is screen-reader only
+      assert.deepEqual((await page.evaluate(shortLastLines, '#view')).filter((h) => /walking steps/.test(h.text)), []);
+    }
+    assert.ok(found > 0, 'Expected at least one distance dose this week');
+    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'ox'; b.setAttribute('data-act', 'ex'); b.setAttribute('data-ex', 'tempo'); document.querySelector('#view').appendChild(b); b.click(); });
+    await page.waitForTimeout(500);
+    const txt = (await page.locator('#panel .steps').innerText()).replace(/ /g, ' ');
+    assert.match(txt, /Run 100 m \(about 130 walking steps\)/);
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  });
+}
+// Fix the clock to a Friday leg day so the plan has a full workout to finish.
+function fixedFriday() {
+  const R = Date; const off = new R('2026-12-11T17:30:00').getTime() - R.now();
+  class FD extends R { constructor(...a) { if (!a.length) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } }
+  window.Date = FD;
+}
+
+test('done for the day: takeover, All done stamp on Today, tap shows the exercises', async () => {
+  for (const vp of WIDTHS) {
+    const ctx = await browser.newContext({ viewport: vp });
+    await ctx.addInitScript(fixedFriday);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    await fontsReady(page);
+    await walkOnboarding(page);
+    await page.waitForTimeout(1500);
+    await dismissCelebrations(page);
+    assert.equal(await page.locator('#view .dday').count(), 0, 'No done stamp before the workout');
+    await page.click('#view details.exfold summary');
+    let sawTakeover = false;
+    while (await page.locator('#view [data-act="sall"]').count()) {
+      await page.locator('#view [data-act="sall"]').first().click();
+      await page.waitForTimeout(1500);
+      for (let i = 0; i < 8 && !(await page.locator('#cel').isHidden()); i++) {
+        const txt = (await page.locator('#celbody').innerText()).replace(/\s+/g, ' ');
+        if (/DONE FOR THE DAY/i.test(txt)) {
+          sawTakeover = true;
+          assert.match(txt, /Next up tomorrow|Tomorrow is/);
+          assert.deepEqual(await page.evaluate(shortLastLines, '#cel'), [], `takeover at ${vp.width}px`);
+          assert.deepEqual(await page.evaluate(overlaps, '#cel'), [], `takeover at ${vp.width}px`);
+        }
+        if (sawTakeover && !(await page.locator('#celgo').innerText()).match(/Next/)) assert.equal(await page.locator('#celgo').innerText(), 'Back to Today');
+        await page.click('#celgo');
+        await page.waitForTimeout(500);
+      }
+    }
+    assert.ok(sawTakeover, 'Done for the day takeover shows');
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator('#view .dday').count(), 1, 'Today shows the done stamp');
+    assert.match(await page.locator('#view .dday h1').innerText(), /DONE FOR TODAY/i);
+    assert.equal(await page.locator('#view .tgo').count(), 0, 'Start or Review button is gone');
+    assert.equal(await page.locator('#view details.exfold[open]').count(), 0, 'List starts folded');
+    assert.deepEqual(await page.evaluate(shortLastLines, '#view .dday'), [], `Today at ${vp.width}px`);
+    assert.deepEqual(await page.evaluate(overlaps, '#view .dday'), [], `Today at ${vp.width}px`);
+    await page.click('#view .dday .dtap');
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator('#view details.exfold[open]').count(), 1, 'Tap shows the exercises');
+    await page.click('#view .dday .dstamp');
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('#view details.exfold[open]').count(), 0, 'Tap again hides them');
+    await page.reload();
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator('#view .dday').count(), 1, 'Done stamp stays after a reload');
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  }
+});
+
+test('player rating: 7 labeled steps vs your league, change question after each cycle, old 1-10 kept', async () => {
+  for (const vp of WIDTHS) {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    await fontsReady(page);
+    await walkOnboarding(page); // picks 5, "A bit above most"
+    await page.waitForTimeout(1200);
+    let s = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+    assert.equal(s.flags['lr:0'], 5, 'Onboarding saves the league rating');
+    assert.equal(s.flags['rate:0'], undefined, 'No old-scale rating from new onboarding');
+    // Pretend the first cycle started 29 days ago (the recap opens by itself) and an old 1-10 rating exists.
+    await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); const d = new Date(); d.setDate(d.getDate() - 29);
+      s.cyc[0].start = d.toISOString().slice(0, 10); s.flags['rate:0'] = 6; s.updated = Date.now(); localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    await dismissCelebrations(page);
+    for (let i = 0; i < 10 && !(await page.locator('#wrapd:not([hidden])').count()); i++) { await dismissCelebrations(page); await page.waitForTimeout(500); }
+    assert.equal(await page.locator('#wrapd:not([hidden])').count(), 1, 'Cycle recap opened');
+    for (let i = 0; i < 10 && !(await page.locator('#wrapd .lad').count()); i++) {
+      await page.locator('#wrapd .wrs').click({ position: { x: 4, y: 4 } });
+      await page.waitForTimeout(500);
+    }
+    // Change question.
+    assert.match(await page.locator('#wrapd .wrs').innerText(), /How have\s+you changed\s+as a player/i);
+    assert.equal(await page.locator('#wrapd .lad button').count(), 7);
+    assert.equal(await page.locator('#wrapd [data-act="wrnext"]').count(), 0, 'Next waits for an answer');
+    await page.click('#wrapd [data-act="wrchg"][data-v="2"]');
+    await page.waitForTimeout(500);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#wrapd'), []);
+    assert.deepEqual(await page.evaluate(overlaps, '#wrapd'), []);
+    await page.click('#wrapd [data-act="wrnext"]');
+    await page.waitForTimeout(600);
+    // League rating.
+    assert.match(await page.locator('#wrapd .wrs').innerText(), /players in your league/i);
+    await page.click('#wrapd [data-act="wrrate"][data-v="6"]');
+    await page.waitForTimeout(500);
+    assert.match(await page.locator('#wrapd .wrsm').first().innerText(), /Up from a bit above most when you started/);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#wrapd'), []);
+    assert.deepEqual(await page.evaluate(overlaps, '#wrapd'), []);
+    s = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+    assert.equal(s.flags['chg:1'], 2);
+    assert.equal(s.flags['lr:1'], 6);
+    await page.click('#wrapd [data-act="wrclose"]');
+    await page.waitForTimeout(600);
+    await dismissCelebrations(page);
+    // Progress: new bars, the change call, and the old 1-10 rating kept apart.
+    await page.click('#tabs [data-act="tab"][data-v="progress"]');
+    await page.waitForTimeout(800);
+    const sec = page.locator('#view .rateh');
+    assert.equal(await sec.locator('.rbars:not(.sm) .rb').count(), 2);
+    assert.match(await sec.locator('.rchg').innerText(), /Cycle 1\s*\+2\s*better/i);
+    assert.match(await sec.locator('.rold').innerText(), /old 1 to 10 scale[\s\S]*6/i);
+    assert.deepEqual(await page.evaluate(overlaps, '#view .rateh'), []);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#view .rateh'), []);
     assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
     await ctx.close();
   }

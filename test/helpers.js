@@ -104,7 +104,7 @@ const CHOICES = {
   mode: ['[data-f="mode"][data-v="futsal"]'],
   games: ['[data-act="gday"][data-i="1"]'],
   body: ['[data-act="spot"][data-v="calves"]'],
-  rate: ['[data-f="rate"][data-v="6"]'],
+  rate: ['[data-f="lr"][data-v="5"]'],
 };
 
 async function fontsReady(page) {
