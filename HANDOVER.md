@@ -10,7 +10,9 @@ Soccer and futsal training for grown-ups. Built by Ben Popken with Claude Code. 
 
 ## How the code is built
 One self-contained HTML file. Source lives in `src/`, and `build.py` inlines it into `index.html`:
-`fig.js` (stick-figure engine), `moves.js` (exercise animations), `scene.js` (intro court story), `data.js` (exercises, focus tracks), `engine.js` (plan generation), `research.js` (sources and evidence ratings), `app.js` (state, screens, sync), `style.css`, `index.html`.
+`fig.js` (stick-figure engine), `moves.js` (exercise animations), `data.js` (exercises, focus tracks), `engine.js` (plan generation), `research.js` (sources and evidence ratings), `app.js` (state, screens, sync), `style.css`, `index.html`.
+
+`archive/` holds code taken out of the app but kept for reuse (the intro court story, `scene.js`). It is not built; `archive/README.md` says how to restore it.
 
 - Build: `python3 build.py`, then commit `index.html` with the source.
 - Republish the artifact to the same slug, never a new one.
