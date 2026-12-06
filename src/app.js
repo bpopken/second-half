@@ -23,7 +23,7 @@ function aliasId(m){for(var i=0;i<AMAP.length;i++)if(AMAP[i][0].test(m))return A
 /* walking steps for a distance in a dose: about 0.75 m a step (heel-to-toe: a foot length, about 0.27 m) */
 function stepN(m){var n=m/0.75;return n>=20?Math.round(n/5)*5:Math.round(n)}
 function stChip(dose,ex){var m=/(\d+) m\b/.exec(dose||'');if(!m)return '';var n=+m[1],h=ex==='heeltoe';
-  return '<em class="stpc">'+n+' m is about '+(h?Math.round(n/0.27/5)*5+' heel-to-toe':stepN(n)+' walking')+' steps</em>'}
+  return '<em class="stpc" title="'+n+' m">About '+(h?Math.round(n/0.27/5)*5+' heel-to-toe':stepN(n)+' walking')+' steps</em>'}
 function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=aliasId(m);if(!id||id===self||!EX[id])return all;return pre+'<button type="button" class="xm" data-act="ex" data-ex="'+id+'">'+m+'</button>'})}
 
 /* ---- state ---- */

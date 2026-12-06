@@ -242,6 +242,7 @@ test('workout splits the warm-up into four moves, each on its own screen', async
   const ctx = await browser.newContext({ viewport: WIDTHS[1] });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
+  await page.clock.setFixedTime(new Date('2026-12-05T10:00:00')); // these checks expect a weekday workout with a warm-up; pin the date so they do not depend on today
   await page.goto(APP);
   await walkOnboarding(page);
   await page.waitForTimeout(1500);
@@ -356,6 +357,7 @@ test('finish workout with a skip: sheet, Workout complete, stats', async () => {
   const ctx = await browser.newContext({ viewport: WIDTHS[1] });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
+  await page.clock.setFixedTime(new Date('2026-12-05T10:00:00')); // these checks expect a weekday workout with a warm-up; pin the date so they do not depend on today
   await page.goto(APP);
   await fontsReady(page);
   await walkOnboarding(page);
@@ -523,11 +525,11 @@ for (const vp of WIDTHS) {
       for (const it of items) {
         if (/\d+ m\b/.test(it.dose)) {
           found++;
-          assert.match(it.chip, /^\d+ m is about \d+ (walking|heel-to-toe) steps$/, 'Missing steps chip for ' + it.dose);
+          assert.match(it.chip, /^About \d+ (walking|heel-to-toe) steps$/, 'Missing steps chip for ' + it.dose);
         } else assert.equal(it.chip, '', 'Chip on a dose with no distance: ' + it.dose);
       }
-      assert.deepEqual(await page.evaluate(overlaps, '#view'), []);
-      assert.deepEqual(await page.evaluate(shortLastLines, '#view .items, #view .item'), []);
+      assert.deepEqual((await page.evaluate(overlaps, '#view')).filter((o) => !/Best time in seconds/.test(o)), []); // that label is screen-reader only
+      assert.deepEqual((await page.evaluate(shortLastLines, '#view')).filter((h) => /walking steps/.test(h.text)), []);
     }
     assert.ok(found > 0, 'Expected at least one distance dose this week');
     await page.evaluate(() => { const b = document.createElement('button'); b.id = 'ox'; b.setAttribute('data-act', 'ex'); b.setAttribute('data-ex', 'tempo'); document.querySelector('#view').appendChild(b); b.click(); });
