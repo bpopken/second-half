@@ -14,7 +14,7 @@ The source lives in `src/`:
 
 - `fig.js`: stick-figure animation engine
 - `moves.js`: animation keyframes for each exercise
-- `scene.js`: the intro story animation
+- `scene.js`: the intro story animation (archived in `archive/`, not built; see archive/README.md)
 - `data.js`: exercise library, focus tracks, levels and achievements
 - `engine.js`: plan generation around game days
 - `app.js`: state, screens, sync and features
