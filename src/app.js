@@ -12,7 +12,7 @@ var ALIAS=[['single-leg balance','slstand'],['heel and toe walks?','heeltoe'],['
  ['recovery walks?','walk'],['goblet squats?','squat'],['barbell back squats?','squat'],['bodyweight squats?','squat'],['romanian deadlifts?','rdl'],['rdls?','rdl'],
  ['bulgarian split squats?','split'],['split squats?','split'],['step-ups?','stepup'],['single-leg glute bridges?','bridge'],['glute bridges?','bridge'],['two-leg bridges?','bridge'],
  ['calf raises?','calf'],['nordic hamstring curls?','nordic'],['nordics?','nordic'],['copenhagen planks?','copenhagen'],['copenhagens?','copenhagen'],
- ['single-leg reach(?:es)?','balance'],['push-ups?','pushup'],['dumbbell rows?','row'],['towel rows?','row'],['dead bugs?','deadbug'],['snap-downs?','snapdown'],
+ ['single-leg reach(?:es)?','balance'],['push-ups?','pushup'],['dumbbell rows?','row'],['towel rows?','row'],['dead bugs?','deadbug'],['planks?','plank'],['snap-downs?','snapdown'],
  ['squat jumps?','squatjump'],['skater hops?','skater'],['line hops','linehops'],['ankle hops','pogo'],['easy runs?','zone2'],['zone 2','zone2'],['tempo runs?','tempo'],
  ['acceleration sprints?','accel'],['build-up runs?','accel'],['build-ups','accel'],['strides','accel'],['change-of-direction shuttles?','shuttle'],['shuttles?','shuttle'],
  ['ball intervals?','intervals'],['defensive shuffles?','shuffle'],['side shuffles?','shuffle'],['close-control dribbling','dribbling'],['dribbling','dribbling'],['ball mastery','touches'],['wall passing','wallpass'],['wall passes','wallpass']];
@@ -116,7 +116,7 @@ function cleanAdj(a){
   var r={title:str(a.title,40),head:str(a.head,60),why:str(a.why,200),mins:a.mins!=null?clamp(a.mins,0,180):null,note:str(a.note,400),off:!!a.off,all:!!a.all,drop:exl(a.drop),dose:{},swap:{},add:[]};
   if(a.load!=null)r.load=clamp(a.load,0,5);
   if(a.text)r.text=str(a.text,200);
-  if(a.sw&&typeof a.sw==='object'){r.sw={};Object.keys(a.sw).forEach(function(e){var v=a.sw[e];if(!okx(e)||!v||!okx(v.from))return;var o={from:v.from,base:okx(v.base)?v.base:v.from,add:!!v.add};if(v.prev&&okx(v.prev.ex))o.prev={ex:v.prev.ex,dose:str(v.prev.dose,40),note:str(v.prev.note,160)};r.sw[e]=o})}
+  if(a.sw&&typeof a.sw==='object'){r.sw={};Object.keys(a.sw).forEach(function(e){var v=a.sw[e];if(!okx(e)||!v||!okx(v.from))return;var o={from:v.from,base:okx(v.base)?v.base:v.from,add:!!v.add,easy:v.easy?1:0};if(v.prev&&okx(v.prev.ex))o.prev={ex:v.prev.ex,dose:str(v.prev.dose,40),note:str(v.prev.note,160)};r.sw[e]=o})}
   if(a.dose&&typeof a.dose==='object')Object.keys(a.dose).forEach(function(e){if(okx(e))r.dose[e]=str(a.dose[e],40)});
   if(a.swap&&typeof a.swap==='object')Object.keys(a.swap).forEach(function(e){var v=a.swap[e];if(okx(e)&&v&&okx(v.ex))r.swap[e]={ex:v.ex,dose:str(v.dose,40),note:str(v.note,160)}});
   if(Array.isArray(a.add))a.add.slice(0,12).forEach(function(x){if(x&&okx(x.ex)){var o={ex:x.ex,dose:str(x.dose,40),note:str(x.note,160),at:x.at==='start'?'start':x.at==='afterwarm'?'afterwarm':'end'};if(['d10','d20','a5105'].indexOf(x.test)>=0)o.test=x.test;var nm=str(x.nm||x.name,48);if(nm)o.nm=nm;r.add.push(o)}});
@@ -566,7 +566,7 @@ function itemRow(it,day){
   var v=S.log[it.key],x=EX[it.ex],cls=v===1?' done':v===2?' skip':'';
   return '<li class="item'+cls+'"><button type="button" class="open" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'" aria-label="Open '+esc(x.n)+' guide"></button>'+
     '<div class="th"><svg data-th="'+it.ex+'" aria-hidden="true"></svg></div>'+
-    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">No equipment</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
+    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">'+(swInfo(it,it.key.split('|')[0]).easy?'Easier':'No equipment')+'</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
     '<button type="button" class="ck'+(v===2?' sk':'')+'" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+(v===1)+'" aria-label="'+esc(x.n)+(v===1?': done':v===2?': skipped':': mark done')+'"><i>'+IC.check+'</i></button>'+howTo(it).split('\u0001')[1]+'</li>';
 }
 function sessHTML(s,day){
@@ -957,12 +957,15 @@ function gymPill(day,k){if(!gymDayOK(day))return '';var on=!!day.gymOn,n=0;if(on
 
 /* ---- EQUIPMENT-FREE SWAPS ---- */
 var NOEQ={bbsquat:['bwsquat','split','stepup'],legpress:['split','bwsquat','stepup'],squat:['bwsquat','split','stepup'],rdl:['bridge','nordic'],legcurl:['bridge','nordic'],row:['bprow']};
+var EASY={plank:'deadbug'};
+function easyDose(d){return d.replace(/\d+ s$/,'6 each side')}
 var BIKE={zone2:'bikeeasy',tempo:'biketempo',intervals:'bikeint'};
 var NOEQD={biketempo:'8 \u00d7 30 s strong, 60 s easy',bikeint:'8 \u00d7 20 s hard, 40 s easy',bwsquat:'3 \u00d7 15, 3 seconds down',split:'3 \u00d7 10 each leg, 3 seconds down',stepup:'3 \u00d7 10 each leg',bridge:'3 \u00d7 12 each leg',nordic:'2 \u00d7 4',bprow:'3 \u00d7 12 each arm'};
 function swOpts(it,k){var L=NOEQ[it.ex];if(!L)return [];var d=plan(k),have=d?d.list.map(function(x){return x.ex}):[];return L.filter(function(e){return EX[e]&&have.indexOf(e)<0})}
 function swInfo(it,k){var a=S.adj[k];return a&&!a.off&&a.sw&&a.sw[it.ex]?a.sw[it.ex]:null}
 function swBtn(it,k){if(!it.key||it.test)return '';var si=swInfo(it,k);
-  if(si)return '<button type="button" class="swb" data-act="swundo" data-k="'+esc(it.key)+'"><span aria-hidden="true">\u21c4</span> '+(S.flags['gym:'+k]?'Use the gym version':'Use equipment')+'</button>';
+  if(si)return '<button type="button" class="swb" data-act="swundo" data-k="'+esc(it.key)+'"><span aria-hidden="true">\u21c4</span> '+(si.easy?'Back to the '+esc(EX[si.from].n.toLowerCase()):S.flags['gym:'+k]?'Use the gym version':'Use equipment')+'</button>';
+  if(EASY[it.ex]&&EX[EASY[it.ex]])return '<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+EASY[it.ex]+'" aria-label="Switch to the easier '+esc(EX[EASY[it.ex]].n.toLowerCase())+'"><span aria-hidden="true">\u21c4</span> Easier: '+esc(EX[EASY[it.ex]].n.toLowerCase())+'</button>';
   var bk=BIKE[it.ex]&&EX[BIKE[it.ex]]?'<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+BIKE[it.ex]+'" aria-label="Swap for a bike version"><span aria-hidden="true">\u21c4</span> Bike instead</button>':'';
   var O=swOpts(it,k);
   return bk+(O.length?'<button type="button" class="swb" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+O[0]+'" aria-label="Switch to '+esc(EX[O[0]].n)+', no equipment"><span aria-hidden="true">\u21c4</span> No equipment</button>':'')}
@@ -971,7 +974,7 @@ function swDo(key,to){
   var a=S.adj[k]||cleanAdj({});if(a.off){a=cleanAdj({})}a.sw=a.sw||{};
   var base=from,isAdd=false;Object.keys(a.swap).forEach(function(b){if(a.swap[b].ex===from)base=b});
   var ai=-1;a.add.forEach(function(x,i){if(x.ex===from)ai=i});
-  var rec={from:from,base:base,add:ai>=0},nd={ex:to,dose:NOEQD[to]||it.dose,note:''};
+  var ez=EASY[from]===to,rec={from:from,base:base,add:ai>=0,easy:ez?1:0},nd={ex:to,dose:ez?easyDose(it.dose):NOEQD[to]||it.dose,note:''};
   if(ai>=0){rec.prev={ex:a.add[ai].ex,dose:a.add[ai].dose,note:a.add[ai].note};a.add[ai]=Object.assign({},a.add[ai],nd)}
   else{rec.prev=a.swap[base]?Object.assign({},a.swap[base]):null;a.swap[base]=nd}
   a.sw[to]=rec;S.adj[k]=a;save();closeSheet();if(gym&&!gym.hidden)gymRender();else{var y=scrollY;render();scrollTo(0,y)}
@@ -1542,6 +1545,7 @@ function exSheet(id,key){
   h+=evHTML(id);
   if(x.m&&x.m[mode])h+='<div class="mnote"><b>For '+esc(MODES[mode].n.toLowerCase())+': </b>'+rich(x.m[mode],id)+'</div>';
   h+='<div class="vary"><div><h3>Easier</h3><p>'+rich(x.ez,id)+'</p></div><div><h3>Harder</h3><p>'+rich(x.hd,id)+'</p></div></div>';
+  if(it&&EASY[id]&&EX[EASY[id]]&&!swInfo(it,it.key.split('|')[0]))h+='<button type="button" class="btn ghost ezsw" data-act="swdo" data-k="'+esc(it.key)+'" data-ex="'+EASY[id]+'"><span aria-hidden="true">\u21c4</span> Use the easier '+esc(EX[EASY[id]].n.toLowerCase())+' today</button>';
   if(it)h+='<div class="shacts"><button type="button" class="btn '+(v===1?'ghost':'blue')+'" data-act="ck" data-k="'+esc(it.key)+'" data-close="1">'+(v===1?'Mark not done':'Mark done')+'</button><button type="button" class="btn ghost" data-act="skip" data-k="'+esc(it.key)+'">'+(v===2?'Unskip':'Skip today')+'</button></div>';
   openSheet(h,x.n);
   var s=$('svg[data-fig]',panel);sheetFig=FIG.mount(s,MOVES[id],{observe:false});
@@ -1859,7 +1863,7 @@ sheet.addEventListener('click',function(e){if(e.target.classList.contains('bd'))
 window.addEventListener('scroll',function(){$('#top').classList.toggle('scrolled',scrollY>4)},{passive:true});
 
 /* ---- setup ---- */
-var STEPS=['welcome','why1','why2','whyr','why3','mode','games','train','where','apps','body','mx','rate','feel','build','promise','comeback','install','ready'];
+var STEPS=['welcome','why1','whyp','why2','whyr','why3','mode','games','train','where','apps','body','mx','rate','feel','build','promise','comeback','install','ready'];
 function openSetup(){
   if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:'',apps:{}};
   $('#setup').hidden=false;renderSetup();
@@ -1945,7 +1949,7 @@ function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.
   if(!el.offsetParent)return;el.style.maxWidth='';if(lastLineWords(el)>2)return;var w=el.getBoundingClientRect().width,k=0.96;
   while(k>0.55){el.style.maxWidth=Math.floor(w*k)+'px';if(lastLineWords(el)>2)return;k-=0.04}el.style.maxWidth=''})};
   go();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go)}
-var PHASES=[['Why',['why1','why2','whyr','why3']],['You',['mode','games','train','where','apps','body','mx','rate','feel']],['Plan',['build','promise','comeback','install','ready']]];
+var PHASES=[['Why',['why1','whyp','why2','whyr','why3']],['You',['mode','games','train','where','apps','body','mx','rate','feel']],['Plan',['build','promise','comeback','install','ready']]];
 function phaseBar(st){
   var cur=0;PHASES.forEach(function(ph,i){if(ph[1].indexOf(st)>=0)cur=i});
   return '<div class="phz" aria-label="'+PHASES[cur][0]+', step '+(PHASES[cur][1].indexOf(st)+1)+' of '+PHASES[cur][1].length+'">'+PHASES.map(function(ph,i){var k=ph[1].indexOf(st),f=i<cur?1:i>cur?0:(k+1)/ph[1].length;
@@ -1958,13 +1962,15 @@ function renderSetup(){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
       '<div class="hero2"><h1 class="big hook h2l">Soccer training<br>that adapts to<br>your adult life</h1><p class="tag tag3">Balance training and recovery. Always fresh on game day.</p><div class="slab" aria-label="You\u2019re not done with soccer. You\u2019re in the second half."><span>You\u2019re not done with soccer</span><b>You\u2019re in the second half</b></div>'+
       '</div>'+
-      '<div class="cta"><button type="button" class="btn blue go" data-act="snext"><span>Let\u2019s go!</span>'+icon('ball','goball')+'</button><span class="mut">Takes about a minute.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
+      '<div class="cta"><button type="button" class="btn blue go" data-act="snext"><span>Let\u2019s go</span></button><span class="mut">Takes about a minute.'+(UI.preview?'':' <button type="button" class="bklink inl" data-act="mbk">Restore a backup</button>')+'</span></div></div>';
     el.innerHTML=pvBar()+h;figs(el);rag(el);return;
   }
   var n=STEPS.indexOf(st);
   h='<div class="sbar"><button type="button" class="link" data-act="sback" aria-label="Back">'+IC.left.replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2"')+'</button>'+phaseBar(st)+'</div><div class="sbody"><div class="step'+(UI.dir<0?' back':'')+'">';
   var ok=true;
-  if(st==='why1'){h+='<div class="pillk"><b>The problem</b><span>Grown-up soccer has a grown-up problem.</span></div><h1 class="disp">They call you Unc</h1><p class="uncdef"><i>Unc:</i> short for uncle. Slang for the older player everyone assumes is past it.</p><p>Soccer is a blast. Until you\u2019re sore for days and flat on game night.</p><div class="stage scene obscene" id="scene"></div>'}
+  if(st==='why1'){h+='<div class="pillk"><b>The problem</b><span>Grown-up soccer has a grown-up problem.</span></div><h1 class="disp">They call you Unc</h1><p>Soccer is a blast. But your body doesn\u2019t bounce back like it used to.</p><p class="uncdef"><i>Unc:</i> short for uncle. Slang for the older player everyone assumes is past it.</p>'}
+  if(st==='whyp'){var TR=[['After the game','You play hard, then you\u2019re sore for days.'],['So you train more','You push harder in the week so your body adapts.'],['Game night','Your legs never fully recover. You show up at less than 100%.']];
+    h+='<div class="pillk"><b>The trap</b><span>More training isn\u2019t the answer.</span></div><h1 class="disp">Sore for days,<br>flat on game night</h1><ol class="obwp">'+TR.map(function(w,i){return '<li style="animation-delay:'+(150+i*220)+'ms"><b>'+w[0]+'</b><span>'+w[1]+'</span></li>'}).join('')+'</ol><div class="obunc"><b>Other apps don\u2019t help</b><p>Their streaks and weekly plans don\u2019t take your games into account.</p></div>'}
   if(st==='why2'){var WK=[['Mon','Primer','bolt',''],['Tue','Game night','net','g'],['Wed','Recovery','moon',''],['Thu','Run','speed',''],['Fri','Rest','','o'],['Sat','Leg day','dumbbell',''],['Sun','Ball work','ball','']];
     h+='<div class="pillk"><b>The fix</b><span>A plan that fits your life.</span></div><h1 class="disp">A week built around your games</h1><p>Hard days early. A light day before. Fresh legs at kickoff. All of it around work, family and any training you already do.</p><ul class="obwk">'+WK.map(function(w,i){return '<li class="'+w[3]+'" style="animation-delay:'+(150+i*160)+'ms"><b>'+w[0]+'</b>'+(w[2]?icon(w[2]):'<i class="icn"></i>')+'<span>'+w[1]+'</span></li>'}).join('')+'</ul>'}
   if(st==='whyr'){var RC=[['moon','Sleep','Your number one recovery tool.'],['flame','Refuel','Protein and carbs after you play.'],['pulse','Move easy','Walks, light spins and foam rolling ease soreness.'],['cal','Plan it','Hard days land far from game night.']];
@@ -1976,7 +1982,7 @@ function renderSetup(){
   if(st==='games'){h+='<div class="pillk"><b>Crush your games</b><span>Stronger week by week. Best legs at kickoff.</span></div>'+'<h1 class="disp">When are your games?</h1><p>The whole week is built around these. League games are the ones that matter; pickup is where we pace you.</p>'+CTL.games(p);
     if(!p.games.some(Boolean))h+='<p class="hint">No regular games right now? That works too. We will space your sessions evenly.</p>'}
   if(st==='train'){h+='<div class="pillk"><b>Train smarter</b><span>A plan that adapts to work, family and game night.</span></div>'+'<h1 class="disp">How much time do you have?</h1><p>Be realistic. A plan you finish beats a plan you skip.</p>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+focusCtl(p,true)}
-  if(st==='where'){h+='<h1 class="disp">Where do you train?</h1><p>We pick exercises that match what you have. Every gym exercise also has a no-equipment swap.</p>'+field('Equipment','',CTL.equip(p))}
+  if(st==='where'){h+='<h1 class="disp">Where do you train?</h1><p>We pick exercises that match what you have. Every gym exercise also has a no-equipment swap. You can change your equipment any time, for a single exercise or a whole day.</p>'+field('Equipment','',CTL.equip(p))}
   if(st==='apps'){h+='<div class="pillk"><b>Works with your plans</b><span>No more plans that fight each other.</span></div><h1 class="disp">Do you use other apps or workout plans?</h1><p>You might already follow a lifting app, a running plan or a ball-skills program. Tell us what you use. On those days we point you to it instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app or plan for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that bothered you in the past two years.',CTL.spots(p))}
   if(st==='mx'){if(!p.mxTouched){p.mx=[];if(p.spots.indexOf('calves')>=0)p.mx.push('ach');if(p.spots.indexOf('knees')>=0&&p.mx.length<2)p.mx.push('knee')}
@@ -1987,7 +1993,7 @@ function renderSetup(){
     h+='<div class="obbuild"><div class="spin" aria-hidden="true">'+MARK+'</div><h1 class="disp">Building your plan</h1><ul>'+BL.map(function(x,i){return '<li style="animation-delay:'+(300+i*550)+'ms">'+IC.check+'<span>'+x+'</span></li>'}).join('')+'</ul></div>';ok=false}
   if(st==='promise'){var WP=[['Week 1','A quick 20 m sprint test sets your starting numbers. You won\u2019t feel much yet, and\u00a0that\u2019s\u00a0normal.'],['Week 2','Less soreness after the same work. No one notices yet. They will.'],['Week 3','You start to notice. A quicker first step. More left late in games.'],['Week 4','Now they notice. Same sprint test again, so you see your gains in real numbers.']];
     h+='<div class="pillk"><b>What to expect</b><span>Change is quiet, then it isn\u2019t.</span></div><h1 class="disp">Give it 4 weeks</h1><ol class="obwp">'+WP.map(function(w,i){return '<li style="animation-delay:'+(150+i*220)+'ms"><b>'+w[0]+'</b><span>'+w[1]+'</span></li>'}).join('')+'</ol>'}
-  if(st==='comeback'){h+='<div class="pillk"><b>The second half</b><span>Your comeback starts now.</span></div><h1 class="disp">Who\u2019s Unc now?</h1><p>Stronger and faster every week. Fresh when it counts.</p><div class="stage scene obscene" id="scene"></div>'+(function(){if(UI.uncI==null)UI.uncI=Math.floor(Math.random()*UNC.length);return '<div class="obunc"><b>Big Unc energy</b><p>'+esc(UNC[UI.uncI].one)+'</p></div>'})()}
+  if(st==='comeback'){h+='<div class="pillk"><b>The second half</b><span>Your comeback starts now.</span></div><h1 class="disp">Who\u2019s Unc now?</h1><p>Stronger and faster every week. Fresh when it counts.</p>'+(function(){if(UI.uncI==null)UI.uncI=Math.floor(Math.random()*UNC.length);return '<div class="obunc"><b>Big Unc energy</b><p>'+esc(UNC[UI.uncI].one)+'</p></div>'})()}
   if(st==='install'){var SH='<svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 11v9h14v-9"/></svg>',DT='<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>',PL='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
     h+='<h1 class="disp">Save it to<br>your Home Screen</h1><p>It opens like an app and keeps your plan safe.</p><ol class="obhs"><li><div class="fr br"><span class="bar">'+SH+DT+'</span></div><b>Tap Share or \u22ee</b></li><li><div class="fr mn"><i></i><span>'+PL+'</span><i></i></div><b>Add to Home Screen</b></li><li><div class="fr hs"><i></i><i class="me">'+MARK+'</i><i></i><i></i><i></i><i></i></div><b>Open it from the icon</b></li></ol><p class="hint">Works in any browser. On a computer, skip this step.</p>'}
   if(st==='ready'){
@@ -1998,8 +2004,6 @@ function renderSetup(){
   if(st==='build')h+='</div></div>';else h+='</div></div><div class="sfoot"><button type="button" class="btn blue" data-act="snext"'+(ok?'':' disabled')+'>'+(st==='ready'?(UI.preview?'Finish preview':'Start today'):st==='install'?'Done, or I\u2019ll do it later':'Continue')+'</button>'+(st==='ready'&&!UI.preview?'<button type="button" class="link sfalt" data-act="stmrw">Start tomorrow</button>':'')+'</div>';
   el.innerHTML=pvBar()+h;el.scrollTop=0;rag(el);
   if(st==='build'){var bs=UI.step;setTimeout(function(){if(UI.step===bs&&!$('#setup').hidden)setupNext(1)},2900)}
-  if(st==='why1')SCENE.mount($('#scene',el),{nocap:1,a:1800,b:9400,still:7000});
-  if(st==='comeback')SCENE.mount($('#scene',el),{nocap:1,a:13300,b:28200,still:27400});
 }
 function setupNext(dir){
   UI.dir=dir;
