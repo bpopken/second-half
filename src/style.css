@@ -1483,6 +1483,10 @@ details.exfold[open]>summary .chev{transform:rotate(90deg)}
 .mgrp.mopen .mchev{grid-column:2;grid-row:1/3;align-self:center}
 
 .ezsw{width:100%;margin-top:12px}
+/* walking-steps chip under a distance dose */
+.stpc{display:inline-flex;align-items:center;font:600 13px/1.25 var(--body);font-style:normal;color:var(--blue-ink);background:var(--blue-soft);border-radius:999px;padding:7px 12px;white-space:nowrap}
+.dosebox .stpc{background:var(--bg)}
+.gtx .stpc{margin-top:10px}
 
 /* Done for the day: the Today page after every exercise is done or skipped */
 .dday{text-align:center;padding:2px 0 18px}
