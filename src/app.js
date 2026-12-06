@@ -430,21 +430,33 @@ function xpBar(from){var x=xp(),L=level(x),hi=L.next||L.base,pc=function(v){retu
   return '<div class="xpw"><div class="xl"><span>Level '+(L.i+1)+': '+esc(L.name)+'</span><b>'+x.toLocaleString('en-US')+' XP</b></div><div class="bar"><i style="--from:'+pc(from).toFixed(0)+'%;--w:'+pc(x).toFixed(0)+'%"></i></div></div>'}
 var GAMEL={1:'Game one in the books. The plan starts paying off now.',5:'Five games. Your legs are learning the rhythm.',10:'Double digits. You are a regular now.',25:'Twenty-five games. That is a full season.',50:'Fifty games with a full-time job. Respect.',100:'One hundred games. Legend status.'};
 var WEEKL=['Week one done. The baseline is set.','Week two done. You are building something.','Peak week done. That was the hard one.','Deload done. Fresh legs, new cycle.'];
+// Done for the day: what comes tomorrow, and the last 3 words held together so a line never ends on 1 or 2 words.
+function nextUp(k){var n=plan(D.add(k,1));if(!n)return 'Rest up tonight.';if(n.role==='G')return 'Tomorrow is game day. Rest up tonight.';if(n.role==='X'||!n.list.length)return 'Tomorrow is a rest day. You earned\u00a0it.';return 'Next up tomorrow: '+n.title+'. Rest up tonight.'}
+function nbsp3(t){var w=t.split(' ');if(w.length<4)return esc(t);return esc(w.slice(0,-3).join(' '))+' '+w.slice(-3).map(esc).join('\u00a0')}
+function dayDone(k,day,st){return !!(day&&day.role!=='G'&&st.t&&st.d+st.s>=st.t&&st.d>0)}
+function doneStamp(day,k,st,t){var nm=String(day.title||'').toUpperCase(),fs=Math.min(16,Math.round(260/Math.max(10,nm.length))),open=UI.exo===k;
+  var svg='<svg class="stp" viewBox="0 0 200 200" aria-hidden="true"><circle class="o" cx="100" cy="100" r="92"/><circle class="i" cx="100" cy="100" r="62"/><path class="ck" d="M74 102l18 18 36-40"/><path id="dsT" d="M22 100a78 78 0 0 1 156 0" fill="none"/><text class="tt"><textPath href="#dsT" startOffset="50%" text-anchor="middle">ALL DONE</textPath></text><path id="dsB" d="M28 100a72 72 0 0 0 144 0" fill="none"/><text class="tb" dominant-baseline="hanging" style="font-size:'+fs+'px"><textPath href="#dsB" startOffset="50%" text-anchor="middle">'+esc(nm)+'</textPath></text></svg>';
+  var mins=day.sessions.reduce(function(a,x){return a+(x.mins||0)},0),meta=[D.DOWL[D.dow(k)],st.d+' of '+st.t+' done'];if(mins)meta.push(mins+' min');
+  var fd=fuelDay(day,k)&&k===t&&!(S.fuel[k]||{}).done;
+  var line=k===t?esc(day.title)+' is in the books. '+(fd?nbsp3('Refuel, then rest up tonight.'):nbsp3('Rest up tonight.')):esc(day.title)+' is in\u00a0the\u00a0books.';
+  return '<section class="tday dday'+(UI.stampIn===k?' in':'')+'"><button type="button" class="dstamp" data-act="donefold" data-d="'+k+'" aria-label="'+(open?'Hide':'See')+' today\u2019s exercises">'+svg+'</button>'+
+    '<div class="tkd">'+esc(meta.join(' \u00b7 '))+'</div><h1 class="disp">'+(k===t?'Done for today':'Done for the day')+'</h1><p>'+line+'</p>'+
+    '<button type="button" class="link dtap" data-act="donefold" data-d="'+k+'" aria-expanded="'+open+'">'+(open?'Hide today\u2019s exercises':'Tap to see today\u2019s exercises')+'<span class="chev'+(open?' up':'')+'" aria-hidden="true">'+IC.right+'</span></button></section>'}
 function nextCel(){
   var it=CQ.shift();
-  if(!it){cel.classList.remove('on');setTimeout(function(){if(!CQ.length){cel.hidden=true;celBody.innerHTML='';document.body.style.overflow=sheet.hidden?'':'hidden'}},250);if(celLast&&celLast.isConnected)celLast.focus({preventScroll:true});return}
+  if(!it){if(UI.celWk){var wk0=UI.celWk;UI.celWk=null;if(UI.tab==='today'&&(UI.date||D.today())===wk0){UI.stampIn=wk0;if(UI.exo===wk0)UI.exo=null;render();scrollTo(0,0)}}cel.classList.remove('on');setTimeout(function(){if(!CQ.length){cel.hidden=true;celBody.innerHTML='';document.body.style.overflow=sheet.hidden?'':'hidden'}},250);if(celLast&&celLast.isConnected)celLast.focus({preventScroll:true});return}
   var nm=S.profile&&S.profile.name?S.profile.name:'',h='';
   if(it.type==='ach')h='<span class="kick">Achievement unlocked</span>'+hexBadge(it.a.i)+'<h2 class="ch" id="celh" tabindex="-1" style="font-size:clamp(44px,13vw,64px)">'+esc(it.a.n)+'</h2><p>'+esc(it.a.d)+(nm?' Nice one, '+esc(nm)+'.':'')+'</p><span class="kick" style="color:#fff">+'+it.a.pts+' XP</span>'+xpBar(xp()-it.a.pts);
   if(it.type==='level')h='<span class="kick">Level up'+(nm?', '+esc(nm):'')+'</span><h2 class="ch" id="celh" tabindex="-1">Level <span>'+(it.l+1)+'</span></h2>'+ZIG+'<div class="cbig">'+esc(LEVELS[it.l])+'</div><p>'+(LEVELS[it.l+1]?'Next up: '+esc(LEVELS[it.l+1])+'. Keep stacking sessions.':'Top of the ladder.')+'</p>'+xpBar(LV[it.l]);
   if(it.type==='week')h='<span class="kick">Week '+(it.w+1)+' complete</span><h2 class="ch" id="celh" tabindex="-1">Week 0'+(it.w+1)+'<br><span>done.</span></h2>'+ZIG+'<p>'+esc(WEEKL[it.w]||'Another week banked.')+'</p><div class="stats2"><div><b>'+it.d+'</b>exercises</div><div><b>'+it.g+'</b>'+(it.g===1?'game':'games')+'</div><div><b>'+Math.round(it.p*100)+'%</b>of plan</div></div>';
   if(it.type==='game')h='<span class="kick">Full time</span>'+hexBadge('net')+'<h2 class="ch" id="celh" tabindex="-1">Game <span>#'+it.n+'</span></h2><p>'+esc(GAMEL[it.n]||'Logged. Check in tomorrow morning and the plan adapts to your legs.')+'</p>';
   if(it.type==='wk'){var NW=['no','one','two','three','four','five','six','seven','eight','nine','ten'],C=2*Math.PI*44,off=C*(1-it.d/it.t);
-    h='<span class="kick">'+esc(it.ti)+'</span><h2 class="ch" id="celh" tabindex="-1">Workout<br><span>complete!</span></h2>'+
+    h='<span class="kick">'+esc(it.ti)+' \u00b7 complete</span><h2 class="ch dfd" id="celh" tabindex="-1">Done<br><span>for the day</span></h2>'+
       '<div class="wring" role="img" aria-label="'+it.d+' of '+it.t+' exercises done"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="on" cx="50" cy="50" r="44" style="stroke-dasharray:'+C.toFixed(1)+';--o:'+off.toFixed(1)+'"/></svg><div><b>'+it.d+'/'+it.t+'</b><span>exercises</span></div></div>'+
       '<div class="stats2">'+(it.mins?'<div><b>'+it.mins+'</b>minutes</div>':'')+'<div><b>'+it.wf+'</b>this week</div><div><b>+'+it.d*10+'</b>XP</div></div>'+
-      '<p>That is workout '+it.n+' in the books.'+(it.sk?' Skipping '+(NW[it.sk]||it.sk)+' still counts as\u00a0showing\u00a0up.':' Every exercise\u00a0done.')+'</p>'+celFuel(it.k)}
+      '<p>That is workout '+it.n+' in the books.'+(it.sk?' Skipping '+(NW[it.sk]||it.sk)+' still counts as showing up.':'')+' '+nbsp3(nextUp(it.k))+'</p>'+celFuel(it.k);UI.celWk=it.k}
   if(it.type==='pb')h='<span class="kick">New personal best</span>'+hexBadge('watch')+'<h2 class="ch" id="celh" tabindex="-1">'+esc(it.t)+'<br><span>'+it.v.toFixed(2)+' s</span></h2><p>'+it.d.toFixed(2)+' s faster than week 1. That is what a plan does.</p>';
-  celBody.innerHTML=h;celGo.textContent=CQ.length?'Next':'Back to work';
+  celBody.innerHTML=h;celGo.textContent=CQ.length?'Next':UI.celWk?'Back to Today':'Back to work';
   cel.hidden=false;document.body.style.overflow='hidden';cel.classList.remove('on');void cel.offsetWidth;cel.classList.add('on');
   var hh=$('#celh');if(hh)hh.focus({preventScroll:true});
   setTimeout(function(){burst(innerWidth/2,innerHeight*.38)},250);
@@ -621,7 +633,8 @@ function viewToday(){
   var tmins=day.sessions.reduce(function(a,x){return a+(x.mins||0)},0),meta=[day.over?'Cycle '+c.n+' complete':'Week '+(wk+1)+' of 4 \u00b7 '+day.phase.n,roleChip];
   if(day.adjusted)meta.push('Adjusted');
   var pc=st.t?Math.round(st.d/st.t*100):0,doneAll=st.t&&st.d+st.s>=st.t;
-  h+=nav+'<section class="tday"><div class="tk">'+esc(meta.join(' \u00b7 '))+'</div><h1 class="disp">'+esc(day.title)+'</h1>'+
+  if(dayDone(k,day,st)){h+=nav+doneStamp(day,k,st,t);UI.stampIn=null}
+  else h+=nav+'<section class="tday"><div class="tk">'+esc(meta.join(' \u00b7 '))+'</div><h1 class="disp">'+esc(day.title)+'</h1>'+
     (st.t?'<div class="tmeta">'+(day.sessions.some(function(x){return x.app})?'Your plan, then about '+tmins+' min here':(tmins?'About '+tmins+' min \u00b7 ':'')+st.t+' '+(st.t===1?'exercise':'exercises'))+'</div>':'')+
     gymPill(day,k)+(day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(S.flags.wl&&k===t?'<div class="stepg">'+icon('steps','sgi')+'<span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
     (st.t?'<div class="tprog" aria-label="'+st.d+' of '+st.t+' done"><i style="width:'+pc+'%"></i></div>'+focusActs(day,k,st,doneAll):'')+
@@ -1758,6 +1771,7 @@ document.addEventListener('click',function(e){
     case 'wsrun':{var ri=+el.getAttribute('data-v');GYM.runs=GYM.runs||[];GYM.runs[ri]=!GYM.runs[ri];if(GYM.runs[ri])sfx('tap');gymRender();break}
     case 'gnext':{var GL=gymItems(GYM.k),c1=GL[GYM.i];if(c1&&c1.ex==='warmup'&&GYM.sub<WSUB.length-1){GYM.sub++;wsStop();gymRender('r')}else if(GYM.i<GL.length-1){GYM.i++;gymRender('r')}break}
     case 'hype':{if(el.getAttribute('data-lk'))break;var hk=el.getAttribute('data-d'),cur0=UI.hypeK===hk?UI.hype:!S.flags['hx'+hk];UI.hypeK=hk;UI.hype=!cur0;if(cur0){S.flags['hx'+hk]=1;save()}var yh=scrollY;render();scrollTo(0,yh);break}
+    case 'donefold':{var dk3=el.getAttribute('data-d');UI.exo=UI.exo===dk3?null:dk3;var y4=scrollY;render();scrollTo(0,y4);if(UI.exo){var fo=$('#view details.exfold');if(fo)fo.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}break}
     case 'exfold':{e.preventDefault();var xk=el.getAttribute('data-d');UI.exo=UI.exo===xk?null:xk;el.parentNode.open=UI.exo===xk;break}
     case 'appsheet':appSheet(el.getAttribute('data-d'),el.getAttribute('data-sid'));break;
     case 'apptog':el.setAttribute('aria-pressed',el.getAttribute('aria-pressed')==='true'?'false':'true');break;

@@ -1483,6 +1483,29 @@ details.exfold[open]>summary .chev{transform:rotate(90deg)}
 .mgrp.mopen .mchev{grid-column:2;grid-row:1/3;align-self:center}
 
 .ezsw{width:100%;margin-top:12px}
+
+/* Done for the day: the Today page after every exercise is done or skipped */
+.dday{text-align:center;padding:2px 0 18px}
+.dstamp{display:block;margin:0 auto;padding:0;background:none;border:0;border-radius:50%;cursor:pointer;color:var(--blue)}
+.dstamp .stp{width:196px;height:196px;display:block;transform:rotate(-8deg)}
+.dstamp .o{fill:none;stroke:currentColor;stroke-width:5}
+.dstamp .i{fill:none;stroke:currentColor;stroke-width:2}
+.dstamp .ck{fill:none;stroke:currentColor;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.dstamp text{font-family:var(--disp);font-weight:900;font-style:italic}
+.dstamp .tt{font-size:20px;letter-spacing:5px;fill:currentColor}
+.dstamp .tb{letter-spacing:3px;fill:var(--ink)}
+.dday .tkd{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-top:10px}
+.dday h1{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:clamp(38px,11.5vw,50px);line-height:.95;margin:8px 0 6px}
+.dday p{font-size:15px;color:var(--ink2);margin:0 auto;max-width:32ch}
+.dday .dtap{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:44px;color:var(--blue);font-weight:600;font-size:15px}
+.dday .dtap .chev{display:inline-flex;transition:transform .25s var(--ease)}
+.dday .dtap .chev.up{transform:rotate(-90deg)}
+.dday .dtap .chev svg{width:16px;height:16px}
+.dday.in .stp{animation:stampin .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes stampin{0%{opacity:0;transform:rotate(-20deg) scale(1.5)}60%{opacity:1}100%{opacity:1;transform:rotate(-8deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.dday.in .stp{animation:none}}
+.celbody .ch.dfd{font-size:clamp(50px,15.5vw,78px)}.celbody .ch.dfd span{white-space:nowrap}
+details.exfold{scroll-margin-top:76px}
 /* Player rating ladder (7 labeled steps) and change question */
 .lad{display:flex;flex-direction:column;gap:6px;margin-top:16px}
 .lad button{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:12px;text-align:left;min-height:50px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
