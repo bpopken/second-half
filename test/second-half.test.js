@@ -337,7 +337,7 @@ for (const vp of WIDTHS) {
       for (const h of await page.evaluate(shortLastLines, '#sheet')) hits.push(`[${id}] ${h.lastLineWords} word(s): "${h.text}"`);
       for (const o of await page.evaluate(overlaps, '#sheet')) hits.push(`[${id}] ${o}`);
       // Guide order: how to, then easier or harder, then one merged Why it works section.
-      const heads = await page.evaluate(() => [...document.querySelectorAll('#panel .gsh')].map((h) => h.textContent));
+      const heads = await page.evaluate(() => [...document.querySelectorAll('#panel .gsh')].map((h) => h.textContent.replace(/\u00a0/g, ' ')));
       if (heads.join('|') !== 'How to do it|Make it easier or harder|Why it works') hits.push(`[${id}] guide subheads are ${JSON.stringify(heads)}`);
       if (await page.evaluate(() => /Why it matters|The research/.test(document.querySelector('#panel').innerText))) hits.push(`[${id}] old Why it matters or The research heading is back`);
       const wide = await page.evaluate(() => { const p = document.querySelector('#panel'); return p ? p.scrollWidth - p.clientWidth : 0; });
