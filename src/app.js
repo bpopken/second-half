@@ -772,6 +772,13 @@ function wrSuggest(d){var n=d.nchk,heavy=n?(d.legs[2]+d.legs[3])/n:0,fresh=n?d.l
   if(d.pain&&!(S.ank&&S.ank.on))why+=' Rolled an ankle? Turn on the ankle add-on in Settings.';
   return {I:I,cc:{legs:legs,sore:sore,pain:pain,focus:f,light:'none'},why:why}}
 function wrRate(n){var v=S.flags['rate:'+n];return typeof v==='number'&&v>=1&&v<=10?v:null}
+/* Player rating, 7 labeled steps against your own league (Dec 2026). Old 1-10 ratings stay in rate:N. */
+var LADR=[[7,'One of the best','Teams plan around you'],[6,'Well above most',''],[5,'A bit above most',''],[4,'About average','For the league you play in'],[3,'A bit below most',''],[2,'Well below most',''],[1,'Just starting out','Or coming back after years off']];
+var LCHG=[[3,'Much better'],[2,'Better'],[1,'A little better'],[0,'About the same'],[-1,'A little worse'],[-2,'Worse'],[-3,'Much worse']];
+function sgn(v){return v>0?'+'+v:v<0?'\u2212'+(-v):'0'}
+function wrLR(n){var v=S.flags['lr:'+n];return typeof v==='number'&&v>=1&&v<=7&&v===Math.round(v)?v:null}
+function wrChg(n){var v=S.flags['chg:'+n];return typeof v==='number'&&v>=-3&&v<=3&&v===Math.round(v)?v:null}
+function ladHTML(list,cur,attrs,label){var ch=list===LCHG;return '<div class="lad" role="radiogroup" aria-label="'+label+'">'+list.map(function(r){return '<button type="button" role="radio" aria-checked="'+(cur===r[0])+'"'+(r[0]===(ch?0:4)?' class="mid"':'')+' '+attrs+' data-v="'+r[0]+'"><b>'+(ch?sgn(r[0]):r[0])+'</b><span>'+esc(r[1])+(r[2]?'<small>'+esc(r[2])+'</small>':'')+'</span></button>'}).join('')+'</div>'}
 function wrOpen(){var w=wrCycle();if(!w)return;var d=wrData(w.c);WR={d:d,live:w.live&&!S.cyc.some(function(x){return x.n===w.c.n+1}),i:0,type:wrType(d),sg:wrSuggest(d)};S.flags['ut:'+w.c.n]=WR.type[0];
   var el=$('#wrapd');if(!el){el=document.createElement('div');el.id='wrapd';el.className='wrapd';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Your cycle recap');document.body.appendChild(el)}
   el.hidden=false;document.body.style.overflow='hidden';wrGo(0);try{if(SFX_ON)sfx('finish')}catch(e){}}
@@ -788,9 +795,11 @@ function wrSlides(){var d=WR.d,c=d.c,n=c.n,sl=[],low=d.pct<0.4,fmt=function(k){v
       (d.sp.d>0.005&&cm>=10?'<p>At your speed, that’s about '+cm+' cm of ground over '+d.sp.m+' meters. That’s the difference on a loose ball.</p>':'<p>Speed comes slower than strength. Keep stacking cycles.</p>')])}
   else sl.push(['b','<span class="wrk">Week 1 vs week 4</span><div class="wrbig">Log your<br>retest</div><p>Your week 4 speed test isn’t logged yet. Do it now: it shows how much faster you got, and sets the comparison for your next cycle.</p>'+(WR.live?'<button type="button" class="wrbtn" data-act="wrtest">Log it now</button>':'')]);
   var n2=d.nchk;sl.push(['k',trophy(WR.type[0],'big')+'<span class="wrk">Your Unc type</span><div class="wrbig blue2">'+WR.type[1].replace(' ','<br>')+'</div><p>'+esc(WR.type[2])+'</p>'+(n2?'<div class="wrlegs"><span>Legs after games</span><div>'+[0,1,2,3].map(function(i){return d.legs[i]?'<i class="l'+i+'" style="flex:'+d.legs[i]+'"></i>':''}).join('')+'</div><small>'+[['Fresh',d.legs[0]],['Normal',d.legs[1]],['Heavy or sore',d.legs[2]+d.legs[3]]].filter(function(x){return x[1]}).map(function(x){return x[0]+' '+x[1]}).join(' · ')+'</small></div>':'')]);
-  var prev=wrRate(n-1),now=wrRate(n);
-  sl.push(['w','<span class="wrk">Be honest</span><div class="wrbig wrmid">Rate yourself<br>as a player</div><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field.</p><div class="rate10 wr10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" data-act="wrrate" data-v="'+v+'" aria-pressed="'+(now===v)+'">'+v+'</button>'}).join('')+'</div>'+
-    (now?'<div class="wrdelta">'+(prev?'<span>'+prev+'</span><i>→</i>':'')+'<b>'+now+'</b>'+(prev&&now>prev?'<em>+'+(now-prev)+'</em>':'')+'</div><p class="wrsm">'+(prev?(now>prev?'Up from '+prev+' when you started this cycle. You can feel it.':now===prev?'Same as last time. Gains often show up in games before they show up here.':'Down from '+prev+'. Rough stretch? The next cycle adjusts.'):'Saved. You’ll rate yourself again after every cycle.')+'</p><button type="button" class="wrbtn" data-act="wrnext">Next</button>':'<p class="wrsm">Tap a number to continue.</p>'),'rate']);
+  var chg=wrChg(n),prev=wrLR(n-1),now=wrLR(n),PL=function(v){return LADR[7-v][1].toLowerCase()};
+  sl.push(['w','<span class="wrk">After cycle '+n+'</span><div class="wrbig wrsm2">How have<br>you changed<br>as a player?</div><p>Compared with 4 weeks ago. Think about how your recent games went.</p>'+ladHTML(LCHG,chg,'data-act="wrchg"','Change since the start of the cycle')+
+    (chg!==null?'<button type="button" class="wrbtn" data-act="wrnext">Next</button>':'<p class="wrsm">Tap one to continue.</p>'),'rate']);
+  sl.push(['w','<span class="wrk">Be honest</span><div class="wrbig wrsm2">Rate yourself<br>as a player</div><p>Compare yourself with the players in your league, not the pros.</p>'+ladHTML(LADR,now,'data-act="wrrate"','Your rating compared with your league')+
+    (now?'<p class="wrsm">'+(prev?(now>prev?'Up from '+PL(prev)+(n>1?' after cycle '+(n-1):' when you started')+'. You can feel it.':now===prev?'Same as last time. Gains often show up in games before they show up here.':'Down from '+PL(prev)+'. Rough stretch? The next cycle adjusts.'):'Saved. You\u2019ll rate yourself again after every cycle.')+'</p><button type="button" class="wrbtn" data-act="wrnext">Next</button>':'<p class="wrsm">Tap one to continue.</p>'),'rate']);
   var fp=n-1,all=FEEL.every(function(q){return feelVal(n,q[0])});
   sl.push(['w','<span class="wrk">Your last few games</span><div class="wrbig wrsm2">How do games<br>feel now?</div>'+FEEL.map(function(q){var pv=feelVal(fp,q[0]),nv=feelVal(n,q[0]);return feelQ(q,nv,'wrq','data-k="'+q[0]+'"')+(pv&&nv?'<div class="fqd">'+esc(q[1])+': '+pv+' \u2192 '+nv+'</div>':'')}).join('')+(all?'<button type="button" class="wrbtn" data-act="wrnext">Next</button>':'<p class="wrsm">Answer all five to continue.</p>'),'rate']);
   var sg=WR.sg,L={1:'Ramp it up',0:'Hold and sharpen','-1':'Dial it back'}[sg.I];
@@ -1390,10 +1399,13 @@ function drillGrid(ids,mode){
 function shelfHTML(){var got={};Object.keys(S.flags).forEach(function(f){if(f.slice(0,3)==='ut:'&&TROPHY[S.flags[f]])(got[S.flags[f]]=got[S.flags[f]]||[]).push(+f.slice(3))});if(!Object.keys(got).length)return '';
   var L={rocket:'The rocket',engine:'The engine',metronome:'The metronome',wall:'The wall',comeback:'The comeback',grinder:'The grinder'};
   return '<section class="sect shelf"><h2 class="disp">Unc trophies</h2><p class="mut">One per cycle, based on how you trained.</p><div class="shg">'+Object.keys(L).map(function(k){var g=got[k];return '<div class="sht'+(g?'':' off')+'">'+trophy(k,g?'':'still')+'<b>'+L[k]+'</b><span>'+(g?'Cycle '+g.sort().join(', '):'Locked')+'</span></div>'}).join('')+'</div></section>'}
-function rateHTML(){var pts=[];for(var n=0;n<=S.cyc.length;n++){var v=wrRate(n);if(v)pts.push([n,v])}if(!pts.length)return '';
-  var last=pts[pts.length-1],first=pts[0],dl=last[1]-first[1];
-  return '<section class="sect rateh"><h2 class="disp">Player rating</h2><p class="mut">Your own rating, after every cycle.</p><div class="rbars">'+pts.map(function(x){return '<div class="rb"><b>'+x[1]+'</b><i style="height:'+(x[1]*10)+'%"></i><span>'+(x[0]?'Cycle '+x[0]:'Start')+'</span></div>'}).join('')+'</div>'+
-    (pts.length>1?'':'<p class="rsum">You’ll rate yourself again after cycle '+S.cyc[S.cyc.length-1].n+'.</p>')+'</section>'}
+function rateHTML(){var pts=[],old=[],cg=[];for(var n=0;n<=S.cyc.length;n++){var v=wrLR(n),o=wrRate(n),c=wrChg(n);if(v)pts.push([n,v]);if(o)old.push([n,o]);if(c!==null&&n)cg.push([n,c])}if(!pts.length&&!old.length)return '';
+  var bars=function(a,max,cls){return '<div class="rbars'+cls+'">'+a.map(function(x){return '<div class="rb"><b>'+x[1]+'</b><i style="height:'+(x[1]*100/max)+'%"></i><span>'+(x[0]?'Cycle '+x[0]:'Start')+'</span></div>'}).join('')+'</div>'};
+  return '<section class="sect rateh"><h2 class="disp">Player rating</h2><p class="mut">How you compare with your league, 1\u00a0to\u00a07.</p>'+
+    (pts.length?bars(pts,7,''):'<p class="rsum">You\u2019ll rate yourself on the new scale after cycle '+(S.cyc.length?S.cyc[S.cyc.length-1].n:1)+'.</p>')+
+    (cg.length?'<div class="rchg">'+cg.map(function(x){return '<span>Cycle '+x[0]+' <b>'+sgn(x[1])+'</b> '+esc(LCHG[3-x[1]][1].toLowerCase())+'</span>'}).join('')+'</div>':'')+
+    (old.length?'<div class="rold"><p class="mut">Earlier ratings, on the old 1 to 10 scale</p>'+bars(old,10,' sm')+'</div>':'')+
+    (pts.length===1&&!cg.length&&S.cyc.length?'<p class="rsum">You\u2019ll rate yourself again after cycle '+S.cyc[S.cyc.length-1].n+'.</p>':'')+'</section>'}
 function viewProgress(){
   var x=xp(),L=level(x),t=D.today(),mon=D.monday(t),c=counts();
   var pct=L.next?Math.round((x-L.base)/(L.next-L.base)*100):100;
@@ -1765,7 +1777,8 @@ document.addEventListener('click',function(e){
     case 'wrprev':if(WR)wrGo(WR.i-1);break;
     case 'wrclose':wrClose();break;
     case 'wrq':if(WR){S.flags['q:'+WR.d.c.n+':'+el.getAttribute('data-k')]=+el.getAttribute('data-v');save();var sc=$('.wrapd').scrollTop;wrGo(WR.i);$('.wrapd').scrollTop=sc}break;
-    case 'wrrate':if(WR){S.flags['rate:'+WR.d.c.n]=+el.getAttribute('data-v');save();wrGo(WR.i)}break;
+    case 'wrrate':if(WR){S.flags['lr:'+WR.d.c.n]=+el.getAttribute('data-v');save();var sc2=$('.wrapd').scrollTop;wrGo(WR.i);$('.wrapd').scrollTop=sc2}break;
+    case 'wrchg':if(WR){S.flags['chg:'+WR.d.c.n]=+el.getAttribute('data-v');save();var sc3=$('.wrapd').scrollTop;wrGo(WR.i);$('.wrapd').scrollTop=sc3}break;
     case 'wrtest':wrClose();UI.tslot='re';testSheet();break;
     case 'wrbuild':{var sg=WR.sg,cc0=curCyc(),pOn=cc0.focus==='plyo'||cc0.light==='plyo';UI.cc=Object.assign({},sg.cc);wrClose();if(pOn)cycleSheet();else cycleResult()}break;
     case 'wrdials':UI.cc=Object.assign({},WR.sg.cc);wrClose();cycleSheet();break;
@@ -1800,7 +1813,7 @@ function onSet(f,v){
   if(f==='wl'){if(v==='1')S.flags.wl=1;else delete S.flags.wl;changed();return}
   if(f==='focus'||f==='light'||f==='plyo'){var cy=UI.draft||curCyc();cy[f]=f==='plyo'?+v:(v||null);if(cy.focus&&cy.light===cy.focus)cy.light=null;changed();return}
   var t=target();
-  if(f==='days'||f==='len'||f==='rate'||f.slice(0,5)==='feel_')v=+v;
+  if(f==='days'||f==='len'||f==='rate'||f==='lr'||f.slice(0,5)==='feel_')v=+v;
   t[f]=v;changed();
 }
 function changed(){
@@ -1981,7 +1994,7 @@ function renderSetup(){
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that bothered you in the past two years.',CTL.spots(p))}
   if(st==='mx'){if(!p.mxTouched){p.mx=[];if(p.spots.indexOf('calves')>=0)p.mx.push('ach');if(p.spots.indexOf('knees')>=0&&p.mx.length<2)p.mx.push('knee')}
     h+='<div class="pillk"><b>Optional</b><span>Six to eight minutes, three times a week.</span></div><h1 class="disp">Maintenance add-ons</h1><p>Slow, heavy loading that trials found helps tendon pain, plus balance work for ankles that roll. Skip this if nothing bothers you.</p>'+mxPicker(p.mx||[],p.ankSide,'mxpick')}
-  if(st==='rate'){h+='<div class="pillk"><b>Be honest</b><span>Nobody sees this but you.</span></div><h1 class="disp">Rate yourself as a player</h1><p>1 is just starting out. 5 is a solid league player. 10 is the best on the field. You\u2019ll rate yourself again after every 4-week cycle.</p><div class="rate10" role="radiogroup" aria-label="Your rating, 1 to 10">'+[1,2,3,4,5,6,7,8,9,10].map(function(v){return '<button type="button" role="radio" aria-checked="'+(p.rate===v)+'" data-act="set" data-f="rate" data-v="'+v+'">'+v+'</button>'}).join('')+'</div>';ok=!!p.rate}
+  if(st==='rate'){h+='<div class="pillk"><b>Be honest</b><span>Nobody sees this but you.</span></div><h1 class="disp">Rate yourself<br>as a player</h1><p>Compare yourself with the players in your league, not the pros.</p>'+ladHTML(LADR,p.lr,'data-act="set" data-f="lr"','Your rating compared with your league');ok=!!p.lr}
   if(st==='feel'){h+='<div class="pillk"><b>Your last few games</b><span>Five quick taps.</span></div><h1 class="disp">How do games feel right now?</h1><p>Think about your last 2 or 3 games. You\u2019ll answer again after each cycle to see what changed.</p>'+FEEL.map(function(q){return feelQ(q,p['feel_'+q[0]],'set','data-f="feel_'+q[0]+'"')}).join('');ok=FEEL.every(function(q){return p['feel_'+q[0]]})}
   if(st==='build'){var BL=['Mapping your game nights','Placing your hard days','Adding recovery','Picking your exercises'];
     h+='<div class="obbuild"><div class="spin" aria-hidden="true">'+MARK+'</div><h1 class="disp">Building your plan</h1><ul>'+BL.map(function(x,i){return '<li style="animation-delay:'+(300+i*550)+'ms">'+IC.check+'<span>'+x+'</span></li>'}).join('')+'</ul></div>';ok=false}
@@ -2005,7 +2018,7 @@ function setupNext(dir){
   UI.dir=dir;
   if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
-    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(p.rate>=1&&p.rate<=10)S.flags['rate:0']=+p.rate;(p.mx||[]).forEach(function(sp){if(sp==='ank')S.ank={on:true,lvl:1,since:D.today(),side:p.ankSide||'R'};else if(MXL[sp])S.mx[sp]={on:true,lvl:1,good:0,since:D.today()}});if(p.ankSide&&!(p.mx||[]).length)S.ank={on:false,lvl:1,side:p.ankSide};FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
+    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(p.lr>=1&&p.lr<=7)S.flags['lr:0']=+p.lr;(p.mx||[]).forEach(function(sp){if(sp==='ank')S.ank={on:true,lvl:1,since:D.today(),side:p.ankSide||'R'};else if(MXL[sp])S.mx[sp]={on:true,lvl:1,good:0,since:D.today()}});if(p.ankSide&&!(p.mx||[]).length)S.ank={on:false,lvl:1,side:p.ankSide};FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
     S.flags.since=D.today();UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?D.add(D.today(),1):null;var tm=UI.tmrw;UI.tmrw=0;save();
     var go=document.createElement('div');go.className='gameon';go.setAttribute('role','status');go.innerHTML='<div><b>Game on</b><span>'+(tm?'Day 1 is tomorrow':'Week 1 starts now')+'</span></div>';document.body.appendChild(go);
     $('#setup').hidden=true;FIG.unmountWithin($('#setup'));$('#setup').innerHTML='';render();

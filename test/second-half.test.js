@@ -497,3 +497,64 @@ test('sit-to-rise score: type it in a number box, half points, checks the entry'
     await ctx.close();
   }
 });
+
+test('player rating: 7 labeled steps vs your league, change question after each cycle, old 1-10 kept', async () => {
+  for (const vp of WIDTHS) {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    await fontsReady(page);
+    await walkOnboarding(page); // picks 5, "A bit above most"
+    await page.waitForTimeout(1200);
+    let s = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+    assert.equal(s.flags['lr:0'], 5, 'Onboarding saves the league rating');
+    assert.equal(s.flags['rate:0'], undefined, 'No old-scale rating from new onboarding');
+    // Pretend the first cycle started 29 days ago (the recap opens by itself) and an old 1-10 rating exists.
+    await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); const d = new Date(); d.setDate(d.getDate() - 29);
+      s.cyc[0].start = d.toISOString().slice(0, 10); s.flags['rate:0'] = 6; s.updated = Date.now(); localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    await dismissCelebrations(page);
+    for (let i = 0; i < 10 && !(await page.locator('#wrapd:not([hidden])').count()); i++) { await dismissCelebrations(page); await page.waitForTimeout(500); }
+    assert.equal(await page.locator('#wrapd:not([hidden])').count(), 1, 'Cycle recap opened');
+    for (let i = 0; i < 10 && !(await page.locator('#wrapd .lad').count()); i++) {
+      await page.locator('#wrapd .wrs').click({ position: { x: 4, y: 4 } });
+      await page.waitForTimeout(500);
+    }
+    // Change question.
+    assert.match(await page.locator('#wrapd .wrs').innerText(), /How have\s+you changed\s+as a player/i);
+    assert.equal(await page.locator('#wrapd .lad button').count(), 7);
+    assert.equal(await page.locator('#wrapd [data-act="wrnext"]').count(), 0, 'Next waits for an answer');
+    await page.click('#wrapd [data-act="wrchg"][data-v="2"]');
+    await page.waitForTimeout(500);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#wrapd'), []);
+    assert.deepEqual(await page.evaluate(overlaps, '#wrapd'), []);
+    await page.click('#wrapd [data-act="wrnext"]');
+    await page.waitForTimeout(600);
+    // League rating.
+    assert.match(await page.locator('#wrapd .wrs').innerText(), /players in your league/i);
+    await page.click('#wrapd [data-act="wrrate"][data-v="6"]');
+    await page.waitForTimeout(500);
+    assert.match(await page.locator('#wrapd .wrsm').first().innerText(), /Up from a bit above most when you started/);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#wrapd'), []);
+    assert.deepEqual(await page.evaluate(overlaps, '#wrapd'), []);
+    s = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+    assert.equal(s.flags['chg:1'], 2);
+    assert.equal(s.flags['lr:1'], 6);
+    await page.click('#wrapd [data-act="wrclose"]');
+    await page.waitForTimeout(600);
+    await dismissCelebrations(page);
+    // Progress: new bars, the change call, and the old 1-10 rating kept apart.
+    await page.click('#tabs [data-act="tab"][data-v="progress"]');
+    await page.waitForTimeout(800);
+    const sec = page.locator('#view .rateh');
+    assert.equal(await sec.locator('.rbars:not(.sm) .rb').count(), 2);
+    assert.match(await sec.locator('.rchg').innerText(), /Cycle 1\s*\+2\s*better/i);
+    assert.match(await sec.locator('.rold').innerText(), /old 1 to 10 scale[\s\S]*6/i);
+    assert.deepEqual(await page.evaluate(overlaps, '#view .rateh'), []);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#view .rateh'), []);
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  }
+});
