@@ -52,18 +52,22 @@ function shortLastLines(rootSel) {
   const root = document.querySelector(rootSel);
   if (!root) return [];
   const isInline = (el) => getComputedStyle(el).display === 'inline';
+  // Exercise links (.xm) are inline-block buttons inside a sentence: their words sit on the
+  // sentence's lines, so count them with the sentence.
+  const inSentence = (el) => isInline(el) || el.classList.contains('xm');
   const blocks = new Set();
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = tw.nextNode())) {
     if (!n.data.trim()) continue;
     let el = n.parentElement;
-    while (el && el !== root && isInline(el)) el = el.parentElement;
+    while (el && el !== root && inSentence(el)) el = el.parentElement;
     if (el) blocks.add(el);
   }
   const hits = [];
   blocks.forEach((el) => {
     if (!el.offsetParent || el.closest('[aria-hidden="true"], svg') || (el.closest('details:not([open])') && !el.closest('summary'))) return;
+    if (el.querySelector('br')) return; // big stacked headings with hand-set line breaks ("Log your / retest")
     const box = el.getBoundingClientRect();
     if (box.width <= 2 || box.height <= 2) return; // screen-reader-only text (.sr) is not seen
     const tops = [];
@@ -72,20 +76,23 @@ function shortLastLines(rootSel) {
     while ((t = w.nextNode())) {
       // Skip text that belongs to a nested block; it is checked on its own.
       let p = t.parentElement;
-      while (p && p !== el && isInline(p)) p = p.parentElement;
+      while (p && p !== el && inSentence(p)) p = p.parentElement;
       if (p !== el) continue;
       const re = /\S+/g; let m;
       while ((m = re.exec(t.data))) {
         const r = document.createRange();
         r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
         const rc = r.getClientRects();
-        if (rc.length) tops.push(Math.round(rc[rc.length - 1].top));
+        if (rc.length) { const q = rc[rc.length - 1]; tops.push({ t: q.top, b: q.bottom }); }
       }
     }
     if (tops.length < 3) return; // 1 or 2 word labels can't have a short last line
+    // Two words share a line when their boxes overlap vertically by more than half the
+    // smaller one (a big number and small text on one baseline count as one line).
+    const same = (a, c) => Math.min(a.b, c.b) - Math.max(a.t, c.t) > Math.min(a.b - a.t, c.b - c.t) / 2;
     const last = tops[tops.length - 1];
-    if (Math.abs(last - tops[0]) < 4) return; // single line, no wrap
-    const count = tops.filter((x) => Math.abs(x - last) < 4).length;
+    if (same(last, tops[0])) return; // single line, no wrap
+    const count = tops.filter((x) => same(x, last)).length;
     if (count <= 2) hits.push({ text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 90), lastLineWords: count });
   });
   return hits;
@@ -140,4 +147,17 @@ function stepKey(h1) {
   return '';
 }
 
-module.exports = { APP, KEY, WIDTHS, launch, watchErrors, claudeMock, shortLastLines, fontsReady, walkOnboarding };
+// A copy of the built app with a test-only handle on its internals (window.__sh), so a test
+// can open every sheet and overlay directly. The shipped index.html has no such handle.
+function hookedApp() {
+  const fs = require('fs'), os = require('os');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.lastIndexOf('\n})();');
+  if (i < 0) throw new Error('app wrapper not found');
+  const hook = "\nwindow.__sh={get S(){return S},UI:UI,D:D,plan:plan,render:render,go:go,menuSheet:menuSheet,uncSheet:uncSheet,resSheet:resSheet,aboutSheet:aboutSheet,homeSheet:homeSheet,bkSheet:bkSheet,testSheet:testSheet,cycleSheet:cycleSheet,wSheet:wSheet,srtSheet:srtSheet,appSheet:appSheet,finSheet:finSheet,closeSheet:closeSheet,celebrate:celebrate,wrOpen:wrOpen,ACH:ACH,LEVELS:LEVELS};";
+  const out = path.join(os.tmpdir(), 'second-half-hooked.html');
+  fs.writeFileSync(out, html.slice(0, i) + hook + html.slice(i));
+  return pathToFileURL(out).href;
+}
+
+module.exports = { hookedApp,  APP, KEY, WIDTHS, launch, watchErrors, claudeMock, shortLastLines, fontsReady, walkOnboarding };

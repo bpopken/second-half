@@ -7,6 +7,13 @@ const assert = require('node:assert/strict');
 const { APP, KEY, WIDTHS, launch, watchErrors, claudeMock, shortLastLines, fontsReady, walkOnboarding } = require('./helpers');
 const { squeezedButtons, overlaps } = require('./layout');
 
+// The app keeps the last words of a line together with no-break spaces. Compare text as a
+// reader sees it: treat those as plain spaces.
+const nb = (x) => (typeof x === 'string' ? x.replace(/\u00a0/g, ' ') : x);
+const rawMatch = assert.match, rawEqual = assert.equal;
+assert.match = (s, re, m) => rawMatch(nb(s), re, m);
+assert.equal = (a, b, m) => rawEqual(nb(a), nb(b), m);
+
 // Fields that must never leave the device (see HANDOVER.md, Privacy).
 const HEALTH_KEYS = ['checks', 'gl', 'srt', 'ank', 'mx', 'mxp'];
 
@@ -19,6 +26,16 @@ function healthLeaks(data) {
     if (HEALTH_KEYS.includes(x.split('|')[0])) leaks.push(t + '.' + x);
   }));
   return leaks;
+}
+
+// Move the page's calendar to a fixed day while the clock keeps ticking, so tests that need
+// a particular kind of workout today do not depend on the real date.
+function shiftDate(page, iso) {
+  return page.addInitScript((target) => {
+    const off = new Date(target).getTime() - Date.now(), R = Date;
+    class F extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }
+    window.Date = F;
+  }, iso);
 }
 
 let browser;
@@ -256,6 +273,7 @@ test('workout splits the warm-up into four moves, each on its own screen', async
   const ctx = await browser.newContext({ viewport: WIDTHS[1] });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
+  await shiftDate(page, '2026-12-11T09:00:00'); // a Friday: leg day with a warm-up (games are on Tuesday), whatever today is
   await page.goto(APP);
   await walkOnboarding(page);
   await page.waitForTimeout(1500);
@@ -263,18 +281,18 @@ test('workout splits the warm-up into four moves, each on its own screen', async
   await page.waitForTimeout(700);
   const title = () => page.locator('#gym h2').textContent();
   assert.equal(await title(), 'Easy jog');
-  assert.equal(await page.locator('#gym .gct').innerText(), '1 / ' + (await page.locator('#gym .gseg > i').count()));
+  assert.equal((await page.locator('#gym .gct').innerText()).replace(/\u00a0/g, ' '), '1 / ' + (await page.locator('#gym .gseg > i').count()));
   for (const t of ['High-knee march', 'Leg swings', 'Build-up runs']) {
     await page.click('#gym [data-act="wsnext"]');
     await page.waitForTimeout(300);
     assert.equal(await title(), t);
     assert.deepEqual(await page.evaluate(overlaps, '#gym'), []);
   }
-  assert.match(await page.locator('#gym .gdose').innerText(), /3 × 30 m/);
+  assert.match((await page.locator('#gym .gdose').innerText()).replace(/\u00a0/g, ' '), /3 × 30 m/);
   await page.click('#gym [data-act="gdone"]');
   await page.waitForTimeout(800);
   assert.notEqual(await title(), 'Build-up runs', 'Done should move on to the next exercise');
-  assert.equal(await page.locator('#gym .gct').innerText().then((x) => x.split(' ')[0]), '2');
+  assert.equal(await page.locator('#gym .gct').innerText().then((x) => x.replace(/\u00a0/g, ' ').split(' ')[0]), '2');
   assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
   await ctx.close();
 });
@@ -374,6 +392,7 @@ test('finish workout with a skip: sheet, Workout complete, stats', async () => {
   const ctx = await browser.newContext({ viewport: WIDTHS[1] });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
+  await shiftDate(page, '2026-12-11T09:00:00'); // a Friday: leg day with a warm-up (games are on Tuesday), whatever today is
   await page.goto(APP);
   await fontsReady(page);
   await walkOnboarding(page);
@@ -387,8 +406,9 @@ test('finish workout with a skip: sheet, Workout complete, stats', async () => {
   await page.locator('#view .tgo [data-act="finsheet"]').click();
   await page.waitForTimeout(600);
   const rows = await page.locator('#panel .finr').count();
-  await page.locator('#panel [data-act="finv"][data-v="1"]').first().click();
-  assert.match(await page.locator('#panel [data-act="fingo"]').innerText(), new RegExp(`Finish with 2 of ${rows + 1}`));
+  // Mark all but the last unchecked exercise as done, so the workout counts (half or more done) with one skip.
+  for (let i = 0; i < rows - 1; i++) await page.locator('#panel .finr').nth(i).locator('[data-act="finv"][data-v="1"]').click();
+  assert.match(await page.locator('#panel [data-act="fingo"]').innerText(), new RegExp(`Finish with ${rows} of ${rows + 1}`));
   assert.deepEqual(await page.evaluate(shortLastLines, '#panel'), []);
   assert.deepEqual(await page.evaluate(overlaps, '#panel'), []);
   await page.click('#panel [data-act="fingo"]');
@@ -400,7 +420,7 @@ test('finish workout with a skip: sheet, Workout complete, stats', async () => {
   await dismissCelebrations(page);
   await page.click('#tabs [data-act="tab"][data-v="progress"]');
   await page.waitForTimeout(600);
-  assert.match(await page.locator('.stats').innerText(), /1\s*\/\s*\d+\s*Workouts this week/);
+  assert.match((await page.locator('.stats').innerText()).replace(/\u00a0/g, ' '), /1\s*\/\s*\d+\s*Workouts this week/);
   assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
   await ctx.close();
 });

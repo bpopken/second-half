@@ -228,7 +228,7 @@ button.upnext{width:100%;background:none;border:0;border-top:1px solid var(--lin
 .day .dt small{display:block;font-weight:400;color:var(--ink2);font-size:13.5px;margin-top:2px}
 .day.today .dd b{color:var(--blue)}
 .day.g .dt{color:var(--orange-ink)}
-.dots{display:flex;gap:3px;justify-content:flex-end;max-width:112px;flex-wrap:wrap}
+.dots{display:flex;gap:3px;justify-content:flex-end;max-width:48px;flex-wrap:wrap}
 .dots i{width:7px;height:7px;border-radius:50%;background:var(--bg3)}
 .dots i.on{background:var(--blue)}.dots i.sk{background:var(--ink3)}
 .day.g .dots i.on{background:var(--orange)}

@@ -245,7 +245,7 @@ button.upnext{width:100%;background:none;border:0;border-top:1px solid var(--lin
 .day .dt small{display:block;font-weight:400;color:var(--ink2);font-size:13.5px;margin-top:2px}
 .day.today .dd b{color:var(--blue)}
 .day.g .dt{color:var(--orange-ink)}
-.dots{display:flex;gap:3px;justify-content:flex-end;max-width:112px;flex-wrap:wrap}
+.dots{display:flex;gap:3px;justify-content:flex-end;max-width:48px;flex-wrap:wrap}
 .dots i{width:7px;height:7px;border-radius:50%;background:var(--bg3)}
 .dots i.on{background:var(--blue)}.dots i.sk{background:var(--ink3)}
 .day.g .dots i.on{background:var(--orange)}
@@ -4577,12 +4577,17 @@ function lastLineWords(el){var tw=document.createTreeWalker(el,NodeFilter.SHOW_T
 function unwid(root){if(!root)return;var inl=function(e){return getComputedStyle(e).display==='inline'};
   var blocks=[],seen=new Set(),tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
   while((n=tw.nextNode())){if(!n.data.trim())continue;var e=n.parentElement;while(e&&e!==root&&inl(e))e=e.parentElement;
-    if(e&&!seen.has(e)&&!e.uw&&!e.closest('button,svg,input,textarea,.swatch')){seen.add(e);e.uw=1;blocks.push(e)}}
+    if(e&&!seen.has(e)&&!e.uw&&e.tagName!=='BUTTON'&&!e.closest('.xm,svg,input,textarea,.swatch')){seen.add(e);e.uw=1;blocks.push(e)}}
   blocks.forEach(function(el){
     // A block ending in an exercise link (an inline-block button): keep the 2 words before it on the same line.
-    var cn=[].slice.call(el.childNodes),li=-1;for(var c=cn.length-1;c>=0;c--){var z=cn[c];if(z.nodeType===3&&!/\s/.test(z.data))continue;if(z.nodeType===1&&!inl(z))li=c;break}
+    var cn=[].slice.call(el.childNodes),li=-1;for(var c=cn.length-1;c>=0;c--){var z=cn[c];if(z.nodeType===3&&!/\s/.test(z.data))continue;if(z.nodeType===1&&/^inline-/.test(getComputedStyle(z).display))li=c;break}
     if(li>0&&cn[li-1].nodeType===3){var pt=cn[li-1],m=pt.data.match(/(\S+\s+\S+\s*)$/);if(m){var cut=pt.splitText(pt.data.length-m[1].length),nw=document.createElement('span');nw.style.whiteSpace='nowrap';el.insertBefore(nw,cut);cn.slice(li).concat([cut]).forEach(function(z){nw.appendChild(z)});nw.insertBefore(cut,nw.firstChild);
       if(el.scrollWidth>el.clientWidth+1){while(nw.firstChild)el.insertBefore(nw.firstChild,nw);el.removeChild(nw)}return}}
+    // A sentence ending in an exercise link plus 1 or 2 words ("calf raises 10 times."): keep them together.
+    var lx=-1;for(var c2=cn.length-1;c2>=0;c2--){var z2=cn[c2];if(z2.nodeType===1&&z2.classList.contains('xm')){lx=c2;break}if(z2.nodeType===1&&!inl(z2))break}
+    if(lx>=0){var trail=cn.slice(lx+1),tn=trail.map(function(z){return z.textContent}).join('').trim().split(/\s+/).filter(Boolean).length;
+      if(tn>0&&tn<=2){var nw2=document.createElement('span');nw2.style.whiteSpace='nowrap';el.insertBefore(nw2,cn[lx]);[cn[lx]].concat(trail).forEach(function(z){nw2.appendChild(z)});
+        if(el.scrollWidth>el.clientWidth+1){while(nw2.firstChild)el.insertBefore(nw2.firstChild,nw2);el.removeChild(nw2);el.uw=0}return}}
     var ts=[],w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),t;
     while((t=w.nextNode())){var q=t.parentElement;while(q&&q!==el&&inl(q))q=q.parentElement;if(q===el)ts.push(t)}
     var need=2,ch=[],len=0;
@@ -4593,9 +4598,21 @@ function unwid(root){if(!root)return;var inl=function(e){return getComputedStyle
     ch.forEach(function(c){var d=c[0].data;c[0].data=d.slice(0,c[1])+' '+d.slice(c[1]+1)});
     // Hyphens inside the bound words become non-breaking too (two-leg, add-on).
     tail.forEach(function(z,k){var from=k===0?last[1]:0;z.data=z.data.slice(0,from)+z.data.slice(from).replace(/-/g,'\u2011')});
-    if(el.scrollWidth<=el.clientWidth+1)return;
-    if(/^H[1-4]$/.test(el.tagName)){var fs=parseFloat(getComputedStyle(el).fontSize),f=fs;while(f>fs*0.8&&el.scrollWidth>el.clientWidth+1){f-=1;el.style.fontSize=f+'px'}if(el.scrollWidth<=el.clientWidth+1)return;el.style.fontSize=''}
-    tail.forEach(function(z,k){z.data=old[k]})})}
+    var shortL=ts.map(function(z){return z.data}).join(' ').trim().split(/\s+/).length<=5; /* own words only, not a nested block like the minutes line */if(shortL)el.uwS=1;
+    if(el.scrollWidth<=el.clientWidth+1){if(shortL)fitShort(el);return}
+    if(/^(H[1-4]|B|STRONG)$/.test(el.tagName)||el.classList.contains('dt')||shortL){ /* headings, names and short labels may shrink up to 20% */var fs=parseFloat(getComputedStyle(el).fontSize),f=fs;while(f>fs*0.8&&el.scrollWidth>el.clientWidth+1){f-=1;el.style.fontSize=f+'px'}if(el.scrollWidth<=el.clientWidth+1)return;el.style.fontSize=''}
+    tail.forEach(function(z,k){z.data=old[k]});el.uw=0})}
+/* Keep the last 3 words of every wrapped line of text together, on every screen (not just guides). */
+var uwT=0;function uwAll(late){uwT=0;if(late===1)setTimeout(fitAll,0);['#view','#gym','#celbody','#wrapd'].forEach(function(q){var r=$(q);if(r&&!r.hidden)unwid(r)})}
+var uwT2=0;/* A short name that breaks after its first word ("Upper / body + bulletproof"): shrink it up to 20% to fit one line. */
+function fitShort(el){var tx=[].filter.call(el.childNodes,function(z){return z.nodeType===3&&z.data.trim()});if(!tx.length||!el.offsetParent)return;
+  var lines=function(){var tp=[];tx.forEach(function(z){var r=document.createRange();r.selectNodeContents(z);[].forEach.call(r.getClientRects(),function(q){if(q.width>1&&tp.every(function(y){return Math.abs(y-q.top)>4}))tp.push(q.top)})});return tp.length};
+  if(el.style.fontSize&&!el.uwFit)return; /* already shrunk to stop an overflow */
+  el.style.fontSize='';if(lines()<2)return;var fs=parseFloat(getComputedStyle(el).fontSize),f=fs;while(f>fs*0.8&&lines()>1){f-=0.5;el.style.fontSize=f+'px'}if(lines()>1)el.style.fontSize='';else el.uwFit=1}
+function fitAll(){['#view','#gym','#celbody','#wrapd','#panel'].forEach(function(q){var r=$(q);if(r)[].forEach.call(r.querySelectorAll('*'),function(e){if(e.uwS)fitShort(e)})})}
+function uwSoon(){if(!uwT)uwT=setTimeout(uwAll,30);clearTimeout(uwT2);uwT2=setTimeout(function(){uwAll(1)},700)} /* again once entry animations settle */
+if(window.MutationObserver)new MutationObserver(uwSoon).observe(document.body,{childList:true,subtree:true});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(uwSoon);
 function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.sbody p,.unc p,.wrs p,.fql,.uncdef,.uncwhat p,.welcome p,.pillk span,.obwp span,.obrc span,.obpr li span,.hint').forEach(function(el){
   if(!el.offsetParent)return;el.style.maxWidth='';if(lastLineWords(el)>2)return;var w=el.getBoundingClientRect().width,k=0.96;
   while(k>0.55){el.style.maxWidth=Math.floor(w*k)+'px';if(lastLineWords(el)>2)return;k-=0.04}el.style.maxWidth=''})};

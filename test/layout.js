@@ -57,7 +57,7 @@ function overlaps(rootSel) {
     while ((t = w.nextNode())) {
       if (!t.data.trim() || b.contains(t)) continue;
       const pe = t.parentElement;
-      if (!pe || !vis(pe) || pe.closest('[aria-hidden="true"]') || pe.contains(b) || layer(pe) !== bl) continue;
+      if (!pe || !vis(pe) || pe.closest('[aria-hidden="true"], .sr') || pe.contains(b) || layer(pe) !== bl) continue; // .sr = screen-reader-only label
       const ob = pe.closest('button, a.btn');
       if (ob && btns.indexOf(ob) >= 0 && btns.indexOf(ob) < btns.indexOf(b)) continue; // pair already checked
       const rg = document.createRange(); rg.selectNodeContents(t);
