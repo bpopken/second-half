@@ -40,6 +40,7 @@ function clean(o){
     s.profile={mode:p.mode,games:g,days:[2,3,4].indexOf(+p.days)>=0?+p.days:3,len:[20,35,50].indexOf(+p.len)>=0?+p.len:35,
       equip:['gym','db','bw'].indexOf(p.equip)>=0?p.equip:'db',age:['25','35','45','50'].indexOf(String(p.age))>=0?String(p.age):String(p.age)==='40'?'45':'35',
       spots:Array.isArray(p.spots)?p.spots.filter(function(x){return SPOTS[x]}):[],name:typeof p.name==='string'?p.name.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24):'',apps:cleanApps(p.apps)};
+    if(p.sched==='weekly')s.profile.sched='weekly';var gw=cleanGW(p.gw);if(Object.keys(gw).length)s.profile.gw=gw;
   }
   if(Array.isArray(o.cyc))s.cyc=o.cyc.filter(function(c){return c&&/^\d{4}-\d\d-\d\d$/.test(c.start)}).map(function(c,i){return {n:i+1,start:D.monday(c.start),intensity:[-1,0,1].indexOf(+c.intensity)>=0?+c.intensity:0,focus:FOCUS[c.focus]?c.focus:null,light:FOCUS[c.light]&&c.light!==c.focus?c.light:null,plyo:clamp(c.plyo||1,1,4)}});
   ['log','checks','over','seen','ach','flags'].forEach(function(k){var src=o[k];if(src&&typeof src==='object')Object.keys(src).forEach(function(x){if(x.length<64)s[k][x]=src[x]})});
@@ -152,8 +153,28 @@ var memo={},ver=0;
 function bump(){ver++;memo={}}
 function cycFor(k){var c=null;for(var i=0;i<S.cyc.length;i++)if(S.cyc[i].start<=k)c=S.cyc[i];return c}
 function curCyc(){return S.cyc[S.cyc.length-1]}
-function gamesDow(){return S.profile.games}
-function isGame(k){return !!(S.profile&&gamesDow()[D.dow(k)])}
+/* ---- game days by week (Dec 2026). profile.games is the usual week. profile.sched 'weekly' means games change
+   week to week. profile.gw[monday] = [{from:date,g:[7]}]: one week's games, with a new entry from the day it was
+   changed, so days already past keep the plan they had. Same-every-week players use gw for one-week changes. ---- */
+function gArr(g){return Array.isArray(g)&&g.length===7?g.map(function(x){return x==='league'||x==='pickup'?x:null}):[null,null,null,null,null,null,null]}
+function cleanGW(o){var r={},dk=/^\d{4}-\d\d-\d\d$/;if(!o||typeof o!=='object')return r;
+  Object.keys(o).filter(function(m){return dk.test(m)&&D.monday(m)===m}).sort().slice(-26).forEach(function(m){var a=o[m];if(!Array.isArray(a))return;
+    var L=a.filter(function(x){return x&&dk.test(x.from)&&x.from>=m&&x.from<=D.add(m,6)}).slice(-7).map(function(x){return {from:x.from,g:gArr(x.g)}});
+    L.sort(function(x,y){return x.from<y.from?-1:1});if(L.length)r[m]=L});
+  return r}
+function weekly(){return !!(S.profile&&S.profile.sched==='weekly')}
+function gwSet(mon){var v=S.profile&&S.profile.gw&&S.profile.gw[mon];return v&&v.length?v:null}
+function weekGames(mon,k){
+  if(!S.profile)return gArr();
+  var key='wg'+mon+'|'+(k||'');if(memo[key])return memo[key];
+  var L=gwSet(mon),g=null;
+  if(L){g=L[0].g;L.forEach(function(x){if(!k||x.from<=k)g=x.g})}
+  else if(weekly()){var best=null;Object.keys(S.profile.gw||{}).forEach(function(m){if(m<mon&&(!best||m>best))best=m});if(best){var b=gwSet(best);g=b[b.length-1].g}}
+  return memo[key]=g||S.profile.games}
+function profAt(k){var key='pf'+k;if(memo[key])return memo[key];var mon=D.monday(k);
+  return memo[key]=Object.assign({},S.profile,{games:weekGames(mon,k),gprev:weekGames(D.add(mon,-7)),gnext:weekGames(D.add(mon,7))})}
+function gameType(k){return S.profile?weekGames(D.monday(k),k)[D.dow(k)]:null}
+function isGame(k){return !!gameType(k)}
 function lastGameBefore(k,maxBack){for(var i=1;i<=maxBack;i++){var g=D.add(k,-i);if(isGame(g))return g}return null}
 function readinessFor(k){
   if(isGame(k))return {lvl:-1};
@@ -166,7 +187,7 @@ function plan(k){
   if(memo[k])return memo[k];
   if(!S.profile)return null;
   var c=cycFor(k);if(!c)return null;
-  var day=D.build(S.profile,c,k);
+  var day=D.build(profAt(k),c,k);
   day.k=k;
   applyMoves(day,k,c);
   var r=readinessFor(k);
@@ -335,7 +356,7 @@ function applyMoves(day,k,c){
     var v=S.moves[m],from=m.slice(0,10),sid=m.slice(11);
     if(from===k){day.sessions.forEach(function(s){if(s.id===sid&&!madeUp(from,sid)){s.missed=v;day.missed=true}});return}
     if(v.to!==k||v.kind==='drop'||madeUp(from,sid))return;
-    var fold=v.kind==='fold',ms=D.makeSession(S.profile,c,k,fold?'Hm':sid,v.trim);
+    var fold=v.kind==='fold',ms=D.makeSession(profAt(k),c,k,fold?'Hm':sid,v.trim);
     var g=nextGame(k);
     ms.id='m'+(fold?'Hm':sid);ms.from=from;ms.kind=v.kind;
     ms.lead=fold?'Leg day on '+D.DOWL[D.dow(from)]+' did not happen and there is no safe day for all of it, so here are the key lifts. Jumps and sprints are dropped.'
@@ -347,7 +368,7 @@ function applyMoves(day,k,c){
 }
 function nextGame(k){for(var i=1;i<=7;i++){var x=D.add(k,i);if(isGame(x))return x}return null}
 function place(sid,mon,t){
-  var roles=D.template(S.profile).roles,occ={};
+  var roles=D.template(profAt(t>mon?t:mon)).roles,occ={};
   Object.keys(S.moves).forEach(function(m){var v=S.moves[m];if(v.to)occ[v.to]=m.slice(11)});
   function role(k){return roles[D.dow(k)]}
   function hard(k){if(k<mon||k>D.add(mon,6))return false;var r=role(k);if(k<t)return (r.k==='H'||r.k==='E')&&madeUp(k,r.k);return r.k==='H'||r.k==='E'||occ[k]==='H'||occ[k]==='E'}
@@ -614,6 +635,67 @@ function checkinCard(g){
     q('legs','Legs',['Fresh','Normal','Heavy','Sore'])+q('sleep','Sleep',['Good','OK','Poor'])+q('pain','Pain',['None','A niggle','Real pain'])+
     '<button type="button" class="btn blue go" data-act="cisend" data-g="'+g+'"'+(ok?'':' disabled')+'>Adapt my plan</button></section>';
 }
+/* ---- week-by-week games: Today card, Sunday row, sheet with a live preview, settings grids ---- */
+function gNext(x){return x==null?'league':x==='league'?'pickup':null}
+function wkRange(mon){var a=D.parse(mon),b=D.parse(D.add(mon,6)),m=function(d){return d.toLocaleDateString('en-US',{month:'short'})};
+  return m(a)+' '+a.getDate()+' to '+(m(a)===m(b)?'':m(b)+' ')+b.getDate()}
+function gwGrid(g,mon,act,past){var t=D.today();return '<div class="wk gwk" role="group" aria-label="Game days, week of '+esc(wkRange(mon))+'">'+D.DOW.map(function(d,i){var k=D.add(mon,i),off=past&&k<t;
+  return '<button type="button" data-act="'+act+'" data-m="'+mon+'" data-i="'+i+'" data-g="'+(g[i]||'')+'"'+(off?' disabled':'')+' aria-label="'+D.DOWL[i]+' '+D.parse(k).getDate()+': '+(g[i]||'no game')+'"><b>'+d+'</b><i>'+D.parse(k).getDate()+'</i><span>'+(g[i]==='league'?'League':g[i]==='pickup'?'Pickup':'')+'</span></button>'}).join('')+'</div>'}
+function gList(g){var L=[];g.forEach(function(x,i){if(x)L.push((x==='league'?'League ':'Pickup ')+D.DOW[i])});return L.join(', ')||'No games'}
+function obWeekly(p){var mon=D.monday(D.today());
+  return '<div class="gwl"><b>This week</b><span>'+esc(wkRange(mon))+'</span></div><div class="wk gwk" role="group" aria-label="Game days this week">'+D.DOW.map(function(d,i){var g=p.games[i];return '<button type="button" data-act="gday" data-i="'+i+'" data-g="'+(g||'')+'" aria-label="'+D.DOWL[i]+': '+(g||'no game')+'"><b>'+d+'</b><i>'+D.parse(D.add(mon,i)).getDate()+'</i><span>'+(g==='league'?'League':g==='pickup'?'Pickup':'')+'</span></button>'}).join('')+'</div>'+
+    '<p class="hint">Tap once for league, twice for pickup. Every Sunday we ask about the next week. Until you answer, we plan it like this one.</p>'}
+function gwGrids(){var mon=D.monday(D.today()),nx=D.add(mon,7);
+  return '<div class="gwl"><b>This week</b><span>'+esc(wkRange(mon))+'</span></div>'+gwGrid(weekGames(mon,D.today()),mon,'gwd',true)+
+    '<div class="gwl"><b>Next week</b><span>'+esc(wkRange(nx))+'</span></div>'+gwGrid(weekGames(nx),nx,'gwd')+
+    '<p class="hint">Changing this week rebuilds today onward. Days already behind you stay as they are.</p>'}
+function schedSet(v){var w=v==='weekly';
+  if(UI.draft){UI.draft.sched=w?'weekly':'fixed';renderSetup();return}
+  var mon=D.monday(D.today()),cur=weekGames(mon,D.today()).slice();
+  if(w&&!weekly()){S.profile.sched='weekly';S.profile.gw=Object.assign({},S.profile.gw||{});if(!gwSet(mon))S.profile.gw[mon]=[{from:mon,g:cur}]}
+  else if(!w&&weekly()){delete S.profile.sched;S.profile.games=cur;var gw={};Object.keys(S.profile.gw||{}).forEach(function(m){if(m<mon)gw[m]=S.profile.gw[m]});S.profile.gw=gw}
+  else return;
+  changed()}
+function gwSave(mon,g){if(!S.profile||!/^\d{4}-\d\d-\d\d$/.test(mon||''))return;var t=D.today(),gw=Object.assign({},S.profile.gw||{});g=gArr(g);
+  if(mon>t)gw[mon]=[{from:mon,g:g}];
+  else{var cur=weekGames(mon,t);for(var i=0;i<7;i++)if(D.add(mon,i)<t)g[i]=cur[i];
+    var L=(gwSet(mon)||[{from:mon,g:weekGames(mon).slice()}]).filter(function(x){return x.from<t});L.push({from:t,g:g});gw[mon]=L.slice(-7)}
+  S.profile.gw=gw;changed()}
+// Weekly players: a card on Sunday for next week (and Monday to Wednesday if this week is not set yet).
+function gwCard(k,t){
+  if(k!==t||!weekly()||isGame(t))return '';
+  var mon=D.monday(t),dw=D.dow(t),tm=null;
+  if(dw===6&&!gwSet(D.add(mon,7)))tm=D.add(mon,7);else if(dw<=2&&!gwSet(mon))tm=mon;
+  if(!tm)return '';
+  var nx=tm>t,g=weekGames(tm,nx?null:t);
+  return '<section class="gwc"><span class="tk">'+(nx?'Next week':'This week')+' · '+esc(wkRange(tm))+'</span><h2>When are '+(nx?'next':'this')+' week’s games?</h2><p>Your plan reshapes around them: leg day on your freshest day, recovery the day after each game.</p>'+
+    gwGrid(g,tm,'gwopen',!nx)+'<div class="gwa"><button type="button" class="btn ghost" data-act="gwcopy" data-m="'+tm+'">'+(nx?'Copy this week':'Same as last week')+'</button><button type="button" class="btn blue" data-act="gwopen" data-m="'+tm+'">Pick game days</button></div></section>'}
+// Sunday row under Tomorrow: a quiet way to change next week's games, for every player.
+function gwRow(k,t){
+  if(k!==t||D.dow(t)!==6||!S.profile)return '';
+  var nx=D.add(D.monday(t),7);if(weekly()&&!gwSet(nx))return '';
+  var ch=!weekly()&&gwSet(nx);
+  return '<button type="button" class="gwrow" data-act="gwonce" data-m="'+nx+'"><span class="gwt"><span>Next week'+(ch?' (changed)':'')+' · '+esc(gList(weekGames(nx)))+'</span><b>Change game schedule?</b></span><span class="chev" aria-hidden="true">'+IC.right+'</span></button>'}
+function gwOpen(mon,i){if(!S.profile||!mon)return;var t=D.today();
+  UI.gwd={mon:mon,g:weekGames(mon,mon<=t?t:null).slice(),once:!weekly()};
+  if(i!=null&&i!==''){var k=D.add(mon,+i);if(k>=t)UI.gwd.g[+i]=gNext(UI.gwd.g[+i])}
+  gwPaint(true)}
+function gwTap(i){if(!UI.gwd)return;if(D.add(UI.gwd.mon,i)<D.today())return;UI.gwd.g[i]=gNext(UI.gwd.g[i]);gwPaint()}
+function gwPaint(first){var G=UI.gwd,mon=G.mon,t=D.today(),nx=mon>t,y=first?0:panel.scrollTop;
+  var pf=Object.assign({},S.profile,{games:G.g,gprev:weekGames(D.add(mon,-7)),gnext:weekGames(D.add(mon,7))});
+  var rows=D.DOW.map(function(dn,i){var k=D.add(mon,i),c=cycFor(k),d=null;
+    if(c)d=k<t?plan(k):D.build(pf,c,k);
+    var ld=d?Math.round(d.load):0;
+    return '<li class="'+(d&&d.role==='G'?'g':'')+(k<t?' past':'')+'"><b>'+dn+'</b><span>'+esc(d?d.title:'Before your plan')+'</span><span class="ld" aria-hidden="true">'+[1,2,3,4,5].map(function(n){return '<i class="'+(n<=ld?'on':'')+'"></i>'}).join('')+'</span></li>'}).join('');
+  var usual=gList(S.profile.games),nw=D.add(mon,7);
+  var h='<span class="tk">'+(G.once?'Just next week':nx?'Next week':'This week')+' · '+esc(wkRange(mon))+'</span>'+
+    '<h2 class="disp gwh">'+(G.once?'Different games<br>next week?':'Set '+(nx?'next':'this')+' week’s games')+'</h2>'+
+    '<p class="gwp">Tap your game days and watch the week below reshape.</p>'+gwGrid(G.g,mon,'gwtap',!nx)+
+    (G.once?'<p class="gwonce">Just for '+esc(wkRange(mon))+'. '+(usual==='No games'?'After that, your usual week with no set games comes back.':'Your usual days ('+esc(usual)+') come back on '+esc(fmtDate(nw)).replace(/ /g,' ')+'.')+'</p>':'')+
+    '<ul class="gwpv" aria-label="Your week with these games">'+rows+'</ul>'+
+    '<div class="gwa">'+(G.once?'<button type="button" class="btn ghost" data-act="gwkeep">Keep usual days</button><button type="button" class="btn blue" data-act="gwsave">Save next week</button>':
+      '<button type="button" class="btn ghost" data-act="gwcopy">'+(nx?'Copy this week':'Same as last week')+'</button><button type="button" class="btn blue" data-act="gwsave">Save games</button>')+'</div>';
+  openSheet(h,'Game days for the week of '+wkRange(mon));if(y)panel.scrollTop=y}
 function viewToday(){
   var t=D.today(),k=UI.date||t,day=plan(k),h='';
   var nav='<div class="datenav"><button type="button" data-act="date" data-v="-1" aria-label="Previous day">'+IC.left+'</button><span class="dl">'+esc(Math.abs(D.diff(D.today(),k))<=1?rel(k):D.parse(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))+(Math.abs(D.diff(D.today(),k))<=1?'<span class="mut" style="font-weight:500"> \u00b7 '+esc(fmtDate(k))+'</span>':'')+'</span><button type="button" data-act="date" data-v="1" aria-label="Next day">'+IC.right+'</button>'+(k!==t?'<button type="button" class="pill blue backtoday" data-act="date" data-v="today">Back to today</button>':'')+'</div>';
@@ -627,9 +709,10 @@ function viewToday(){
     var lines=k===t?(day.type==='league'?'Tonight is what the whole week was for. Warm up like you mean it, play hard, log it after.':'Pickup tonight. Sharp touches, smart sprints. Save the heroics for league night.'):'Matchday. Everything this week builds to this.';
     return nav+'<div class="match">'+icon('net','bgnet')+'<span class="kick">Matchday · Game '+gn+'</span><h1 class="disp">'+(day.type==='league'?'League<br>night':'Pickup<br>night')+'</h1>'+(st.t?ring(st.d,st.t,'done'):'<span></span>')+'<p>'+esc(lines)+'</p></div>'+(k===t?legsCard(k)+(function(){var pq=pendingLegs(t);return pq?legsCard(pq):''})()+fuelCard(day,k,st):'')+hypeCard(k,k,0)+uncGame(k)+restToday(day,k,t);
   }
+  nav+=gwCard(k,t);
   var ng=nextGame(k);
   if(ng){var dd=D.diff(k,ng),road='';for(var ri=0;ri<dd;ri++){var rk=D.add(k,ri),rs=stat(rk),rc=rs.t&&rs.d>=rs.t?'d':rs.d>0?'p':'';road+='<i class="'+rc+(ri===0?' t':'')+'" title="'+esc(fmtDate(rk))+'"></i>'}
-    var gt=S.profile.games[D.dow(ng)],lvl=dd>=4?0:dd===3?1:dd===2?2:3,gname=(gt==='league'?'League':'Pickup')+' · '+D.DOWL[D.dow(ng)];
+    var gt=gameType(ng),lvl=dd>=4?0:dd===3?1:dd===2?2:3,gname=(gt==='league'?'League':'Pickup')+' · '+D.DOWL[D.dow(ng)];
     var hype=dd===1?'Keep it short and sharp. Fresh legs win.':dd===2?'Two days out. Bank the work today, then back off.':'Build it now. Cash it in on '+D.DOWL[D.dow(ng)]+'.';
     var unl=[['Tactic',dd>=3],['Game plan',dd===2],['Checklist',dd===1],['Team sheet',false]].map(function(u,ui){var got=ui===0?true:ui===1?dd<=2:ui===2?dd<=1:false;return '<span class="'+(u[1]?'now':got?'got':'')+'">'+u[0]+'</span>'}).join('');
     // Cards unlock only on their own day. Future days show a lock; a day whose card was never opened stays locked as Missed.
@@ -891,6 +974,7 @@ function restToday(day,k,t){
   if(day.role==='X')h+='<p class="lead" style="margin-top:-12px">The walk is optional and does not count against you.</p>';
   var tm=D.add(k,1),nd=plan(tm);
   if(nd){var unl=k===t?'Tomorrow':fmtDate(tm,true);h+='<button type="button" class="upnext" data-act="day" data-v="'+tm+'" aria-label="'+esc(unl+': '+nd.title+'. Open that day')+'"><span class="unt"><span class="mut">'+esc(unl)+'</span><b class="disp">'+esc(nd.title)+'</b></span><span class="chev" aria-hidden="true">'+IC.right+'</span></button>'}
+  h+=gwRow(k,t);
   if(day.notes&&day.notes.length&&D.dow(k)===0)h+='<div class="wknotes">'+day.notes.map(function(n){return '<p>'+rich(n)+'</p>'}).join('')+'</div>';
   return h;
 }
@@ -900,7 +984,7 @@ var GLW=['','Gone','Heavy','OK','Good','Strong'];
 function pendingLegs(t){for(var i=1;i<=2;i++){var g=D.add(t,-i);if(S.log[g+'|game:played']===1&&!S.gl[g]&&!S.flags['gls'+g])return g}return null}
 function legsCard(g){
   if(S.log[g+'|game:played']!==1)return '';var v=S.gl[g],tr=legsTrend();
-  return '<section class="legs'+(v?' rated':'')+'" aria-label="Late-game legs"><span class="tk">'+(g===D.today()?'After the game':esc(fmtDate(g,true))+' · '+(S.profile.games[D.dow(g)]==='league'?'league':'pickup')+' game')+'</span>'+
+  return '<section class="legs'+(v?' rated':'')+'" aria-label="Late-game legs"><span class="tk">'+(g===D.today()?'After the game':esc(fmtDate(g,true))+' · '+(gameType(g)==='league'?'league':'pickup')+' game')+'</span>'+
     '<h2>How were your legs late in the second half?</h2><div class="lscale" role="radiogroup" aria-label="Late-game legs, 1 to 5">'+[1,2,3,4,5].map(function(n){return '<button type="button" role="radio" aria-checked="'+(v===n)+'" data-act="legs" data-d="'+g+'" data-v="'+n+'"><b>'+n+'</b><span>'+GLW[n]+'</span></button>'}).join('')+'</div>'+
     (v&&tr.n>=2?'<p class="ltr">'+esc(tr.txt)+'</p>':v?'<p class="ltr">Saved. Rate every game and this becomes your proof the training works.</p>':'<p class="ltr mut">1 = nothing left, 5 = still strong at the end.</p>')+
     (!v&&g!==D.today()?'<button type="button" class="link xs" data-act="legskip" data-d="'+g+'">Skip</button>':'')+'</section>';
@@ -979,7 +1063,7 @@ var RUNTY={rec:{n:'Recovery run',sh:'Recovery',e:'Very easy',d:'Slower than you 
   tempo:{n:'Tempo run',sh:'Tempo',e:'Short sentences',d:'10 minutes easy, then 10 to 15 minutes comfortably hard: you can say short sentences, not hold a chat. Easy to finish.'},
   int:{n:'Intervals',sh:'Intervals',e:'Hard',d:''}};
 var RUNORD=['rec','easy','tempo','int'],RUNVIA={run:'Run',bike:'Bike',walk:'Brisk walk'};
-function runsWeek(k){var mon=D.monday(k),key='rw'+mon;if(memo[key])return memo[key];var c=cycFor(mon)||cycFor(k);if(!S.profile||!c)return null;return memo[key]=D.runs(S.profile,c,mon)}
+function runsWeek(k){var mon=D.monday(k),key='rw'+mon;if(memo[key])return memo[key];var c=cycFor(mon)||cycFor(k);if(!S.profile||!c)return null;var td=D.today();return memo[key]=D.runs(profAt(td>mon&&td<=D.add(mon,6)?td:mon),c,mon)}
 function runFor(k,day,r){
   if(!S.profile||day.role==='G'||k<(S.flags.since||''))return null;
   if(day.sessions.some(function(s){return ['H','E','Hm','mH','mE','mHm'].indexOf(s.id)>=0}))return null;
@@ -1105,7 +1189,7 @@ function cuDays(t,n,fwd){var o=[];for(var i=fwd?0:-n;fwd?i<=n:i<0;i++){var k=D.a
   return o.join('\n')}
 function cuPrompt(k,text){
   var t=D.today(),d=plan(k),p=S.profile,ids=Object.keys(EX).filter(function(e){return !/^test/.test(e)}).map(function(e){return e+'='+EX[e].n}).join('; ');
-  var games=[];for(var i=0;i<8;i++){var g=D.add(t,i);if(isGame(g))games.push(g+' ('+D.DOWL[D.dow(g)]+', '+S.profile.games[D.dow(g)]+')')}
+  var games=[];for(var i=0;i<8;i++){var g=D.add(t,i);if(isGame(g))games.push(g+' ('+D.DOWL[D.dow(g)]+', '+gameType(g)+')')}
   return 'You are the coach inside Second Half, a '+MODES[p.mode].n.toLowerCase()+' training app for adult players with jobs. A player did not log a past day and typed what they did instead. Decide how it counts and how to adjust the coming days. Reply with JSON only.\n\n'+
   'Player: age group '+p.age+'+, plays '+MODES[p.mode].n+', equipment '+p.equip+', body areas to protect: '+(p.spots.join(', ')||'none')+'.\nToday: '+t+' ('+D.DOWL[D.dow(t)]+'). Upcoming games: '+(games.join(', ')||'none this week')+'.\n\n'+
   'Unlogged day: '+k+' ('+D.DOWL[D.dow(k)]+'), planned: '+d.title+' (role '+d.role+'): '+d.list.map(function(x){return x.ex+' '+x.dose}).join(', ')+'.\nWhat they did instead, in their words: "'+text.replace(/"/g,"'")+'"\n\n'+
@@ -1182,9 +1266,9 @@ function homeSheet(){
 function menuSum(){var t=D.today(),w=weekOf(t),ng=isGame(t)?t:nextGame(t);
   return '<div class="msum"><div class="big">'+(w>3?'✓':w>=0?'W'+(w+1):'–')+'</div><div><span class="kick">'+(w>3?'Cycle done · check-in due':w>=0?'Week '+(w+1)+' of 4 · '+esc(D.PHASE[w].n):'Your plan')+'</span><p>'+(ng===t?'Game day today':ng?'Next game: '+D.DOWL[D.dow(ng)]:'No games this week')+'</p></div></div>'}
 function mrow(act,label,sub){return '<li><button type="button" data-act="'+act+'"><span>'+label+'</span><small>'+sub+'</small><i class="mchev" aria-hidden="true">'+IC.right+'</i></button></li>'}
-function menuSheet(){var p=S.profile||{},n=Object.keys(REF).length,seen=Object.keys(uncSeen()).length,gd=Object.keys(gamesDow()||{}).filter(function(k){return gamesDow()[k]}).length;
+function menuSheet(){var p=S.profile||{},n=Object.keys(REF).length,seen=Object.keys(uncSeen()).length,gd=weekGames(D.monday(D.today())).filter(Boolean).length;
   openSheet('<div class="sbody msheet"><h2 class="disp">Menu</h2>'+menuSum()+
-    '<section class="mgrp mopen"><h3 class="msec">Your plan</h3><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+gd+' game'+(gd===1?'':'s')+' a week')+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+(wrCycle()?mrow('wrap','Cycle recap','Cycle '+wrCycle().c.n):'')+'</ul></section>'+
+    '<section class="mgrp mopen"><h3 class="msec">Your plan</h3><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+(weekly()?'games change weekly':gd+' game'+(gd===1?'':'s')+' a week'))+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+(wrCycle()?mrow('wrap','Cycle recap','Cycle '+wrCycle().c.n):'')+'</ul></section>'+
     '<section class="mgrp mopen"><h3 class="msec">App and data</h3><ul class="mlist">'+mrow('mhome','Save to Home Screen',isStandalone()?'Done':'Keeps your data safe')+mrow('mbk','Back up or restore','Save or load a copy')+'</ul></section>'+
     '<section class="mgrp mopen"><h3 class="msec">About</h3><ul class="mlist">'+mrow('mres','Research and studies',n+' sources')+mrow('mintro','Replay intro','Preview only')+mrow('mabout','About Second Half','Why it exists')+'</ul></section>'+
     '<p class="mnote">Training guidance, not medical advice.</p></div>','Menu')}
@@ -1433,7 +1517,7 @@ function gymMark(val){
 /* ---- WEEK ---- */
 function dials(c){
   var rows=[['Leg day lifts','squat'],['Power','snapdown2'],['Engine','eng'],['Easy run','zone2'],['Nordics','nordic'],['Copenhagen','copenhagen']],out={};
-  for(var w=0;w<4;w++){var vals={};for(var d=0;d<7;d++){var day=D.build(S.profile,c,D.add(c.start,w*7+d));day.sessions.forEach(function(s){s.items.forEach(function(it){
+  for(var w=0;w<4;w++){var vals={};for(var d=0;d<7;d++){var dk=D.add(c.start,w*7+d),day=D.build(profAt(dk),c,dk);day.sessions.forEach(function(s){s.items.forEach(function(it){
     if(!it.ex)return;var id=it.ex;
     if(['intervals','tempo'].indexOf(id)>=0&&!vals.eng)vals.eng=it.dose.replace(' fast','');
     if(['skater','squatjump','linehops','pogo'].indexOf(id)>=0&&!vals.snapdown2&&s.id==='H')vals.snapdown2=it.dose.replace(' each way','');
@@ -1539,6 +1623,7 @@ function optList(f,cur,opts){return '<div class="opts" role="radiogroup">'+opts.
 function segList(f,cur,opts){return '<div class="seg" role="radiogroup">'+opts.map(function(o){return '<button type="button" role="radio" aria-checked="'+(String(cur)===String(o[0]))+'" data-act="set" data-f="'+f+'" data-v="'+o[0]+'">'+esc(o[1])+'</button>'}).join('')+'</div>'}
 var CTL={
   mode:function(p){return optList('mode',p.mode,['small','full','futsal'].filter(function(m){return MODES[m]}).map(function(m){return [m,MODES[m].n,MODES[m].sub,pitch(m)]}))},
+  sched:function(p){return '<div class="gsch">'+segList('sched',p.sched==='weekly'?'weekly':'fixed',[['fixed','Same every week'],['weekly','Changes weekly']])+'</div>'},
   games:function(p){return '<div class="wk" role="group" aria-label="Game days">'+D.DOW.map(function(d,i){var g=p.games[i];return '<button type="button" data-act="gday" data-i="'+i+'" data-g="'+(g||'')+'" aria-label="'+D.DOWL[i]+': '+(g||'no game')+'"><b>'+d+'</b><span>'+(g==='league'?'League':g==='pickup'?'Pickup':'')+'</span></button>'}).join('')+'</div><p class="hint">Tap a day once for a league game, twice for pickup, three times to clear.</p>'},
   days:function(p){return segList('days',p.days,[[2,'2 days'],[3,'3 days'],[4,'4 days']])},
   len:function(p){return segList('len',p.len,[[20,'20 min'],[35,'35 min'],[50,'50 min']])},
@@ -1562,7 +1647,7 @@ function viewSettings(){
   var p=S.profile,c=curCyc(),cw=Math.floor(D.diff(c.start,D.today())/7);
   var h='<div class="backbar"><button type="button" class="link" data-act="tab" data-v="'+(UI.prev||'today')+'">'+IC.left.replace('<svg','<svg style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2"')+'Back</button></div><div class="ph" style="padding-top:4px"><h1 class="disp">Settings</h1><p>Every change rebuilds your plan instantly. Your check-offs stay put.</p></div>';
   h+='<section class="set"><h2 class="disp">You</h2>'+field('Name','Optional. Shown in your trophy room.','<input class="txt" id="nm" type="text" maxlength="24" autocomplete="given-name" value="'+esc(p.name)+'" placeholder="First name">')+field('Age',' We go easier on jumps at 50+.',CTL.age(p))+field('Trouble spots','We add protection for these and swap out risky moves.',CTL.spots(p))+'</section>';
-  h+='<section class="set"><h2 class="disp">Your game</h2>'+field('Format','Changes the running, the drills and the advice.',CTL.mode(p))+field('Game days','',CTL.games(p))+'</section>';
+  h+='<section class="set"><h2 class="disp">Your game</h2>'+field('Format','Changes the running, the drills and the advice.',CTL.mode(p))+field('Game days',weekly()?'Set each week\u2019s games as you go. Every Sunday we ask about the next\u00a0one.':'',CTL.sched(p)+(weekly()?gwGrids():CTL.games(p)))+'</section>';
   h+='<section class="set"><h2 class="disp">Your other apps</h2>'+field('I already use an app or plan for','On those days Second Half points you to it, plus a 10-minute soccer add-on. Turn one off if you stop using it.',CTL.apps(p))+'</section>';
   h+='<section class="set"><h2 class="disp">Focus</h2>'+focusCtl(c)+'</section>';
   h+='<section class="set"><h2 class="disp">Weight loss</h2>'+field('Weight-loss mode','Adds easy walks on recovery and rest days, a daily step goal, and steadier lifting progress while you eat less. Keep tracking food in your food logging app, if you use one.',optList('wl',S.flags.wl?'1':'0',[['0','Off','Standard plan.'],['1','On','Walks, step goal, steadier lifts.']]))+'</section>';
@@ -1896,6 +1981,12 @@ document.addEventListener('click',function(e){
     case 'set':onSet(el.getAttribute('data-f'),el.getAttribute('data-v'));break;
     case 'appx':{S.flags[el.getAttribute('data-f')]=+el.getAttribute('data-v');save();var y=scrollY;render();scrollTo(0,y);toast(el.getAttribute('data-v')==='1'?'Second Half exercises are back for today.':'Back to your app for today.')}break;
     case 'appt':{var tg=target(),c=el.getAttribute('data-v');tg.apps=Object.assign({},tg.apps||{});if(c in tg.apps)delete tg.apps[c];else tg.apps[c]='';changed()}break;
+    case 'gwopen':case 'gwonce':gwOpen(el.getAttribute('data-m'),el.getAttribute('data-i'));break;
+    case 'gwtap':gwTap(+el.getAttribute('data-i'));break;
+    case 'gwsave':if(UI.gwd){var gm=UI.gwd.mon,gg=UI.gwd.g;UI.gwd=null;closeSheet();gwSave(gm,gg)}break;
+    case 'gwcopy':{var cm=el.getAttribute('data-m')||(UI.gwd&&UI.gwd.mon);UI.gwd=null;closeSheet();gwSave(cm,weekGames(D.add(cm,-7)).slice())}break;
+    case 'gwkeep':{var km=UI.gwd&&UI.gwd.mon;UI.gwd=null;closeSheet();if(km&&km>D.today()&&gwSet(km)){var gw2=Object.assign({},S.profile.gw);delete gw2[km];S.profile.gw=gw2;changed()}}break;
+    case 'gwd':{var dm=el.getAttribute('data-m'),di=+el.getAttribute('data-i'),dg=weekGames(dm,dm<=D.today()?D.today():null).slice();dg[di]=gNext(dg[di]);gwSave(dm,dg)}break;
     case 'gday':{var tgt=target(),i=+el.getAttribute('data-i'),cur2=tgt.games[i];tgt.games=tgt.games.slice();tgt.games[i]=cur2==null?'league':cur2==='league'?'pickup':null;changed()}break;
     case 'spot':{var tg=target(),sp=el.getAttribute('data-v'),ix=tg.spots.indexOf(sp);tg.spots=tg.spots.slice();if(ix>=0)tg.spots.splice(ix,1);else tg.spots.push(sp);changed()}break;
     case 'restart':curCyc().start=D.monday(D.today());UI.week=null;save();render();toast('Cycle '+curCyc().n+' restarted from this week.');break;
@@ -1910,6 +2001,7 @@ function onSet(f,v){
   if(f==='snd'){if(v==='loud')delete S.flags.snd;else S.flags.snd=v;changed();if(v!=='off'){alarmPrime();setTimeout(alarm,150)}return}
   if(f==='ank'){if(v==='0')S.ank=Object.assign({},S.ank||{},{on:false});else S.ank={on:true,lvl:+v,since:D.today()};changed();return}
   if(f==='wl'){if(v==='1')S.flags.wl=1;else delete S.flags.wl;changed();return}
+  if(f==='sched'){schedSet(v);return}
   if(f==='focus'||f==='light'||f==='plyo'){var cy=UI.draft||curCyc();cy[f]=f==='plyo'?+v:(v||null);if(cy.focus&&cy.light===cy.focus)cy.light=null;changed();return}
   var t=target();
   if(f==='days'||f==='len'||f==='rate'||f==='lr'||f.slice(0,5)==='feel_')v=+v;
@@ -2105,8 +2197,8 @@ function renderSetup(){
     h+='<div class="pillk"><b>The proof</b><span>No fads. No guesswork.</span></div><h1 class="disp">Backed by<br>real sports science</h1><p>Every exercise shows the studies behind it. A few of the big ones:</p><ul class="obpr">'+PR.map(function(r,i){return '<li><b>'+r[0]+'</b><span>'+r[1]+'</span><i><em style="--w:'+r[2]+'%;animation-delay:'+(250+i*250)+'ms"></em></i>'+(REF[r[3]]?'<a class="cite" href="'+esc(REF[r[3]].u)+'" target="_blank" rel="noopener">'+esc(r[4])+'</a>':'')+'</li>'}).join('')+'</ul><p class="hint">From trials in soccer players and other athletes. More in each exercise guide.</p>'}
   if(st==='mode'){h+='<h1 class="disp">What do you play?</h1><p>Small-sided, full field and futsal ask different things of your legs. You can change this any time.</p>'+CTL.mode(p);ok=!!p.mode;
     if(p.mode)h+='<p class="hint" style="margin-top:14px">'+esc(MODES[p.mode].demand)+'</p>'}
-  if(st==='games'){h+='<div class="pillk"><b>Crush your games</b><span>Stronger week by week. Best legs at kickoff.</span></div>'+'<h1 class="disp">When are your games?</h1><p>The whole week is built around these. League games are the ones that matter; pickup is where we pace you.</p>'+CTL.games(p);
-    if(!p.games.some(Boolean))h+='<p class="hint">No regular games right now? That works too. We will space your sessions evenly.</p>'}
+  if(st==='games'){h+='<div class="pillk"><b>Crush your games</b><span>Stronger week by week. Best legs at kickoff.</span></div>'+'<h1 class="disp">When are your games?</h1><p>The whole week is built around these. League games are the ones that matter; pickup is where we pace you.</p>'+CTL.sched(p)+(p.sched==='weekly'?obWeekly(p):CTL.games(p));
+    if(p.sched!=='weekly'&&!p.games.some(Boolean))h+='<p class="hint">No regular games right now? That works too. We will space your sessions evenly.</p>'}
   if(st==='train'){h+='<div class="pillk"><b>Train smarter</b><span>A plan that adapts to work, family and game night.</span></div>'+'<h1 class="disp">How much time do you have?</h1><p>Be realistic. A plan you finish beats a plan you skip.</p>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+focusCtl(p,true)}
   if(st==='where'){h+='<h1 class="disp">Where do you train?</h1><p>We pick exercises that match what you have. Every gym exercise also has a no-equipment swap. You can change your equipment any time, for a single exercise or a whole day.</p>'+field('Equipment','',CTL.equip(p))}
   if(st==='apps'){h+='<div class="pillk"><b>Works with your plans</b><span>No more plans that fight each other.</span></div><h1 class="disp">Do you use other apps or workout plans?</h1><p>You might already follow a lifting app, a running plan or a ball-skills program. Tell us what you use. On those days we point you to it instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app or plan for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
@@ -2135,7 +2227,7 @@ function setupNext(dir){
   UI.dir=dir;
   if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
-    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(p.lr>=1&&p.lr<=7)S.flags['lr:0']=+p.lr;(p.mx||[]).forEach(function(sp){if(sp==='ank')S.ank={on:true,lvl:1,since:D.today(),side:p.ankSide||'R'};else if(MXL[sp])S.mx[sp]={on:true,lvl:1,good:0,since:D.today()}});if(p.ankSide&&!(p.mx||[]).length)S.ank={on:false,lvl:1,side:p.ankSide};FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
+    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(S.profile.sched==='weekly'){var m0=D.monday(D.today());S.profile.gw={};S.profile.gw[m0]=[{from:m0,g:S.profile.games.slice()}]}if(p.lr>=1&&p.lr<=7)S.flags['lr:0']=+p.lr;(p.mx||[]).forEach(function(sp){if(sp==='ank')S.ank={on:true,lvl:1,since:D.today(),side:p.ankSide||'R'};else if(MXL[sp])S.mx[sp]={on:true,lvl:1,good:0,since:D.today()}});if(p.ankSide&&!(p.mx||[]).length)S.ank={on:false,lvl:1,side:p.ankSide};FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
     S.flags.since=D.today();UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?D.add(D.today(),1):null;var tm=UI.tmrw;UI.tmrw=0;save();
     var go=document.createElement('div');go.className='gameon';go.setAttribute('role','status');go.innerHTML='<div><b>Game on</b><span>'+(tm?'Day 1 is tomorrow':'Week 1 starts now')+'</span></div>';document.body.appendChild(go);
     $('#setup').hidden=true;FIG.unmountWithin($('#setup'));$('#setup').innerHTML='';render();

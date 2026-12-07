@@ -19,8 +19,11 @@ var ENG=(function(){
     for(i=0;i<7;i++)if(games[i])gi.push(i);
     for(i=0;i<7;i++){
       if(games[i]){roles.push({k:'G',type:games[i],prev:0,next:0});continue}
-      var prev=99,next=99;
-      gi.forEach(function(g){var a=(i-g+7)%7||7,b=(g-i+7)%7||7;prev=Math.min(prev,a);next=Math.min(next,b)});
+      // Distance to the nearest game, looking into last week (gprev) and next week (gnext) when the
+      // weeks differ. With no gprev/gnext the week repeats itself, as before.
+      var prev=99,next=99,PV=p.gprev||games,NX=p.gnext||games,a,j;
+      for(a=1;a<=7;a++){j=i-a;if(j>=0?games[j]:PV[j+7]){prev=a;break}}
+      for(a=1;a<=7;a++){j=i+a;if(j<7?games[j]:NX[j-7]){next=a;break}}
       roles.push({k:prev===1?'R':next===1?'P':'O',prev:prev,next:next,add:[]});
     }
     var want=['H','E','U','S'].slice(0,Math.max(2,Math.min(4,p.days||3)));

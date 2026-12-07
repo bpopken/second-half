@@ -1579,3 +1579,28 @@ details.exfold{scroll-margin-top:76px}
 .amix .tot div{font-size:12.5px;color:var(--ink2)}
 .amix .tot b{display:block;font-family:var(--disp);font-style:italic;font-weight:900;font-size:30px;line-height:1;color:var(--ink)}
 .amix .tot .e b{color:var(--blue)}
+/* ---- week-by-week games (Dec 2026) ---- */
+.gsch{margin:4px 0 2px}.gsch .seg{flex-wrap:nowrap}.gsch .seg button{flex:1 1 0;padding:0 10px;font-size:14.5px}
+.gwl{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px}.gwl b{font-weight:700;font-size:15px}.gwl span{font-size:13px;color:var(--ink2)}
+.wk.gwk button i{font-style:normal;font-size:11px;font-weight:600;color:var(--ink2);line-height:1}
+.wk.gwk button[data-g=league] i{color:inherit;opacity:.75}
+.wk.gwk button:disabled{opacity:.38}
+.gwc{background:var(--blue-soft);border-radius:20px;padding:16px 14px 14px;margin:6px 0 18px}
+.gwc h2{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:30px;line-height:.95;margin:6px 0 4px}
+.gwc p{font-size:14.5px;color:var(--ink2);margin:0 0 12px}
+.gwc .wk button{background:var(--bg);min-height:64px}
+.gwc .wk button[data-g=league]{background:var(--ink)}
+.gwa{display:flex;gap:8px;margin-top:12px}.gwa .btn{flex:1 1 0;min-height:48px;font-size:15px;padding:0 10px}
+.gwc .gwa .btn.ghost{background:var(--bg)}
+.gwh{font-size:34px;text-transform:uppercase;margin:6px 0 6px;line-height:.95}
+.gwp{color:var(--ink2);font-size:15px;margin:0 0 14px}
+.gwonce{background:var(--blue-soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0 0}
+.gwpv{list-style:none;margin:14px 0 4px;padding:0;border-top:1px solid var(--line)}
+.gwpv li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.gwpv li b{font-family:var(--disp);font-style:italic;font-weight:900;font-size:18px}
+.gwpv li.g{font-weight:700}.gwpv li.past{opacity:.45}
+.gwpv .ld{display:flex;gap:2px}.gwpv .ld i{width:6px;height:14px;border-radius:2px;background:var(--line)}.gwpv .ld i.on{background:var(--blue)}.gwpv li.g .ld i.on{background:var(--ink)}
+.gwrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit}
+.gwrow .gwt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.gwrow .gwt span{font-size:13.5px;color:var(--ink2)}.gwrow .gwt b{font-size:15px;font-weight:600;color:var(--blue-ink)}
+.gwrow .chev{width:22px;height:22px;color:var(--blue);flex:0 0 auto}
+.gwc .wk button[data-g=pickup]{background:var(--bg)}
