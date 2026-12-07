@@ -27,7 +27,7 @@ function stChip(dose,ex){var m=/(\d+) m\b/.exec(dose||'');if(!m)return '';var n=
 function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=aliasId(m);if(!id||id===self||!EX[id])return all;return pre+'<button type="button" class="xm" data-act="ex" data-ex="'+id+'">'+m+'</button>'})}
 
 /* ---- state ---- */
-function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},mx:{},mxp:{},run:{},last:'',updated:0}}
+function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},mx:{},mxp:{},run:{},yy:{},last:'',updated:0}}
 var S=fresh();
 var APPS={str:['Strength','strength app or plan','Lifting and gym programs'],run:['Running','running app or plan','Runs, intervals and race plans'],ball:['Ball work','ball-skills app or plan','Touches, juggling and drills']};
 var APPF={H:'str',Hm:'str',mH:'str',mHm:'str',E:'run',mE:'run',S:'ball'};
@@ -42,7 +42,7 @@ function clean(o){
       spots:Array.isArray(p.spots)?p.spots.filter(function(x){return SPOTS[x]}):[],name:typeof p.name==='string'?p.name.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24):'',apps:cleanApps(p.apps)};
     if(p.sched==='weekly')s.profile.sched='weekly';var gw=cleanGW(p.gw);if(Object.keys(gw).length)s.profile.gw=gw;
   }
-  if(Array.isArray(o.cyc))s.cyc=o.cyc.filter(function(c){return c&&/^\d{4}-\d\d-\d\d$/.test(c.start)}).map(function(c,i){return {n:i+1,start:D.monday(c.start),intensity:[-1,0,1].indexOf(+c.intensity)>=0?+c.intensity:0,focus:FOCUS[c.focus]?c.focus:null,light:FOCUS[c.light]&&c.light!==c.focus?c.light:null,plyo:clamp(c.plyo||1,1,4)}});
+  if(Array.isArray(o.cyc))s.cyc=o.cyc.filter(function(c){return c&&/^\d{4}-\d\d-\d\d$/.test(c.start)}).map(function(c,i){return {n:i+1,start:D.monday(c.start),intensity:[-1,0,1].indexOf(+c.intensity)>=0?+c.intensity:0,focus:FOCUS[c.focus]?c.focus:null,light:FOCUS[c.light]&&c.light!==c.focus?c.light:null,plyo:clamp(c.plyo||1,1,4),tier:clamp(c.tier||1,1,5)}});
   ['log','checks','over','seen','ach','flags'].forEach(function(k){var src=o[k];if(src&&typeof src==='object')Object.keys(src).forEach(function(x){if(x.length<64)s[k][x]=src[x]})});
   if(o.moves&&typeof o.moves==='object')Object.keys(o.moves).forEach(function(m){var v=o.moves[m];if(!/^\d{4}-\d\d-\d\d:(H|E|U)$/.test(m)||!v)return;
     s.moves[m]={to:/^\d{4}-\d\d-\d\d$/.test(v.to)?v.to:null,kind:['move','fold','drop'].indexOf(v.kind)>=0?v.kind:'drop',trim:!!v.trim};if(!s.moves[m].to)s.moves[m].kind='drop'});
@@ -58,6 +58,7 @@ function clean(o){
   if(o.mx&&typeof o.mx==='object')['ach','knee','heel'].forEach(function(k){var m=o.mx[k];if(m&&typeof m==='object')s.mx[k]={on:!!m.on,lvl:clamp(m.lvl||1,1,4),good:clamp(m.good||0,0,3),since:/^\d{4}-\d\d-\d\d$/.test(m.since)?m.since:''}});
   if(o.mxp&&typeof o.mxp==='object')Object.keys(o.mxp).forEach(function(k){var e=o.mxp[k],p=k.split('|');if(e&&typeof e==='object'&&/^\d{4}-\d\d-\d\d$/.test(p[0])&&['ach','knee','heel','ank'].indexOf(p[1])>=0){var x={};if(e.d!=null)x.d=clamp(e.d,0,10);if(e.m!=null)x.m=clamp(e.m,0,10);s.mxp[k]=x}});
   if(o.run&&typeof o.run==='object')Object.keys(o.run).forEach(function(k){var v=o.run[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v&&+v.m>=1)s.run[k]={m:clamp(v.m,1,300),via:['run','bike','walk'].indexOf(v.via)>=0?v.via:'run'}});
+  if(o.yy&&typeof o.yy==='object')Object.keys(o.yy).forEach(function(k){var v=+o.yy[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v>=40&&v<=4000)s.yy[k]=Math.round(v/40)*40});
   if(o.srt&&typeof o.srt==='object')Object.keys(o.srt).forEach(function(k){var v=+o.srt[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v>=0&&v<=10)s.srt[k]=Math.round(v*2)/2});
   if(o.gl&&typeof o.gl==='object')Object.keys(o.gl).forEach(function(k){var v=+o.gl[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v>=1&&v<=5)s.gl[k]=Math.round(v)});
   if(o.fuel&&typeof o.fuel==='object')Object.keys(o.fuel).forEach(function(k){var f=o.fuel[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&f&&typeof f==='object'){var r={};if(FUEL[f.p])r.p=f.p;if(f.done)r.done=1;s.fuel[k]=r}});
@@ -492,6 +493,8 @@ function nextCel(){
   if(it.type==='ach')h='<span class="kick">Achievement unlocked</span>'+hexBadge(it.a.i)+'<h2 class="ch" id="celh" tabindex="-1" style="font-size:clamp(44px,13vw,64px)">'+esc(it.a.n)+'</h2><p>'+esc(it.a.d)+(nm?' Nice one, '+esc(nm)+'.':'')+'</p><span class="kick" style="color:#fff">+'+it.a.pts+' XP</span>'+xpBar(xp()-it.a.pts);
   if(it.type==='level')h='<span class="kick">Level up'+(nm?', '+esc(nm):'')+'</span><h2 class="ch" id="celh" tabindex="-1">Level <span>'+(it.l+1)+'</span></h2>'+ZIG+'<div class="cbig">'+esc(LEVELS[it.l])+'</div><p>'+(LEVELS[it.l+1]?'Next up: '+esc(LEVELS[it.l+1])+'. Keep stacking sessions.':'Top of the ladder.')+'</p>'+xpBar(LV[it.l]);
   if(it.type==='week')h='<span class="kick">Week '+(it.w+1)+' complete</span><h2 class="ch" id="celh" tabindex="-1">Week 0'+(it.w+1)+'<br><span>done.</span></h2>'+ZIG+'<p>'+esc(WEEKL[it.w]||'Another week banked.')+'</p><div class="stats2"><div><b>'+it.d+'</b>exercises</div><div><b>'+it.g+'</b>'+(it.g===1?'game':'games')+'</div><div><b>'+Math.round(it.p*100)+'%</b>of plan</div></div>';
+  if(it.type==='tier')h='<span class="kick">Tier up'+(nm?', '+esc(nm):'')+'</span>'+hexBadge('bolt')+'<h2 class="ch" id="celh" tabindex="-1">Tier <span>'+it.t+'</span></h2>'+ZIG+'<div class="cbig">'+esc(TIER[it.t-1].n)+'</div><p>'+esc(TIER[it.t-1].d)+' Your tests earned\u00a0it.</p>';
+  if(it.type==='yy')h='<span class="kick">Engine test \u00b7 new best</span><h2 class="ch" id="celh" tabindex="-1">'+fmtM(it.v)+' <span>m</span></h2>'+ZIG+'<p>'+fmtM(it.d)+' m further than your last best. That is a bigger\u00a0engine.</p>';
   if(it.type==='game')h='<span class="kick">Full time</span>'+hexBadge('net')+'<h2 class="ch" id="celh" tabindex="-1">Game <span>#'+it.n+'</span></h2><p>'+esc(GAMEL[it.n]||'Logged. Check in tomorrow morning and the plan adapts to your legs.')+'</p>';
   if(it.type==='wk'){var NW=['no','one','two','three','four','five','six','seven','eight','nine','ten'],C=2*Math.PI*44,off=C*(1-it.d/it.t);
     h='<span class="kick">'+esc(it.ti)+' \u00b7 complete</span><h2 class="ch dfd" id="celh" tabindex="-1">Done<br><span>for the day</span></h2>'+
@@ -1608,6 +1611,7 @@ function viewProgress(){
   var ws=weekStat(mon);
   var ww=weekWork(mon),sl='<span style="display:inline;font-size:20px;color:var(--ink3)">/';
   h+='<div class="stats"><div class="stat"><b>'+ww.f+sl+ww.n+'</span></b><span>Workouts this week</span></div><div class="stat"><b>'+weekStreak()+'</b><span>Week streak</span></div><div class="stat"><b>'+ws.d+sl+ws.t+'</span></b><span>Exercises this week</span></div><div class="stat"><b>'+c.games+'</b><span>Games logged</span></div></div>';
+  h+=tierHTML();
   h+=rateHTML()+feelHTML()+shelfHTML();
   h+=liftsHTML();
   h+=legsHTML();
@@ -1771,6 +1775,120 @@ function testSheet(){
     '<div class="sect" style="margin-top:20px">'+testTable(c.n)+'</div>';
   var st=sheet.hidden?0:panel.scrollTop;openSheet(h,'Log a speed test');panel.scrollTop=st;figs(panel);
 }
+/* ---- TIERS: test-gated progression (Dec 2026) ----
+   Five tiers. You move up one tier at a cycle check-in, only when every gate passes and you report no pain.
+   Thresholds are our own picks, set against published futsal numbers (Yo-Yo IR1: Brazilian first-division
+   players averaged 1,226 m, Boullosa et al. 2013). Tier 1 is the original plan; higher tiers add volume in
+   the engine (ENG: TREP, TRUN, extra sets), never in deload weeks. */
+var TIER=[{n:'Comeback',d:'Where everyone starts: the habit, the base and\u00a0clean\u00a0technique.'},
+  {n:'Regular',d:'A little more sprinting and easy running every\u00a0build\u00a0week.'},
+  {n:'Club',d:'An extra set on your main squat and more\u00a0repeat\u00a0sprints.'},
+  {n:'Semi-pro',d:'An extra set on every lift, more sprints and more\u00a0easy\u00a0running.'},
+  {n:'Pro pace',d:'Pro-level test numbers on a grown-up schedule. Never\u00a0pro\u00a0volume.'}];
+var TYY=[0,0,900,1200,1500],TMIN=[0,1,1,2,2],MAINL=['bbsquat','squat','legpress','split'];
+function tierOf(c){return (c&&c.tier)||1}
+function tierStart(c){var t=tierOf(c),i=S.cyc.indexOf(c);if(i<0)return c;while(i>0&&tierOf(S.cyc[i-1])===t)i--;return S.cyc[i]}
+function tierOld(){return S.profile&&(S.profile.age==='45'||S.profile.age==='50')}
+function yyBest(from,to){var b=0;Object.keys(S.yy).forEach(function(k){if(k>=from&&(!to||k<=to)&&S.yy[k]>b)b=S.yy[k]});return b}
+function fmtM(m){return String(m).replace(/\B(?=(\d{3})+$)/g,',')}
+function tierLegDays(c){var n=0,d=0,end=D.add(c.start,27),t=D.today();for(var k=c.start;k<=end&&k<=t;k=D.add(k,1)){var p=plan(k);if(p&&p.role==='H'){n++;if(wkFin(k))d++}}return {n:n,d:d}}
+function tierStr(c,c0){
+  var e=null,m=0;MAINL.forEach(function(x){var L=(S.wt[x]||[]).filter(function(z){return z.e<2});if(L.length>m){m=L.length;e=x}});
+  if(e){var L=S.wt[e].filter(function(z){return z.e<2}),u=wUnit(),bf=L.filter(function(z){return z.d<c0.start}),af=L.filter(function(z){return z.d>=c0.start});
+    function mx(A){return A.reduce(function(a,z){return Math.max(a,wConv(z.w,z.u))},0)}
+    var base=bf.length?mx(bf):af.length?wConv(af[0].w,af[0].u):0;
+    if(base>0){var need=Math.round(base*1.1*2)/2,cur=af.length?mx(af):0;
+      return {id:'str',n:'Strength',ok:cur>=need,v:cur?wFmt(cur):'—',need:wFmt(need),pct:cur/need,txt:EX[e].n.replace(/ \(.*\)/,'')+', 10% over your tier starting weight, rated Easy or Right.'}}}
+  var L2=tierLegDays(c),nd=Math.max(1,Math.ceil(L2.n*0.75));
+  return {id:'str',n:'Strength',ok:L2.n>0&&L2.d>=nd,v:String(L2.d),need:nd+' leg days',pct:L2.d/nd,txt:'No weights logged yet, so this counts finished leg days this cycle (75%).'}}
+function tierSpr(c,c0,to){
+  var T=S.tests[c.n]||{};
+  if(to===2){var f=sprF(T);if(!f)return {id:'spr',n:'Speed retest',ok:false,v:'—',need:'not slower',pct:0,txt:'Log your week 1 and week 4 sprint. The retest must not be slower than week 1.'};
+    return {id:'spr',n:'Speed retest',ok:T.re[f]<=T.base[f],v:T.re[f].toFixed(2)+' s',need:T.base[f].toFixed(2),pct:T.re[f]<=T.base[f]?1:.7,txt:'Week 4 must be no slower than week 1, which was '+T.base[f].toFixed(2)+' s.'}}
+  var B=S.tests[c0.n]&&S.tests[c0.n].base,st=B&&B.d20,best=0;
+  for(var n=c0.n;n<=c.n;n++){var X=S.tests[n]||{};[n===c0.n?null:X.base,X.re].forEach(function(r){if(r&&r.d20&&(!best||r.d20<best))best=r.d20})}
+  if(!st)return {id:'spr',n:'20 m sprint',ok:false,v:best?best.toFixed(2)+' s':'—',need:'0.10 s faster',pct:0,txt:'Needs a week 1 sprint from the first cycle at this tier as the starting line.'};
+  var need=Math.round((st-0.1)*100)/100;
+  return {id:'spr',n:'20 m sprint',ok:!!best&&best<=need,v:best?best.toFixed(2)+' s':'—',need:need.toFixed(2),pct:best?Math.min(1,need/best):0,txt:best&&best<=need?(st-best).toFixed(2)+' s faster than your tier starting line.':'0.10 s faster than '+st.toFixed(2)+' s, your tier starting line.'}}
+function tierGates(c){
+  var t=tierOf(c);if(t>=5)return [];var to=t+1,c0=tierStart(c),G=[];
+  if(to>=3){var yb=yyBest(c0.start),yn=TYY[to-1];G.push({id:'yy',n:'Engine test',ok:yb>=yn,v:yb?fmtM(yb):'—',need:fmtM(yn)+' m',pct:yb/yn,mark:1,txt:'Yo-Yo intermittent recovery test, level 1. Best run since this tier began.'})}
+  if(to===2||to===4)G.push(tierSpr(c,c0,to));
+  if(to>=3)G.push(tierStr(c,c0));
+  var need=TMIN[to-1]*(tierOld()?2:1),have=c.n-c0.n+1;
+  G.push({id:'time',n:'Time at this tier',ok:have>=need,v:String(Math.min(have,need)),need:need+(need===1?' cycle':' cycles'),pct:Math.min(1,have/need),txt:'Counting this cycle. '+(tierOld()?'Doubled for players 45 and up, who recover slower. ':'')+'Plus no new pain at the check-in.'});
+  return G}
+function tierNext(c,a){var t=tierOf(c),G=tierGates(c),ok=G.length&&G.every(function(g){return g.ok});
+  if(a.pain==='yes'&&t>1)return {t:t-1,k:'down',G:G};
+  if(ok&&a.pain==='no'&&a.legs!=='heavy'&&a.sore!=='wrecked')return {t:t+1,k:'up',G:G};
+  return {t:t,k:'stay',G:G,why:!ok?'':a.pain==='yes'?'pain':'legs'}}
+function gateRow(g,short){var cl=g.ok?' class="ok"':'',w=Math.max(0,Math.min(1,g.pct||0));
+  return '<li'+cl+'><span class="n">'+(g.ok?'<i class="gok" aria-label="Done">'+IC.check+'</i>':'')+esc(g.n)+'</span><span class="v">'+esc(g.v)+' <small>/ '+esc(g.need)+'</small></span>'+(short&&g.ok?'':'<span class="bar" aria-hidden="true"><i style="width:'+Math.round(w*100)+'%"></i>'+(g.mark&&!g.ok?'<u style="left:calc(100% - 2px)"></u>':'')+'</span>')+(short?'':'<span class="d">'+g.txt+'</span>')+'</li>'}
+function tierWeek(t){var c=curCyc(),cy=Object.assign({},c,{tier:t,intensity:0}),mon=D.add(c.start,7),sets=0,spr=0;
+  for(var i=0;i<7;i++){var d=D.build(S.profile,cy,D.add(mon,i));d.sessions.forEach(function(s){s.items.forEach(function(x){var m=/^(\d+) × /.exec(x.dose||'');if(!m)return;if(['intervals','shuttle','tempo','accel'].indexOf(x.ex)>=0)spr+=+m[1];else if(x.ex!=='warmup')sets+=+m[1]})})}
+  return {sets:sets,spr:spr,run:D.runs(S.profile,cy,mon).goal}}
+function tierLadder(t){var H=[28,44,60,78,100];return '<div class="lad" aria-hidden="true">'+TIER.map(function(x,i){return '<div class="'+(i+1<t?'done':i+1===t?'now':'')+'" style="height:'+H[i]+'%"></div>'}).join('')+'</div><div class="ladl">'+TIER.map(function(x,i){return '<span'+(i+1===t?' class="now"':'')+'><b>'+(i+1)+'</b>'+esc(x.n)+'</span>'}).join('')+'</div>'}
+function tierHTML(){
+  var c=curCyc(),t=tierOf(c),G=tierGates(c),dn=G.filter(function(g){return g.ok}).length;
+  var h='<section class="sect tier" aria-labelledby="tierh"><span class="kick">Your tier · Cycle '+c.n+'</span><h2 class="disp" id="tierh">Tier '+t+'<br><em>'+esc(TIER[t-1].n)+'</em></h2>'+
+    '<p class="lede">Tiers go up only when your tests say you are ready, never just because time passed.</p>'+tierLadder(t);
+  if(t>=5)h+='<p class="mut">Top tier. Hold your numbers: the engine test, your sprint and your lifts. Pain at a check-in drops you a tier so you can rebuild safely.</p>';
+  else{h+='<div class="gh"><b>To reach Tier '+(t+1)+'</b><span>'+dn+' of '+G.length+' done</span></div><ul class="gt">'+G.map(function(g){return gateRow(g)}).join('')+'</ul>';
+    if(G.some(function(g){return g.id==='yy'}))h+='<div class="tacts"><button type="button" class="btn blue" data-act="yyopen">'+icon('watch')+'<span>Engine test</span></button></div>';
+    var A=tierWeek(t),B=tierWeek(t+1);
+    h+='<div class="gh" style="margin-top:22px"><b>What changes at Tier '+(t+1)+'</b><span>in a build week</span></div><table class="cmp"><thead><tr><th scope="col"><span class="sr">Item</span></th><th scope="col">Tier '+t+'</th><th scope="col">Tier '+(t+1)+'</th></tr></thead><tbody>'+
+      [['Sets of strength work',A.sets,B.sets],['Sprint reps',A.spr,B.spr],['Easy running minutes',A.run,B.run]].map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td'+(r[2]>r[1]?' class="up"':'')+'>'+r[2]+'</td></tr>'}).join('')+'</tbody></table>'}
+  h+='<p class="src">For scale: Brazilian first-division futsal players averaged 1,226 m on the engine test (Boullosa and others, 2013). Tier targets and weekly numbers are our own picks.</p></section>';
+  return h}
+function tierCard(c,a,res){var t=res.t,k=res.k,old=tierOf(c);
+  var kick=k==='up'?'Moving up to':k==='down'?'Stepping back to':'Staying at';
+  var miss=res.G.filter(function(g){return !g.ok});
+  var p=k==='up'?esc(TIER[t-1].d):k==='down'?'New pain is the signal to rebuild. One tier lighter until it settles. If it is sharp or not improving, see a physio or doctor.':
+    old>=5?'Top tier. Keep your numbers and your legs fresh.':res.why==='pain'?'Every gate is done, but a niggle comes first. Move up once it settles.':res.why==='legs'?'Every gate is done, but your legs need one more cycle at this load. Move up next time.':
+    (miss.length===1?'One gate left before '+esc(TIER[old].n)+': '+esc(miss[0].n.toLowerCase())+', '+esc(miss[0].need)+'.':miss.length+' gates left before '+esc(TIER[old].n)+'.');
+  return '<div class="tb tb-'+k+'"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="none" stroke="currentColor" stroke-width="6"/></svg><span class="kick">'+kick+'</span><h3>Tier '+t+'<br>'+esc(TIER[t-1].n)+'</h3><p>'+p+'</p>'+
+    (res.G.length?'<div class="mini" aria-hidden="true">'+res.G.map(function(g){return '<i'+(g.ok?' class="on"':'')+'></i>'}).join('')+'</div>':'')+'</div>'+
+    (res.G.length&&k!=='down'?'<ul class="gt sm">'+res.G.map(function(g){return gateRow(g,true)}).join('')+'</ul>':'')}
+
+/* ---- Engine test: Yo-Yo intermittent recovery test level 1, with beeps ----
+   Shuttle = 2 x 20 m. Speeds (km/h): 10, 12, 13, 13, then 3 at 13.5, 4 at 14, then +0.5 every 8 shuttles.
+   10 s active recovery after each shuttle (Krustrup and Bangsbo protocol). */
+var YY=null,yyEl=null;
+function yySeq(){var L=[10,12,13,13,13.5,13.5,13.5,14,14,14,14];for(var v=14.5;v<=23;v+=.5)for(var i=0;i<8;i++)L.push(v);return L}
+function yyLevel(v){return Math.round((v-7.5)*2)}
+function yySheet(){var K=Object.keys(S.yy).sort(),c=curCyc(),G=tierGates(c).filter(function(g){return g.id==='yy'})[0];
+  var h='<div class="exh" style="margin-top:6px"><div class="cat">Engine test</div><h2 class="disp">Yo-Yo shuttle run</h2></div>'+
+    '<p style="margin-top:10px">Run 20 m and back between the beeps, then walk or jog 5 m out and back for 10 seconds. The beeps speed up. Your score is the distance when you miss the line a second time.</p>'+
+    '<ul class="yyset"><li><b>Set up</b>Cones at the start, at 20 m, and 5 m behind the start. A futsal court is long enough.</li><li><b>When</b>Fully warmed up, on a fresh day. Never the day after a game or a hard leg day.</li><li><b>Stop</b>Right away if you feel dizzy, sick or any sharp pain. This test is all-out, so it is not for your first cycle.</li></ul>'+
+    (G?'<p class="mut sm">Your target for Tier '+(tierOf(c)+1)+': '+esc(G.need)+'.</p>':'')+
+    '<div class="shacts"><button type="button" class="btn blue" data-act="yygo">Start the beeps</button></div>'+
+    '<div class="yyman"><label for="yyin">Ran it with a coach or another timer? Enter the distance.</label><div class="yyrow"><input id="yyin" class="txt" inputmode="numeric" autocomplete="off" placeholder="1080"><span>m</span><button type="button" class="btn sm ghost" data-act="yysave">Save</button></div><div class="terr" role="alert"></div></div>'+
+    (K.length?'<p class="mut sm" style="margin-top:14px">History: '+K.slice(-6).map(function(k){return esc(fmtDate(k))+': '+fmtM(S.yy[k])+' m'}).join(' · ')+'</p>':'');
+  openSheet(h,'Engine test')}
+function yyPut(m){m=Math.round(m/40)*40;if(!(m>=40&&m<=4000))return false;var k=D.today(),prev=yyBest('0');S.yy[k]=Math.max(S.yy[k]||0,m);save();
+  toast('Engine test: '+fmtM(m)+' m saved.');if(prev&&m>prev)celebrate([{type:'yy',v:m,d:m-prev}]);return true}
+function yyOpen(){if(!yyEl){yyEl=document.createElement('div');yyEl.className='swatch yyx';yyEl.setAttribute('role','dialog');yyEl.setAttribute('aria-modal','true');yyEl.setAttribute('aria-label','Engine test');document.body.appendChild(yyEl)}
+  if(!sheet.hidden)closeSheet();var L=yySeq(),t=3000,ev=[];L.forEach(function(v,i){var leg=20/(v/3.6)*1000;ev.push({t:t,i:i,p:'out'},{t:t+leg,i:i,p:'back'},{t:t+2*leg,i:i,p:'rec'});t+=2*leg+10000});
+  YY={L:L,ev:ev,e:0,t0:0,iv:0,run:false,miss:0,done:0,ph:'ready',end:null};yyEl.hidden=false;
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){YY&&(YY.wake=w)}).catch(function(){})}catch(e){}
+  yyPaint()}
+function yyBeep(p){var c=sfxCtx();if(!c)return;try{var t=c.currentTime;[0,p==='out'?.18:-1].forEach(function(o){if(o<0)return;var os=c.createOscillator(),g=c.createGain();os.type='square';os.frequency.value=p==='back'?880:p==='rec'?660:1046;os.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.5,t+o+.01);g.gain.exponentialRampToValueAtTime(.0001,t+o+.16);os.start(t+o);os.stop(t+o+.2)})}catch(e){}}
+function yyGo(){if(!YY)return;sfxCtx();YY.run=true;YY.t0=performance.now();YY.ph='count';yyPaint();YY.iv=setInterval(yyTick,50);yyBeep('rec')}
+function yyTick(){if(!YY||!YY.run)return;var now=performance.now()-YY.t0;
+  while(YY.e<YY.ev.length&&YY.ev[YY.e].t<=now){var e=YY.ev[YY.e++];YY.ph=e.p;YY.i=e.i;if(e.p==='rec')YY.done=e.i+1;yyBeep(e.p);yyPaint()}
+  var nx=YY.ev[YY.e],cd=$('.yycd',yyEl);if(cd&&nx)cd.textContent=Math.max(0,Math.ceil((nx.t-now)/1000));
+  if(YY.e>=YY.ev.length)yyEnd(YY.done*40)}
+function yyMiss(){if(!YY||!YY.run)return;YY.miss++;sfx('tap');if(YY.miss>=2){yyEnd(40*(YY.ph==='rec'?Math.max(0,YY.done-1):YY.done))}else yyPaint()}
+function yyEnd(m){if(!YY)return;clearInterval(YY.iv);YY.run=false;YY.ph='end';YY.end=m;yyPaint()}
+function yyPaint(){if(!YY)return;var v=YY.L[YY.i||0],i=YY.i||0,blk=0,cnt=0;for(var j=0;j<YY.L.length;j++){if(YY.L[j]===v){if(j<=i)blk++;cnt++}}
+  yyEl.className='swatch yyx'+(YY.run&&YY.ph!=='rec'&&YY.ph!=='count'?' run':'');
+  var top='<div class="swtop"><span>Engine test'+(YY.run?' · Level '+yyLevel(v)+' · '+v+' km/h':'')+'</span><button type="button" class="swx" data-act="yyclose" aria-label="Close engine test">'+IC.x+'</button></div>';
+  if(YY.ph==='end'){yyEl.innerHTML=top+'<div class="yyres"><span class="kick">Your distance</span><div class="yystep"><button type="button" class="wstep" data-act="yyadj" data-v="-40" aria-label="40 m less">−</button><b class="yym">'+fmtM(YY.end)+'<small> m</small></b><button type="button" class="wstep" data-act="yyadj" data-v="40" aria-label="40 m more">+</button></div><p class="swhint">The last shuttle you finished on time. Adjust it if the app missed one.</p><div class="swrow"><button type="button" class="btn ghost" data-act="yyclose">Discard</button><button type="button" class="btn blue" data-act="yykeep"'+(YY.end<40?' disabled':'')+'>Save '+fmtM(YY.end)+' m</button></div></div>';return}
+  if(!YY.run){yyEl.innerHTML=top+'<div class="yyres"><span class="kick">Ready</span><b class="yym">0<small> m</small></b><p class="swhint">Stand at the start cone. After 3 beeps, run to 20 m and turn on the next beep. Keep the phone loud and nearby, or have a friend hold it.</p></div><button type="button" class="swbig" data-act="yygo2">Start</button>';return}
+  var lab=YY.ph==='count'?'Get set':YY.ph==='out'?'Run out':YY.ph==='back'?'Run back':'Recover';
+  yyEl.innerHTML=top+'<div class="yyres"><span class="kick">'+lab+'</span><b class="yym">'+fmtM(YY.done*40)+'<small> m</small></b><p class="yysh">Shuttle '+blk+' of '+cnt+' at this speed · next beep in <span class="yycd">'+(YY.ph==='count'?3:'')+'</span> s</p>'+(YY.miss?'<p class="yywarn">One miss. Make the next line or the test ends.</p>':'')+'</div>'+
+    '<button type="button" class="swbig" data-act="yymiss">Missed the line</button><button type="button" class="link yystop" data-act="yystop">I’m done, stop here</button>'}
+function yyClose(){if(YY){clearInterval(YY.iv);try{YY.wake&&YY.wake.release()}catch(e){}}YY=null;if(yyEl){yyEl.hidden=true;yyEl.textContent=''}if(UI.tab==='progress')render()}
 function plyoDays(c){var n=0;for(var i=0;i<28;i++){var k=D.add(c.start,i);if(k>D.today())break;var d=plan(k);if(d&&d.list.some(function(it){return S.log[it.key]===1&&/Plyometrics level/.test(it.note)}))n++}return n}
 function cycleSheet(){
   var a=UI.cc,c=curCyc();
@@ -1786,6 +1904,7 @@ function cycleSheet(){
     (plyOn?q('land','How did your jump landings feel? (Plyometrics level '+(c.plyo||1)+')',[['clean','Quiet and controlled'],['wobble','Some wobble'],['pain','Painful']]):'')+
     q('focus','Main focus next cycle',fo)+
     q('light','Light add-on (about 10 minutes a week)',[['none','None']].concat(fo.slice(1).filter(function(f){return f[0]!==a.focus})))+
+    '<div class="sect" style="margin-top:18px"><h3 class="disp tcq">Your tier for cycle '+(c.n+1)+'</h3>'+(a.pain&&a.legs&&a.sore?tierCard(c,a,tierNext(c,a)):'<p class="mut sm">Answer the questions above to see your tier.</p>')+'</div>'+
     '<div class="shacts"><button type="button" class="btn blue" data-act="ccgo"'+(ok?'':' disabled')+'>Build cycle '+(c.n+1)+'</button></div>';
   openSheet(h,'Cycle check-in');
 }
@@ -1798,11 +1917,11 @@ function cycleResult(){
     else if(a.land==='clean'&&a.pain!=='yes'&&pd>=4&&!slower&&lvl<cap){lvl++;pmsg='Plyometrics: up to level '+lvl+', '+D.PLY[lvl-1].n.toLowerCase()+'. Clean landings earned it.'}
     else pmsg='Plyometrics: staying at level '+lvl+(lvl>=cap?', the top level for you.':pd<4?'. You need at least 4 jump sessions in a cycle to move up.':slower?' while your 10 m time catches up.':' until landings feel quiet and controlled.')}
   var nf=a.focus==='none'?null:a.focus,nl=a.light==='none'||a.light===a.focus?null:a.light;
-  S.cyc.push({n:c.n+1,start:start,intensity:I,focus:nf,light:nl,plyo:lvl});UI.cc={};UI.week=null;save();render();
+  var TR=tierNext(c,a);S.cyc.push({n:c.n+1,start:start,intensity:I,focus:nf,light:nl,plyo:lvl,tier:TR.t});UI.cc={};UI.week=null;save();render();
   var lines={1:['Ramp up','One more rep or set where it counts, and slightly shorter rests.'],0:['Hold and sharpen','Same numbers as last cycle. Make every rep cleaner.'],'-1':['Dial back','Fewer sets and intervals, longer rests. Sleep and recovery come first.']}[I];
   var fl=nf?'Main focus: '+FOCUS[nf][0].toLowerCase()+'. '+FOCUS[nf][1]:'Balanced: no extra emphasis.';if(nl)fl+=' Light add-on: '+FOCUS[nl][0].toLowerCase()+'.';if(pmsg)fl+=' '+pmsg;
-  openSheet('<div class="exh" style="margin-top:6px"><div class="cat">Cycle '+(c.n+1)+'</div><h2 class="disp">'+esc(lines[0])+'</h2></div><p style="margin-top:10px">'+esc(lines[1])+' '+esc(fl)+'</p>'+(a.pain==='yes'?'<div class="mnote" style="margin-top:14px"><b>About that niggle: </b>work around it, not through it. If it is sharp, swollen or not improving after a week, see a physio or doctor.</div>':'')+'<p class="mut" style="margin-top:14px">Cycle '+(c.n+1)+' starts '+esc(rel(start).toLowerCase()==='today'?'today':fmtDate(start,true))+'.</p><div class="shacts"><button type="button" class="btn blue" data-act="close">Let’s go</button></div>','Cycle result');
-  burst(window.innerWidth/2,window.innerHeight/2);checkAch();
+  openSheet('<div class="exh" style="margin-top:6px"><div class="cat">Cycle '+(c.n+1)+'</div><h2 class="disp">'+esc(lines[0])+'</h2></div><p style="margin-top:10px">'+esc(lines[1])+' '+esc(fl)+'</p><p style="margin-top:10px"><b>Tier '+TR.t+', '+esc(TIER[TR.t-1].n)+'.</b> '+(TR.k==='up'?esc(TIER[TR.t-1].d):TR.k==='down'?'One tier lighter until the pain settles.':'Same tier, same\u00a0volume.')+'</p>'+(a.pain==='yes'?'<div class="mnote" style="margin-top:14px"><b>About that niggle: </b>work around it, not through it. If it is sharp, swollen or not improving after a week, see a physio or doctor.</div>':'')+'<p class="mut" style="margin-top:14px">Cycle '+(c.n+1)+' starts '+esc(rel(start).toLowerCase()==='today'?'today':fmtDate(start,true))+'.</p><div class="shacts"><button type="button" class="btn blue" data-act="close">Let’s go</button></div>','Cycle result');
+  burst(window.innerWidth/2,window.innerHeight/2);if(TR.k==='up')celebrate([{type:'tier',t:TR.t}]);checkAch();
 }
 
 /* ---- actions ---- */
@@ -1998,8 +2117,17 @@ document.addEventListener('click',function(e){
     case 'over':S.over[el.getAttribute('data-g')]=1;save();render();toast('Full plan restored.');break;
     case 'unover':delete S.over[el.getAttribute('data-g')];save();render();break;
     case 'cycle':UI.cc={};cycleSheet();break;
-    case 'cc':{UI.cc[el.getAttribute('data-q')]=el.getAttribute('data-v');radio(el);var C=UI.cc,gb=$('[data-act=ccgo]',panel);if(gb)gb.disabled=!(C.legs&&C.sore&&C.pain&&C.focus);break}
+    case 'cc':{UI.cc[el.getAttribute('data-q')]=el.getAttribute('data-v');radio(el);var C=UI.cc,gb=$('[data-act=ccgo]',panel);if(gb)gb.disabled=!(C.legs&&C.sore&&C.pain&&C.focus);var tq=$('.tcq',panel);if(tq&&C.legs&&C.sore&&C.pain){tq.parentNode.innerHTML='<h3 class="disp tcq">'+tq.innerHTML+'</h3>'+tierCard(curCyc(),C,tierNext(curCyc(),C))}break}
     case 'ccgo':cycleResult();break;
+    case 'yyopen':yySheet();break;
+    case 'yygo':yyOpen();break;
+    case 'yygo2':yyGo();break;
+    case 'yymiss':yyMiss();break;
+    case 'yystop':if(YY)yyEnd(YY.done*40);break;
+    case 'yyadj':if(YY&&YY.end!=null){YY.end=Math.max(0,Math.min(4000,YY.end+(+el.getAttribute('data-v'))));yyPaint()}break;
+    case 'yykeep':if(YY&&YY.end>=40){var ym=YY.end;yyClose();yyPut(ym)}break;
+    case 'yyclose':yyClose();break;
+    case 'yysave':{var yi=$('#yyin',panel),yv=parseInt(String(yi.value).replace(/[^0-9]/g,''),10),ye=$('.yyman .terr',panel);if(!(yv>=40&&yv<=4000)){ye.textContent='Enter a distance between 40 and 4,000 m.';break}yyPut(yv);yySheet();break}
     case 'filter':UI.filter=el.getAttribute('data-v');$$('.chips button').forEach(function(b){b.setAttribute('aria-pressed',b===el)});refreshGrid();break;
     case 'stmrw':UI.tmrw=1;setupNext(1);break;
     case 'set':onSet(el.getAttribute('data-f'),el.getAttribute('data-v'));break;
@@ -2267,7 +2395,7 @@ function setupNext(dir){
 function mergeState(n,o){
   var r=JSON.parse(JSON.stringify(n));
   function keys(f){if(!o[f]||typeof o[f]!=='object')return;r[f]=r[f]||{};Object.keys(o[f]).forEach(function(k){if(!(k in r[f]))r[f][k]=o[f][k]})}
-  ['log','adj','fuel','run','gl','srt','gc','gp','checks','moves','seen','ach','flags','over'].forEach(keys);
+  ['log','adj','fuel','run','yy','gl','srt','gc','gp','checks','moves','seen','ach','flags','over'].forEach(keys);
   if(o.wt){r.wt=r.wt||{};Object.keys(o.wt).forEach(function(e){var A=r.wt[e]||[],ds={};A.forEach(function(x){ds[x.d]=1});(o.wt[e]||[]).forEach(function(x){if(!ds[x.d])A.push(x)});A.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0});r.wt[e]=A})}
   if(o.tests){r.tests=r.tests||{};Object.keys(o.tests).forEach(function(c){r.tests[c]=r.tests[c]||{};Object.keys(o.tests[c]).forEach(function(sl){r.tests[c][sl]=Object.assign({},o.tests[c][sl],r.tests[c][sl])})})}
   ['cyc','ank','profile'].forEach(function(f){var a=(n.mt||{})[f]||0,b=(o.mt||{})[f]||0;if(b>a&&o[f]){r[f]=JSON.parse(JSON.stringify(o[f]));r.mt=r.mt||{};r.mt[f]=b}});
