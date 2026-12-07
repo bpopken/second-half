@@ -2296,7 +2296,7 @@ var EX={
     why:'Teaches getting up from the floor smoothly in every position, and builds shoulder and trunk stability along the way.',
     ez:'Do it with no weight, or stop at the kneel and go back.',hd:'Hold a light kettlebell or dumbbell in the raised hand.'},
   srt:{n:'Sit-to-rise check',c:'test',eq:'Clear floor space, someone nearby the first time',
-    s:['Stand barefoot. Cross your feet and sit down to the floor, using as little support as you can.','Then stand back up the same way.','Start at 10. Take off 1 point for each hand, knee, forearm or side of the leg you use, and half a point for any wobble.','Log your score. Do not rush or force it.'],
+    s:['Stand barefoot. Cross your feet and sit down to the floor, using as little support as you can.','Then stand back up the same way.','Start at 10. Subtract 1 point for each hand, knee, forearm or side of the leg you use, and half a point for any wobble.','Log your score. Do not rush or force it.'],
     cue:'Slow and controlled. Use support if you need it, then just count it.',
     why:'This simple floor test tracks the strength, balance and mobility you need to get down and up without bracing. Retest at the end of each cycle.',
     ez:'Use whatever support you need and count it.',hd:'Score 10: no support and no wobble.'},
@@ -3057,7 +3057,7 @@ function srtSheet(k,key){
   openSheet('<div class="exh"><div class="cat">Sit-to-rise check</div><h2 class="disp">Your score</h2><p class="mut" style="margin-top:6px">Start at 10. Subtract 1 point for each hand, knee, forearm or side of the leg you used. Subtract half a point for a wobble.</p></div>'+
     '<div class="srtl"><div class="kick">'+(re?'Week 4 retest':'Week 1 baseline')+'</div><h3 class="disp">Log your score</h3>'+
     '<label class="srtb"><input class="srin" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="10" value="'+(v!=null?v:'')+'" aria-label="Score out of 10"><small>/ 10</small></label>'+
-    '<p class="srth">Whole or half points, like 8.5.</p><div class="terr" role="alert"></div>'+
+    '<p class="srth">Whole or half points.</p><div class="terr" role="alert"></div>'+
     '<button type="button" class="btn blue" data-act="srtsave" data-d="'+k+'" data-k="'+esc(key)+'">Save score</button></div>'+srtHist(),'Sit-to-rise check');
 }
 function srtRead(){var el=$('.srin',panel);if(!el)return null;var t=String(el.value).trim().replace(',','.');if(!/^\d{1,2}(\.\d*)?$|^\.\d+$/.test(t))return null;var n=parseFloat(t);if(!(n>=0&&n<=10))return null;return Math.round(n*2)/2}
@@ -4518,7 +4518,7 @@ document.addEventListener('click',function(e){
     case 'ankup':{S.ank.lvl=Math.min(4,S.ank.lvl+1);S.ank.since=D.today();save();var ya=scrollY;render();scrollTo(0,ya);toast('Level '+S.ank.lvl+': '+ANKN[S.ank.lvl]+'.');break}
     case 'ankwait':{S.ank.since=D.today();save();var ya2=scrollY;render();scrollTo(0,ya2);toast('Staying at level '+S.ank.lvl+'. We will check again in a few sessions.');break}
     case 'srtlog':srtSheet(el.getAttribute('data-d'),el.getAttribute('data-k'));break;
-    case 'srtsave':{var sd=el.getAttribute('data-d'),sk=el.getAttribute('data-k'),sv=srtRead();if(sv==null){var te=$('.terr',panel);if(te)te.textContent='Enter a score from 0 to 10, like 8.5.';var si=$('.srin',panel);if(si)si.focus();break}S.srt[sd]=sv;if(sk&&!S.log[sk])S.log[sk]=1;save();closeSheet();if(!gymAfter(sk||'')){var ys=scrollY;render();scrollTo(0,ys)}toast('Sit-to-rise score saved: '+S.srt[sd]+' / 10.');break}
+    case 'srtsave':{var sd=el.getAttribute('data-d'),sk=el.getAttribute('data-k'),sv=srtRead();if(sv==null){var te=$('.terr',panel);if(te)te.textContent='Enter a score from 0 to 10.';var si=$('.srin',panel);if(si)si.focus();break}S.srt[sd]=sv;if(sk&&!S.log[sk])S.log[sk]=1;save();closeSheet();if(!gymAfter(sk||'')){var ys=scrollY;render();scrollTo(0,ys)}toast('Sit-to-rise score saved: '+S.srt[sd]+' / 10.');break}
     case 'legs':{var lg=el.getAttribute('data-d');S.gl[lg]=+el.getAttribute('data-v');sfx(S.gl[lg]>=4?'legs_ohh':'tap');save();var yl=scrollY;render();scrollTo(0,yl);toast(S.gl[lg]>=4?'Strong finish. That is the training showing up.':'Saved. This is what we are building toward.');break}
     case 'legskip':{S.flags['gls'+el.getAttribute('data-d')]=1;save();var yl2=scrollY;render();scrollTo(0,yl2);break}
     case 'recap':openRecap(el.getAttribute('data-v'));break;
