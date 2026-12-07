@@ -210,6 +210,10 @@ button.upnext{width:100%;background:none;border:0;border-top:1px solid var(--lin
 .wsel button span{font-size:12px;font-weight:600;color:var(--ink2)}
 .wsel button[aria-pressed=true]{background:var(--blue);color:#fff}
 .wsel button[aria-pressed=true] span{color:inherit;opacity:.75}
+.wsel.w5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wsel.w5 button{padding:8px 9px}
+.days .wdiv{list-style:none;padding:22px 0 8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);border-bottom:1px solid var(--ink)}
+.hsnote{background:var(--blue-soft);border-radius:14px;padding:12px 14px;margin:14px 0 4px;font-size:15px;line-height:1.45}
 .wsel button .now{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--blue);margin-left:6px;vertical-align:4px}
 .load{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:92px;margin:22px 0 4px;padding-bottom:22px;position:relative}
 .load .b{position:relative;height:100%;display:flex;align-items:flex-end}

@@ -227,6 +227,10 @@ button.upnext{width:100%;background:none;border:0;border-top:1px solid var(--lin
 .wsel button span{font-size:12px;font-weight:600;color:var(--ink2)}
 .wsel button[aria-pressed=true]{background:var(--blue);color:#fff}
 .wsel button[aria-pressed=true] span{color:inherit;opacity:.75}
+.wsel.w5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wsel.w5 button{padding:8px 9px}
+.days .wdiv{list-style:none;padding:22px 0 8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);border-bottom:1px solid var(--ink)}
+.hsnote{background:var(--blue-soft);border-radius:14px;padding:12px 14px;margin:14px 0 4px;font-size:15px;line-height:1.45}
 .wsel button .now{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--blue);margin-left:6px;vertical-align:4px}
 .load{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:92px;margin:22px 0 4px;padding-bottom:22px;position:relative}
 .load .b{position:relative;height:100%;display:flex;align-items:flex-end}
@@ -2979,13 +2983,25 @@ function readinessFor(k){
   var l=D.readiness(c);
   return {lvl:S.over[g]?-1:l,raw:l,g:g,over:!!S.over[g]};
 }
+/* Head start: a Thursday to Sunday signup gets lighter days that do not count, and Week 1 starts the next Monday. */
+function firstMon(k){return D.dow(k)<=2?D.monday(k):D.add(D.monday(k),7)}
+function hasHS(){var s=S.flags.since;return !!(S.cyc.length&&s&&s<S.cyc[0].start&&D.diff(s,S.cyc[0].start)<=4)}
+function inHS(k){return hasHS()&&k>=S.flags.since&&k<S.cyc[0].start}
+var HSCUT=['squatjump','linehops','pogo','skater','accel','shuttle','stepup','broadjump','test10','test20','test5105'];
+function hsLight(day){if(day.role==='G')return;day.sessions.forEach(function(s){
+  s.items=s.items.filter(function(x){return HSCUT.indexOf(x.ex)<0});
+  s.items.forEach(function(x){var m=/^(\d+)( \u00d7 .*)$/.exec(x.dose||'');if(m&&+m[1]>2&&x.ex!=='warmup')x.dose='2'+m[2]});
+  if(s.mins)s.mins=Math.max(10,Math.round(s.mins*.7/5)*5)});
+  day.load=Math.max(1,day.load*.6)}
 function plan(k){
   if(memo[k])return memo[k];
   if(!S.profile)return null;
-  var c=cycFor(k);if(!c)return null;
-  var day=D.build(profAt(k),c,k);
+  var c=cycFor(k),hs=!c&&inHS(k);if(!c&&!hs)return null;
+  if(hs)c=S.cyc[0];
+  var day=D.build(profAt(k),hs?Object.assign({},c,{start:D.monday(k)}):c,k);
   day.k=k;
-  applyMoves(day,k,c);
+  if(hs){day.wk=-1;day.hs=1}
+  else applyMoves(day,k,c);
   var r=readinessFor(k);
   if(r.lvl>0)D.adjust(day,r.lvl);
   applyApps(day,k);
@@ -2993,6 +3009,7 @@ function plan(k){
   if(S.ank&&S.ank.on)applyAnk(day,k);
   applyMx(day,k);
   if(S.flags.wl)applyWL(day);
+  if(hs)hsLight(day);
   applyAdj(day,k);
   day.rd=r;day.cyc=c;
   day.run=runFor(k,day,r);
@@ -3289,7 +3306,7 @@ function nextCel(){
 }
 celGo.addEventListener('click',nextCel);
 function weekStreak(){
-  if(!S.cyc.length)return 0;var first=S.cyc[0].start,m=D.monday(D.today()),n=0;
+  if(!S.cyc.length)return 0;var first=S.cyc[0].start,m=D.monday(D.today()),n=0;if(m<first)return 0;
   var cur=weekWork(m);if(cur.n&&cur.p>=.8)n++;
   for(var w=1;w<60;w++){var mm=D.add(m,-7*w);if(mm<first)break;var ws=weekWork(mm);if(ws.n&&ws.p>=.8)n++;else break}
   return n;
@@ -3497,7 +3514,7 @@ function viewToday(){
   var nav='<div class="datenav"><button type="button" data-act="date" data-v="-1" aria-label="Previous day">'+IC.left+'</button><span class="dl">'+esc(Math.abs(D.diff(D.today(),k))<=1?rel(k):D.parse(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))+(Math.abs(D.diff(D.today(),k))<=1?'<span class="mut" style="font-weight:500"> \u00b7 '+esc(fmtDate(k))+'</span>':'')+'</span><button type="button" data-act="date" data-v="1" aria-label="Next day">'+IC.right+'</button>'+(k!==t?'<button type="button" class="pill blue backtoday" data-act="date" data-v="today">Back to today</button>':'')+'</div>';
   if(!day){return nav+'<div class="hero"><div><h1 class="disp">Before kickoff</h1><p class="why">Your plan started on '+esc(fmtDate(S.cyc[0].start,true))+'. Nothing to log here.</p></div></div>'}
   var st=stat(k),c=day.cyc,wk=day.wk;
-  var chip=day.over?'<span class="pill orange">Cycle '+c.n+' complete</span>':'<span class="pill blue">Week '+(wk+1)+' of 4 · '+esc(day.phase.n)+'</span>';
+  var chip=day.hs?'<span class="pill blue">Head start</span>':day.over?'<span class="pill orange">Cycle '+c.n+' complete</span>':'<span class="pill blue">Week '+(wk+1)+' of 4 · '+esc(day.phase.n)+'</span>';
   var roleChip={G:'Game day',H:'Hard',E:'Engine',U:'Strength',S:'Skill',P:'Light',R:'Recover',X:day.run?'Easy':'Rest'}[day.role];
   UI.mday=day.role==='G';
   if(day.role==='G'){
@@ -3518,13 +3535,13 @@ function viewToday(){
   }
   if(k===t){var pg=pendingLegs(t);if(pg)h+=nav+legsCard(pg),nav='';var rb=recapBanner(t);if(rb)h+=nav+rb,nav=''}
   if(k===t&&!UI.cuHide)h+=nav+catchupCard(t),nav='';
-  var tmins=day.sessions.reduce(function(a,x){return a+(x.mins||0)},0),meta=[day.over?'Cycle '+c.n+' complete':'Week '+(wk+1)+' of 4 \u00b7 '+day.phase.n,roleChip];
+  var tmins=day.sessions.reduce(function(a,x){return a+(x.mins||0)},0),meta=day.hs?['Head start','Week 1 starts '+(D.diff(k,c.start)===1?'tomorrow':'Monday')]:[day.over?'Cycle '+c.n+' complete':'Week '+(wk+1)+' of 4 \u00b7 '+day.phase.n,roleChip];
   if(day.adjusted)meta.push('Adjusted');
   var pc=st.t?Math.round(st.d/st.t*100):0,doneAll=st.t&&st.d+st.s>=st.t;
   if(dayDone(k,day,st)){h+=nav+doneStamp(day,k,st,t);UI.stampIn=null}
   else h+=nav+'<section class="tday"><div class="tk">'+esc(meta.join(' \u00b7 '))+'</div><h1 class="disp">'+esc(day.title)+'</h1>'+
     (st.t?'<div class="tmeta">'+(day.sessions.some(function(x){return x.app})?'Your plan, then about '+tmins+' min here':(tmins?'About '+tmins+' min \u00b7 ':'')+st.t+' '+(st.t===1?'exercise':'exercises')+(day.run?' + a '+day.run.m+' min '+RUNTY[day.run.t].n.toLowerCase():''))+'</div>':'')+
-    gymPill(day,k)+(day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(S.flags.wl&&k===t?'<div class="stepg">'+icon('steps','sgi')+'<span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
+    gymPill(day,k)+(day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(day.hs&&day.role!=='X'?'<div class="hsnote"><b>A lighter first day.</b> Two sets of each, nothing hard. It is a warm-up for the plan and does not count toward Week 1.</div>':'')+(S.flags.wl&&k===t?'<div class="stepg">'+icon('steps','sgi')+'<span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
     (st.t?'<div class="tprog" aria-label="'+st.d+' of '+st.t+' done"><i style="width:'+pc+'%"></i></div>'+focusActs(day,k,st,doneAll):'')+
     '</section>';
   h+=runCard(day,k,t);
@@ -3632,7 +3649,7 @@ function cycRing(n){return '<svg class="cring" viewBox="0 0 120 120" aria-hidden
 function wrCycle(){var c=curCyc();if(!c)return null;var cw=Math.floor(D.diff(c.start,D.today())/7);
   if(cw>=3)return {c:c,live:true};return S.cyc.length>1?{c:S.cyc[S.cyc.length-2],live:false}:null}
 function sprF(T){var b=T&&T.base,r=T&&T.re;if(!b||!r)return null;return b.d20&&r.d20?'d20':b.d10&&r.d10?'d10':null}
-function testDue(){var c=curCyc();if(!c||UI.preview)return '';var t=D.today(),cw=Math.floor(D.diff(c.start,t)/7),sl=cw<=1?'base':cw>=3?'re':null;if(!sl)return '';
+function testDue(){var c=curCyc();if(!c||UI.preview||D.today()<c.start)return '';var t=D.today(),cw=Math.floor(D.diff(c.start,t)/7),sl=cw<=1?'base':cw>=3?'re':null;if(!sl)return '';
   var T=(S.tests[c.n]||{})[sl]||{};if(T.d20||T.d10)return '';var wk=sl==='base'?0:3,when=null;
   for(var i=0;i<7;i++){var k=D.add(c.start,wk*7+i),d=plan(k);if(d&&d.list.some(function(it){return it.test}))when=k}
   if(when&&when>=t)return '';var done=cw>=4;
@@ -4061,7 +4078,7 @@ function homeSheet(){
     '<div class="homec plain"><b>Where your data is saved</b><span>'+(synced?'You are signed in through Claude, so your plan also syncs across your devices.':'Your plan is saved on this device only. If you clear your browser data or switch phones, it starts fresh.')+' Using the same browser and the Home Screen icon every time keeps everything in one place.</span></div>','Save to Home Screen');
 }
 function menuSum(){var t=D.today(),w=weekOf(t),ng=isGame(t)?t:nextGame(t);
-  return '<div class="msum"><div class="big">'+(w>3?'✓':w>=0?'W'+(w+1):'–')+'</div><div><span class="kick">'+(w>3?'Cycle done · check-in due':w>=0?'Week '+(w+1)+' of 4 · '+esc(D.PHASE[w].n):'Your plan')+'</span><p>'+(ng===t?'Game day today':ng?'Next game: '+D.DOWL[D.dow(ng)]:'No games this week')+'</p></div></div>'}
+  var hs=inHS(t);return '<div class="msum"><div class="big">'+(hs?'HS':w>3?'✓':w>=0?'W'+(w+1):'–')+'</div><div><span class="kick">'+(hs?'Head start · Week 1 starts Monday':w>3?'Cycle done · check-in due':w>=0?'Week '+(w+1)+' of 4 · '+esc(D.PHASE[w].n):'Your plan')+'</span><p>'+(ng===t?'Game day today':ng?'Next game: '+D.DOWL[D.dow(ng)]:'No games this week')+'</p></div></div>'}
 function mrow(act,label,sub){return '<li><button type="button" data-act="'+act+'"><span>'+label+'</span><small>'+sub+'</small><i class="mchev" aria-hidden="true">'+IC.right+'</i></button></li>'}
 function menuSheet(){var p=S.profile||{},n=Object.keys(REF).length,seen=Object.keys(uncSeen()).length,gd=weekGames(D.monday(D.today())).filter(Boolean).length;
   openSheet('<div class="sbody msheet"><h2 class="disp">Menu</h2>'+menuSum()+
@@ -4326,18 +4343,28 @@ function dials(c){
   return rows.filter(function(r){return out[r[1]].some(Boolean)}).map(function(r){return [r[0],out[r[1]]]});
 }
 function viewWeek(){
-  var t=D.today(),c=curCyc(),cw=Math.floor(D.diff(c.start,t)/7),w=UI.week!=null?UI.week:Math.max(0,Math.min(3,cw));
-  var mon=D.add(c.start,w*7),ph=D.PHASE[w];
-  var h='<div class="ph"><span class="pill blue">Cycle '+c.n+(c.intensity>0?' · Ramp up':c.intensity<0?' · Dialed back':'')+(c.focus?' · '+FOCUS[c.focus][0]+' focus':'')+(c.light?' + light '+FOCUS[c.light][0].toLowerCase():'')+(c.focus==='plyo'||c.light==='plyo'?' · Jumps level '+(c.plyo||1):'')+'</span><h1 class="disp" style="margin-top:12px">Week '+(w+1)+': '+esc(ph.n)+'</h1><p>'+rich(ph.s)+'</p></div>';
-  h+='<div class="wsel" role="group" aria-label="Choose week">'+[0,1,2,3].map(function(i){return '<button type="button" data-act="week" data-v="'+i+'" aria-pressed="'+(i===w)+'"><b>W'+(i+1)+(i===cw?'<span class="now" aria-label="current week"></span>':'')+'</b><span>'+D.PHASE[i].n+'</span></button>'}).join('')+'</div>';
-  var days=[];for(var i=0;i<7;i++)days.push(plan(D.add(mon,i)));
-  h+=runMix(days,mon,t);
-  h+='<ul class="days">'+days.map(function(d,i){
-    var k=D.add(mon,i);if(!d)return '';
+  var t=D.today(),c=curCyc(),cw=Math.floor(D.diff(c.start,t)/7),hs=c.n===1&&hasHS(),w=UI.week!=null?UI.week:hs&&t<c.start?-1:Math.max(0,Math.min(3,cw));
+  if(w<0&&!hs)w=0;
+  var mon=D.add(c.start,Math.max(0,w)*7),ph=D.PHASE[Math.max(0,w)];
+  var hsn=hs?D.diff(S.flags.since,c.start):0;
+  var h='<div class="ph"><span class="pill blue">Cycle '+c.n+(c.intensity>0?' · Ramp up':c.intensity<0?' · Dialed back':'')+(c.focus?' · '+FOCUS[c.focus][0]+' focus':'')+(c.light?' + light '+FOCUS[c.light][0].toLowerCase():'')+(c.focus==='plyo'||c.light==='plyo'?' · Jumps level '+(c.plyo||1):'')+'</span>'+
+    (w<0?'<h1 class="disp" style="margin-top:12px">Head start</h1><p>'+(['','One easy day','Two easy days','Three easy days','Four easy days'][hsn])+' to learn the app. Week 1 starts Monday, '+esc(fmtDate(c.start))+', with all four weeks still ahead.</p>':'<h1 class="disp" style="margin-top:12px">Week '+(w+1)+': '+esc(ph.n)+'</h1><p>'+rich(ph.s)+'</p>')+'</div>';
+  h+='<div class="wsel'+(hs?' w5':'')+'" role="group" aria-label="Choose week">'+(hs?'<button type="button" data-act="week" data-v="-1" aria-pressed="'+(w<0)+'"><b>HS'+(t<c.start?'<span class="now" aria-label="current week"></span>':'')+'</b><span>Start</span></button>':'')+[0,1,2,3].map(function(i){return '<button type="button" data-act="week" data-v="'+i+'" aria-pressed="'+(i===w)+'"><b>W'+(i+1)+(i===cw&&t>=c.start?'<span class="now" aria-label="current week"></span>':'')+'</b><span>'+D.PHASE[i].n+'</span></button>'}).join('')+'</div>';
+  function row(k,d){
     var s=stat(k),dots='';d.list.forEach(function(it){var v=S.log[it.key];dots+='<i class="'+(v===1?'on':v===2?'sk':'')+'"></i>'});
     var sub=d.role==='G'?MODES[S.profile.mode].n:d.sessions.map(function(x){return x.mins?x.mins+' min':''}).filter(Boolean).concat(d.run?[d.run.m+' min'+(d.role==='X'?'':' '+RUNTY[d.run.t].n.toLowerCase())+(S.run[k]?' ✓':'')]:[]).join(' + ');
-    return '<li class="day'+(k===t?' today':'')+(d.role==='G'?' g':'')+'"><button type="button" data-act="day" data-v="'+k+'"><span class="dd"><b>'+D.parse(k).getDate()+'</b><span>'+D.DOW[i]+'</span></span><span class="dt">'+icon(d.moved?SESSI[d.role]||'spark':ROLEI[d.role])+esc(d.title)+(d.adjusted?' · adapted':'')+(d.moved?' · moved':'')+(d.missed?' · missed':'')+'<small>'+esc(sub||'Rest')+'</small></span><span class="dots" aria-label="'+s.d+' of '+s.t+' done">'+dots+'</span></button></li>';
-  }).join('')+'</ul>';
+    if(d.hs&&d.role!=='G'&&d.role!=='X')sub='Head start · lighter, 2 sets each';
+    return '<li class="day'+(k===t?' today':'')+(d.role==='G'?' g':'')+'"><button type="button" data-act="day" data-v="'+k+'"><span class="dd"><b>'+D.parse(k).getDate()+'</b><span>'+D.DOW[D.dow(k)]+'</span></span><span class="dt">'+icon(d.moved?SESSI[d.role]||'spark':ROLEI[d.role])+esc(d.title)+(d.adjusted?' · adapted':'')+(d.moved?' · moved':'')+(d.missed?' · missed':'')+'<small>'+esc(sub||'Rest')+'</small></span><span class="dots" aria-label="'+s.d+' of '+s.t+' done">'+dots+'</span></button></li>';
+  }
+  var days=[];for(var i=0;i<7;i++)days.push(plan(D.add(mon,i)));
+  if(w<0){
+    h+='<p class="cap">Days before you joined are left out, so there is nothing to catch up on.</p><ul class="days"><li class="wdiv">Head start'+(t<c.start?' · today':'')+'</li>';
+    for(var hk=S.flags.since;hk<c.start;hk=D.add(hk,1)){var hd=plan(hk);if(hd)h+=row(hk,hd)}
+    h+='<li class="wdiv">Week 1 · Baseline · Starts Monday</li>'+days.map(function(d,i){return d?row(D.add(mon,i),d):''}).join('')+'</ul>';
+  } else {
+    h+=runMix(days,mon,t);
+    h+='<ul class="days">'+days.map(function(d,i){return d?row(D.add(mon,i),d):''}).join('')+'</ul>';
+  }
   var notes=days[0]&&days[0].notes||[];
   if(notes.length)h+='<ul class="flags">'+notes.map(function(n){return '<li>'+rich(n)+'</li>'}).join('')+'</ul>';
   var dl=dials(c);
@@ -5024,9 +5051,9 @@ function setupNext(dir){
   UI.dir=dir;
   if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
-    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(S.profile.sched==='weekly'){var m0=D.monday(D.today());S.profile.gw={};S.profile.gw[m0]=[{from:m0,g:S.profile.games.slice()}]}if(p.lr>=1&&p.lr<=7)S.flags['lr:0']=+p.lr;(p.mx||[]).forEach(function(sp){if(sp==='ank')S.ank={on:true,lvl:1,since:D.today(),side:p.ankSide||'R'};else if(MXL[sp])S.mx[sp]={on:true,lvl:1,good:0,since:D.today()}});if(p.ankSide&&!(p.mx||[]).length)S.ank={on:false,lvl:1,side:p.ankSide};FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});S.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
-    S.flags.since=D.today();UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?D.add(D.today(),1):null;var tm=UI.tmrw;UI.tmrw=0;save();
-    var go=document.createElement('div');go.className='gameon';go.setAttribute('role','status');go.innerHTML='<div><b>Game on</b><span>'+(tm?'Day 1 is tomorrow':'Week 1 starts now')+'</span></div>';document.body.appendChild(go);
+    var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(S.profile.sched==='weekly'){var m0=D.monday(D.today());S.profile.gw={};S.profile.gw[m0]=[{from:m0,g:S.profile.games.slice()}]}if(p.lr>=1&&p.lr<=7)S.flags['lr:0']=+p.lr;(p.mx||[]).forEach(function(sp){if(sp==='ank')S.ank={on:true,lvl:1,since:D.today(),side:p.ankSide||'R'};else if(MXL[sp])S.mx[sp]={on:true,lvl:1,good:0,since:D.today()}});if(p.ankSide&&!(p.mx||[]).length)S.ank={on:false,lvl:1,side:p.ankSide};FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});var d1=UI.tmrw?D.add(D.today(),1):D.today();S.cyc=[{n:1,start:firstMon(d1),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
+    S.flags.since=d1;UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?d1:null;var tm=UI.tmrw;UI.tmrw=0;save();
+    var go=document.createElement('div');go.className='gameon';go.setAttribute('role','status');go.innerHTML='<div><b>Game on</b><span>'+(tm?'Day 1 is tomorrow':hasHS()?'Head start today':'Week 1 starts now')+'</span></div>';document.body.appendChild(go);
     $('#setup').hidden=true;FIG.unmountWithin($('#setup'));$('#setup').innerHTML='';render();
     setTimeout(function(){go.classList.add('out');setTimeout(function(){go.remove()},450)},FIG.reduce()?900:1600);return;
   }
