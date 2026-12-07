@@ -3054,7 +3054,7 @@ function ankCard(){
 function srtChip(it,k){if(it.ex!=='srt')return '';var v=S.srt[k];return '<button type="button" class="wchip'+(v!=null?' on':'')+'" data-act="srtlog" data-d="'+k+'" data-k="'+esc(it.key)+'">'+(v!=null?'Score '+v+' / 10':'Log score')+'</button>'}
 function srtSheet(k,key){
   var v=S.srt[k],d=plan(k),re=d&&d.wk===3;
-  openSheet('<div class="exh"><div class="cat">Sit-to-rise check</div><h2 class="disp">Your score</h2><p class="mut" style="margin-top:6px">Start at 10. Minus 1 for each hand, knee, forearm or side of the leg you used. Minus half for a wobble.</p></div>'+
+  openSheet('<div class="exh"><div class="cat">Sit-to-rise check</div><h2 class="disp">Your score</h2><p class="mut" style="margin-top:6px">Start at 10. Subtract 1 point for each hand, knee, forearm or side of the leg you used. Subtract half a point for a wobble.</p></div>'+
     '<div class="srtl"><div class="kick">'+(re?'Week 4 retest':'Week 1 baseline')+'</div><h3 class="disp">Log your score</h3>'+
     '<label class="srtb"><input class="srin" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="10" value="'+(v!=null?v:'')+'" aria-label="Score out of 10"><small>/ 10</small></label>'+
     '<p class="srth">Whole or half points, like 8.5.</p><div class="terr" role="alert"></div>'+
