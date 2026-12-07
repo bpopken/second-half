@@ -94,6 +94,14 @@ var MOVES=(function(){
     calf:{props:[['wall',150]],hi:['nS'],k:[
       {h:[120,101],t:2,fa:[121,177],ta:25,fb:[100,152],tb:60,ha:[149,90],hb:[116,100],kf:[1,0],d:900,hold:150},
       {h:[120,94],fa:[121,170],ta:80,d:900,hold:400}]},
+    // Two-leg heel raise: both feet rise together (slow heel raise, towel heel raise).
+    calf2:{props:[['wall',150]],hi:['nS'],k:[
+      {h:[120,101],t:2,fa:[123,177],ta:25,fb:[117,177],tb:25,ha:[149,90],hb:[146,95],kn:[1,0],kf:[1,0],d:1500,hold:150},
+      {h:[120,94],fa:[123,170],ta:80,fb:[117,170],tb:80,d:1500,hold:300}]},
+    // Bent-knee heel raise: knees stay bent the whole time, both heels rise.
+    calfbent:{props:[['wall',150]],hi:['nS'],k:[
+      {h:[114,111],t:8,fa:[123,177],ta:25,fb:[117,177],tb:25,ha:[149,96],hb:[146,101],kn:[1,0],kf:[1,0],d:1500,hold:150},
+      {h:[114,104],fa:[123,170],ta:80,fb:[117,170],tb:80,d:1500,hold:300}]},
     nordic:{props:[['pad',98,26],['strap',58,164,22]],hi:['nT','fT'],k:[
       {h:[110,139],t:0,fa:[72,177],ta:172,fb:[70,177],tb:172,ha:[122,104],hb:[120,106],en:[0,1],ef:[0,1],d:1500,hold:400},
       {h:[141,155],t:55,ha:[196,140],hb:[192,142],en:[-1,0],ef:[-1,0],d:500},
@@ -205,7 +213,7 @@ var MOVES=(function(){
   M.uncdribble=Object.assign({},M.dribbling);M.uncpass=Object.assign({},M.wallpass);
   ['uncwalk','uncvolley','unctackle','uncpen','uncdive','uncdance','unchead','uncdribble','uncpass'].forEach(function(k){M[k].vb='22 14 218 174'});
   M._gait=gait;M._off=off;
-  M.test10=M.accel;M.test20=M.accel;M.mxheel=M.calf;M.mxbent=M.calf;M.towelraise=M.calf;M.mxsplit=M.split;M.test5105=M.shuttle;
+  M.test10=M.accel;M.test20=M.accel;M.mxheel=M.calf2;M.mxbent=M.calfbent;M.towelraise=M.calf2;M.mxsplit=M.split;M.test5105=M.shuttle;
   M.bwsquat=Object.assign({},M.squat,{gob:0});M.bprow=M.row;
   M.heeltoe=M.walk;M.bikeeasy=M.bike;M.biketempo=M.bike;M.bikeint=M.bike;M.cooldown=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
   M.slstand={hi:['nS','nT'],k:[

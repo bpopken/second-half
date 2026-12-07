@@ -1579,3 +1579,14 @@ details.exfold{scroll-margin-top:76px}
 .amix .tot div{font-size:12.5px;color:var(--ink2)}
 .amix .tot b{display:block;font-family:var(--disp);font-style:italic;font-weight:900;font-size:30px;line-height:1;color:var(--ink)}
 .amix .tot .e b{color:var(--blue)}
+
+/* several achievements on one celebration screen */
+.cel .achl{list-style:none;margin:18px 0 6px;padding:0;width:100%;max-width:340px;display:grid;gap:10px;text-align:left}
+.cel .achl li{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
+.cel .achl .ai{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.cel .achl .ai svg{width:22px;height:22px;fill:none;stroke:#2448ff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cel .achl b{display:block;font-size:16px;color:#fff}
+.cel .achl small{display:block;font-size:13px;color:rgba(255,255,255,.8);margin-top:2px}
+.cel .achl em{font-style:normal;font-weight:700;font-size:13px;color:#fff}
+.cel .achlv{font-weight:700;color:#fff;margin:4px 0 0}
+.mwrap.mbelow{padding-top:8px;margin-top:4px}
