@@ -207,6 +207,27 @@ var ENG=(function(){
     day.why=why;
     return day;
   }
+  // ---- easy runs: fill the gaps around games and hard days ----
+  // Rules (Dec 2026): never the day after a game; 2 days after = recovery run; later = easy run;
+  // only on off and upper-body days (and light skill days outside full field). Games are the hard work.
+  var RUNT=[75,90,105,60];
+  function runs(p,cyc,mon){
+    var wk=Math.floor(diff(cyc.start,mon)/7),ph=wk>3||wk<0?0:wk,T=template(p),z=0,days={},el=[],rec=[];
+    var cap=p.len===20?25:p.len===50?45:40,lo=p.len===20?15:20;
+    for(var i=0;i<7;i++)build(p,cyc,add(mon,i)).sessions.forEach(function(s){s.items.forEach(function(x){if(x.ex==='zone2'){var m=/^(\d+)/.exec(x.dose);if(m)z+=+m[1]}})});
+    T.roles.forEach(function(r,i){if(r.prev<2)return;if(r.k==='X'||r.k==='U'||(r.k==='S'&&p.mode!=='full'))(r.prev===2?rec:el).push(i)});
+    // at most 3 runs a week, spread out, upper-body and skill days first, so off days stay rest days
+    var room=Math.max(0,3-rec.length),pick=[];
+    el.sort(function(a,b){return (T.roles[a].k==='X')-(T.roles[b].k==='X')||a-b});
+    [true,false].forEach(function(spread){el.forEach(function(i){if(pick.length>=room||pick.indexOf(i)>=0)return;if(spread&&pick.concat(rec).some(function(j){return Math.abs(j-i)===1||Math.abs(j-i)===6}))return;pick.push(i)})});
+    el=pick.sort();
+    var left=RUNT[ph]-z;
+    rec.forEach(function(i){var m=lo;days[i]={t:'rec',m:m};left-=m});
+    if(el.length){var each=Math.round(Math.max(0,left)/el.length/5)*5;each=Math.max(lo,Math.min(cap,each));el.forEach(function(i){days[i]={t:'easy',m:each}})}
+    Object.keys(days).forEach(function(i){days[i].prev=T.roles[i].prev;days[i].next=T.roles[i].next;days[i].role=T.roles[i].k});
+    var plan=z;Object.keys(days).forEach(function(i){plan+=days[i].m});
+    return {ph:ph,goal:RUNT[ph],z:z,plan:plan,days:days};
+  }
   // build one session for any day, used when a missed session is moved
   function makeSession(p,cyc,dateK,sid,trim){
     var wk=Math.floor(diff(cyc.start,dateK)/7),over=wk>3,c=ctx(p,cyc,over?0:wk),T=template(p);
@@ -242,5 +263,5 @@ var ENG=(function(){
     if(changed){day.adjusted=1;day.load=Math.max(1,day.load-1.5)}
     return day;
   }
-  return {PLY:PLY,makeSession:makeSession,TITLES:TITLES,engineTitle:engineTitle,LOAD:LOAD,key:key,parse:parse,add:add,dow:dow,monday:monday,diff:diff,today:today,template:template,build:build,readiness:readiness,adjust:adjust,PHASE:PHASE,DOW:DOW,DOWL:DOWL};
+  return {runs:runs,RUNT:RUNT,PLY:PLY,makeSession:makeSession,TITLES:TITLES,engineTitle:engineTitle,LOAD:LOAD,key:key,parse:parse,add:add,dow:dow,monday:monday,diff:diff,today:today,template:template,build:build,readiness:readiness,adjust:adjust,PHASE:PHASE,DOW:DOW,DOWL:DOWL};
 })();

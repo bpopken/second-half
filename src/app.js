@@ -27,7 +27,7 @@ function stChip(dose,ex){var m=/(\d+) m\b/.exec(dose||'');if(!m)return '';var n=
 function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=aliasId(m);if(!id||id===self||!EX[id])return all;return pre+'<button type="button" class="xm" data-act="ex" data-ex="'+id+'">'+m+'</button>'})}
 
 /* ---- state ---- */
-function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},mx:{},mxp:{},last:'',updated:0}}
+function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},mx:{},mxp:{},run:{},last:'',updated:0}}
 var S=fresh();
 var APPS={str:['Strength','strength app or plan','Lifting and gym programs'],run:['Running','running app or plan','Runs, intervals and race plans'],ball:['Ball work','ball-skills app or plan','Touches, juggling and drills']};
 var APPF={H:'str',Hm:'str',mH:'str',mHm:'str',E:'run',mE:'run',S:'ball'};
@@ -52,10 +52,11 @@ function clean(o){
   Object.keys(s.checks).forEach(function(k){var c=s.checks[k];if(!c||typeof c!=='object')delete s.checks[k];else s.checks[k]={legs:clamp(c.legs,0,3),sleep:clamp(c.sleep,0,2),pain:clamp(c.pain,0,2)}});
   Object.keys(s.log).forEach(function(k){if(s.log[k]!==1&&s.log[k]!==2)delete s.log[k]});
   if(o.mt&&typeof o.mt==='object')['cyc','ank','profile'].forEach(function(f){if(+o.mt[f]>0)s.mt[f]=+o.mt[f]});
-  ['tomb','addt'].forEach(function(f){if(o[f]&&typeof o[f]==='object')Object.keys(o[f]).slice(-600).forEach(function(k){if(/^(log|moves|adj)\|/.test(k)&&+o[f][k]>0)s[f][k]=+o[f][k]})});
+  ['tomb','addt'].forEach(function(f){if(o[f]&&typeof o[f]==='object')Object.keys(o[f]).slice(-600).forEach(function(k){if(/^(log|moves|adj|run)\|/.test(k)&&+o[f][k]>0)s[f][k]=+o[f][k]})});
   if(o.ank&&typeof o.ank==='object'){s.ank={on:!!o.ank.on,lvl:clamp(o.ank.lvl||1,1,4)};if(/^\d{4}-\d\d-\d\d$/.test(o.ank.since))s.ank.since=o.ank.since;if(['L','R','B'].indexOf(o.ank.side)>=0)s.ank.side=o.ank.side}
   if(o.mx&&typeof o.mx==='object')['ach','knee','heel'].forEach(function(k){var m=o.mx[k];if(m&&typeof m==='object')s.mx[k]={on:!!m.on,lvl:clamp(m.lvl||1,1,4),good:clamp(m.good||0,0,3),since:/^\d{4}-\d\d-\d\d$/.test(m.since)?m.since:''}});
   if(o.mxp&&typeof o.mxp==='object')Object.keys(o.mxp).forEach(function(k){var e=o.mxp[k],p=k.split('|');if(e&&typeof e==='object'&&/^\d{4}-\d\d-\d\d$/.test(p[0])&&['ach','knee','heel','ank'].indexOf(p[1])>=0){var x={};if(e.d!=null)x.d=clamp(e.d,0,10);if(e.m!=null)x.m=clamp(e.m,0,10);s.mxp[k]=x}});
+  if(o.run&&typeof o.run==='object')Object.keys(o.run).forEach(function(k){var v=o.run[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v&&+v.m>=1)s.run[k]={m:clamp(v.m,1,300),via:['run','bike','walk'].indexOf(v.via)>=0?v.via:'run'}});
   if(o.srt&&typeof o.srt==='object')Object.keys(o.srt).forEach(function(k){var v=+o.srt[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v>=0&&v<=10)s.srt[k]=Math.round(v*2)/2});
   if(o.gl&&typeof o.gl==='object')Object.keys(o.gl).forEach(function(k){var v=+o.gl[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v>=1&&v<=5)s.gl[k]=Math.round(v)});
   if(o.fuel&&typeof o.fuel==='object')Object.keys(o.fuel).forEach(function(k){var f=o.fuel[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&f&&typeof f==='object'){var r={};if(FUEL[f.p])r.p=f.p;if(f.done)r.done=1;s.fuel[k]=r}});
@@ -131,10 +132,10 @@ try{var raw=localStorage.getItem(KEY);if(raw)S=clean(JSON.parse(raw))}catch(e){}
 var ref=null,pending=0,saveT=0,writing=Promise.resolve();
 var lastSnap=null,stash=null,mine={};
 function track(){
-  var now=Date.now(),cur={cyc:JSON.stringify(S.cyc),ank:JSON.stringify(S.ank),profile:JSON.stringify(S.profile),log:Object.keys(S.log||{}),moves:Object.keys(S.moves||{}),adj:Object.keys(S.adj||{})};
+  var now=Date.now(),cur={cyc:JSON.stringify(S.cyc),ank:JSON.stringify(S.ank),profile:JSON.stringify(S.profile),log:Object.keys(S.log||{}),moves:Object.keys(S.moves||{}),adj:Object.keys(S.adj||{}),run:Object.keys(S.run||{})};
   if(lastSnap){['cyc','ank','profile'].forEach(function(f){if(cur[f]!==lastSnap[f])S.mt[f]=now});
-    ['log','moves','adj'].forEach(function(f){var have={},prev={};lastSnap[f].forEach(function(k){prev[k]=1});cur[f].forEach(function(k){have[k]=1;delete S.tomb[f+'|'+k];if(!prev[k])S.addt[f+'|'+k]=now});lastSnap[f].forEach(function(k){if(!have[k]){S.tomb[f+'|'+k]=now;delete S.addt[f+'|'+k]}})})}
-  else ['log','moves','adj'].forEach(function(f){cur[f].forEach(function(k){delete S.tomb[f+'|'+k]})});
+    ['log','moves','adj','run'].forEach(function(f){var have={},prev={};lastSnap[f].forEach(function(k){prev[k]=1});cur[f].forEach(function(k){have[k]=1;delete S.tomb[f+'|'+k];if(!prev[k])S.addt[f+'|'+k]=now});lastSnap[f].forEach(function(k){if(!have[k]){S.tomb[f+'|'+k]=now;delete S.addt[f+'|'+k]}})})}
+  else ['log','moves','adj','run'].forEach(function(f){cur[f].forEach(function(k){delete S.tomb[f+'|'+k]})});
   lastSnap=cur;
 }
 function save(){
@@ -177,6 +178,9 @@ function plan(k){
   if(S.flags.wl)applyWL(day);
   applyAdj(day,k);
   day.rd=r;day.cyc=c;
+  day.run=runFor(k,day,r);
+  if(day.run&&day.role==='X'){day.title=RUNTY[day.run.t].n;day.why=day.run.t==='rec'?'Two days after the game. Keep it very easy: this run just gets the blood moving.':day.run.t==='tempo'?'Your one tempo run this week. Comfortably hard in the middle, easy at both ends.':'No lifting today. An easy run builds the base that helps you recover between sprints.';
+    day.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='walk')it.note='Legs heavy? Swap the run for this walk.'})})}
   var list=[],seen={};
   day.sessions.forEach(function(s){s.items.forEach(function(it){
     if(it.tip)return;
@@ -286,6 +290,7 @@ function appBanner(s){
 function appSheet(k,sid){
   var d=plan(k),s=d&&d.sessions.filter(function(x){return x.id===sid})[0];if(!s||!s.appCat)return;var cat=s.appCat,L=PLANL[cat];
   openSheet('<div class="appsh"><span class="kick">'+esc(s.title)+'</span><h2 class="disp">Use your own plan today</h2><p>Do your usual workout in your '+esc(L)+', then tap Done. It still counts toward your week.</p>'+
+    (cat==='run'?'<div class="rx"><div class="rxt"><div>Type<b>Intervals</b></div><div>Work<b>4 \u00d7 4 min</b></div><div>Rest<b>3 min jog</b></div></div><p>If your app has no plan for today, do this: 10 minutes easy, then 4 rounds of 4 minutes hard (only a few words at a time) with 3 minutes of easy jogging between. Easy to finish.</p></div>':'')+
     '<button type="button" class="apptog" data-act="apptog" aria-pressed="true"><i>'+IC.check+'</i><span><b>Add the 10-minute soccer add-on</b><span>'+APPADDL[cat]+' The parts most plans skip.</span></span></button>'+
     '<button type="button" class="btn blue" data-act="appuse" data-d="'+k+'" data-sid="'+sid+'">Use my '+esc(L)+' today</button><button type="button" class="link appcancel" data-act="close">Cancel</button></div>','Use your own plan');
 }
@@ -615,7 +620,7 @@ function viewToday(){
   if(!day){return nav+'<div class="hero"><div><h1 class="disp">Before kickoff</h1><p class="why">Your plan started on '+esc(fmtDate(S.cyc[0].start,true))+'. Nothing to log here.</p></div></div>'}
   var st=stat(k),c=day.cyc,wk=day.wk;
   var chip=day.over?'<span class="pill orange">Cycle '+c.n+' complete</span>':'<span class="pill blue">Week '+(wk+1)+' of 4 · '+esc(day.phase.n)+'</span>';
-  var roleChip={G:'Game day',H:'Hard',E:'Engine',U:'Strength',S:'Skill',P:'Light',R:'Recover',X:'Rest'}[day.role];
+  var roleChip={G:'Game day',H:'Hard',E:'Engine',U:'Strength',S:'Skill',P:'Light',R:'Recover',X:day.run?'Easy':'Rest'}[day.role];
   UI.mday=day.role==='G';
   if(day.role==='G'){
     var gn=Object.keys(S.log).filter(function(x){return S.log[x]===1&&/\|game:played$/.test(x)}).length+(S.log[k+'|game:played']===1?0:1);
@@ -639,10 +644,11 @@ function viewToday(){
   var pc=st.t?Math.round(st.d/st.t*100):0,doneAll=st.t&&st.d+st.s>=st.t;
   if(dayDone(k,day,st)){h+=nav+doneStamp(day,k,st,t);UI.stampIn=null}
   else h+=nav+'<section class="tday"><div class="tk">'+esc(meta.join(' \u00b7 '))+'</div><h1 class="disp">'+esc(day.title)+'</h1>'+
-    (st.t?'<div class="tmeta">'+(day.sessions.some(function(x){return x.app})?'Your plan, then about '+tmins+' min here':(tmins?'About '+tmins+' min \u00b7 ':'')+st.t+' '+(st.t===1?'exercise':'exercises'))+'</div>':'')+
+    (st.t?'<div class="tmeta">'+(day.sessions.some(function(x){return x.app})?'Your plan, then about '+tmins+' min here':(tmins?'About '+tmins+' min \u00b7 ':'')+st.t+' '+(st.t===1?'exercise':'exercises')+(day.run?' + a '+day.run.m+' min '+RUNTY[day.run.t].n.toLowerCase():''))+'</div>':'')+
     gymPill(day,k)+(day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(S.flags.wl&&k===t?'<div class="stepg">'+icon('steps','sgi')+'<span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
     (st.t?'<div class="tprog" aria-label="'+st.d+' of '+st.t+' done"><i style="width:'+pc+'%"></i></div>'+focusActs(day,k,st,doneAll):'')+
     '</section>';
+  h+=runCard(day,k,t);
   if(k===t)h+=fuelCard(day,k,st)+ankCard();
   return h+restToday(day,k,t);
 }
@@ -967,6 +973,68 @@ function fuelCard(day,k,st){
   return '<button type="button" class="fuel row" data-act="fuelopen" data-d="'+k+'"><span class="fi">'+icon('meal')+'</span><div><b>'+(P?'Refuel plan: '+esc(P.n):'Plan your refuel meal')+'</b><span>'+(P?'Ready for after '+(g?'the game':'your workout')+'. Tap to change.':'Decide now so you are not deciding hungry after '+(g?'the game':'training')+'.')+'</span></div><span class="chev" aria-hidden="true">'+IC.right+'</span></button>';
 }
 
+/* ---- DAILY RUNS: easy aerobic minutes around games and hard days (Dec 2026) ---- */
+var RUNTY={rec:{n:'Recovery run',sh:'Recovery',e:'Very easy',d:'Slower than you think. Your legs are still recovering from the game, so walk breaks are welcome.'},
+  easy:{n:'Easy run',sh:'Easy',e:'Talk',d:'Talking pace the whole way: you can speak in full sentences. Walk breaks are fine.'},
+  tempo:{n:'Tempo run',sh:'Tempo',e:'Short sentences',d:'10 minutes easy, then 10 to 15 minutes comfortably hard: you can say short sentences, not hold a chat. Easy to finish.'},
+  int:{n:'Intervals',sh:'Intervals',e:'Hard',d:''}};
+var RUNORD=['rec','easy','tempo','int'],RUNVIA={run:'Run',bike:'Bike',walk:'Brisk walk'};
+function runsWeek(k){var mon=D.monday(k),key='rw'+mon;if(memo[key])return memo[key];var c=cycFor(mon)||cycFor(k);if(!S.profile||!c)return null;return memo[key]=D.runs(S.profile,c,mon)}
+function runFor(k,day,r){
+  if(!S.profile||day.role==='G'||k<(S.flags.since||''))return null;
+  if(day.sessions.some(function(s){return ['H','E','Hm','mH','mE','mHm'].indexOf(s.id)>=0}))return null;
+  var W=runsWeek(k),d=W&&W.days[D.dow(k)];if(!d)return null;
+  var x={t:d.t,m:d.m,next:d.next,prev:d.prev,ph:W.ph};
+  if(r&&r.lvl===2)return null;
+  if(r&&r.lvl===1&&x.t!=='rec'){x.t='rec';x.m=Math.min(x.m,20)}
+  if(x.t==='easy'&&S.flags['rt:'+k])x.t='tempo';
+  return x;
+}
+function tempoOK(k,x){if(!x||x.t!=='easy'||x.ph>=3||x.next<3)return false;var mon=D.monday(k);for(var i=0;i<7;i++){var d=D.add(mon,i);if(d!==k&&S.flags['rt:'+d])return false}return true}
+function runEasyWeek(k){var mon=D.monday(k),done=0,plan2=0;for(var i=0;i<7;i++){var d=D.add(mon,i),p=plan(d);if(S.run[d])done+=S.run[d].m;
+    if(p){if(p.run)plan2+=p.run.m;p.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='zone2'){var m=/^(\d+)/.exec(it.dose||'');if(m){plan2+=+m[1];if(S.log[it.key]===1)done+=+m[1]}}})})}}
+  return {done:done,plan:plan2}}
+var RT=null,rtI=0;
+function rtSecs(){return RT?Math.floor((RT.acc+(RT.run?performance.now()-RT.t0:0))/1000):0}
+function rtTick(){if(!RT||!RT.run){clearInterval(rtI);rtI=0;return}var s=rtSecs(),el=$('[data-rclk]');if(el)el.textContent=mmss(s);var b=$('.rclk i');if(b)b.style.width=Math.min(100,Math.round(s/(RT.m*60)*100))+'%';
+  if(!RT.beeped&&s>=RT.m*60){RT.beeped=1;beep(880,.5);toast('That’s '+RT.m+' minutes. Nice work. Tap Done to log it.')}}
+function runLog(k,m,via){S.run[k]={m:Math.max(1,Math.min(300,Math.round(m))),via:RUNVIA[via]?via:'run'};save();bump()}
+function runCard(day,k,t){
+  var x=day.run;if(!x)return '';var T=RUNTY[x.t],L=S.run[k];
+  if(L)return '<div class="fuel done rdone"><span class="fi" aria-hidden="true">'+IC.check+'</span><div><b>'+(L.via==='run'?esc(T.n)+' done':'Easy minutes done')+': <span>'+L.m+' min'+(L.via!=='run'?' · '+RUNVIA[L.via].toLowerCase():'')+'</span></b></div><button type="button" class="link xs" data-act="runundo" data-d="'+k+'">Undo</button></div>';
+  var W=runEasyWeek(k),on=RT&&RT.k===k,s=on?rtSecs():0,fut=k>t;
+  var scale='<div class="rscale" aria-hidden="true">'+RUNORD.map(function(id){return '<i'+(id===x.t?' class="on"':'')+'></i>'}).join('')+'</div><div class="rsl" aria-hidden="true">'+RUNORD.map(function(id){return '<span'+(id===x.t?' class="on"':'')+'>'+RUNTY[id].sh+'</span>'}).join('')+'</div>';
+  var acts=fut?'<p class="rfut">Planned for '+esc(rel(k).toLowerCase()==='tomorrow'?'tomorrow':D.DOWL[D.dow(k)])+'. Log it on the day.</p>':
+    on?'<div class="rclk"><span data-rclk>'+mmss(s)+'</span><small>of '+x.m+':00</small><i style="width:'+Math.min(100,Math.round(s/(x.m*60)*100))+'%"></i></div><div class="rb"><button type="button" class="pri" data-act="runlog" data-d="'+k+'">Done, log it</button><button type="button" data-act="runpause" data-d="'+k+'">'+(RT.run?'Pause':'Resume')+'</button></div>':
+    '<div class="rb"><button type="button" class="pri" data-act="runstart" data-d="'+k+'">'+icon('watch')+'Start run timer</button><button type="button" data-act="runapp" data-d="'+k+'">'+PHONE+'Use my own app</button></div>';
+  var sw=fut||on?'':x.t==='tempo'?'<button type="button" class="link rsw" data-act="runeasy" data-d="'+k+'">Back to an easy run</button>':tempoOK(k,x)?'<button type="button" class="link rsw" data-act="runtempo" data-d="'+k+'">Make this my tempo run (once a week)</button>':'';
+  var pc=W.plan?Math.min(100,Math.round(W.done/W.plan*100)):0;
+  return '<section class="runc" aria-label="'+esc(T.n)+'"><div class="rk"><span>'+(k===t?'Today’s run':'Run')+'</span><b>'+x.m+' min</b></div><h3>'+esc(T.n)+'</h3>'+scale+
+    '<p>'+esc(T.d)+' An easy bike ride or brisk walk counts too.</p>'+acts+sw+
+    (W.plan?'<div class="wkm"><b>Easy minutes this week: '+W.done+' of '+W.plan+'</b><div class="bar"><i style="width:'+pc+'%"></i></div>Games count as hard work. Easy minutes build the base that helps you recover between sprints and between&nbsp;games.</div>':'')+'</section>';
+}
+function runSheet(k){var d=plan(k),x=d&&d.run;if(!x)return;var T=RUNTY[x.t];UI.runVia='run';
+  openSheet('<div class="appsh runsh"><span class="kick">'+esc(D.DOWL[D.dow(k)])+' · '+esc(T.n)+'</span><h2 class="disp">Run with your own app</h2>'+
+    '<div class="rx"><div class="rxt"><div>Type<b>'+esc(T.sh)+'</b></div><div>Time<b>'+x.m+' min</b></div><div>Effort<b>'+esc(T.e)+'</b></div></div><p>Start any '+(x.t==='tempo'?'run':'easy run')+' in your running app, or just a free run. '+esc(T.d)+'</p></div>'+
+    '<div class="rvia" role="radiogroup" aria-label="What did you do?">'+Object.keys(RUNVIA).map(function(v){return '<button type="button" role="radio" aria-checked="'+(v==='run')+'" data-act="runvia" data-v="'+v+'">'+RUNVIA[v]+'</button>'}).join('')+'</div>'+
+    '<label class="rml" for="rmin">How many minutes?</label><div class="mins"><input id="rmin" class="rmin" type="number" inputmode="numeric" min="1" max="300" value="'+x.m+'"><span>minutes</span></div><p class="terr" role="alert"></p>'+
+    '<button type="button" class="btn blue" data-act="runsave" data-d="'+k+'">Done, log it</button><p class="onote">Bike rides and brisk walks count. Try to make at least one session a week a&nbsp;real&nbsp;run.</p></div>','Log your run')}
+function runMix(days,mon,t){
+  var W=runsWeek(mon),mx=60,hardN=0,easyP=0,easyD=0;
+  var bars=days.map(function(d,i){var k=D.add(mon,i),lab='',h=0,cls='s',num='';if(!d)return {k:k,h:0,cls:cls,lab:'',num:''};
+    var z=0;d.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='zone2'){var m=/^(\d+)/.exec(it.dose||'');if(m)z+=+m[1]}})});
+    var L=S.run[k];
+    if(d.role==='G'){h=60;cls='h';lab='Game';hardN++}
+    else if(d.role==='E'||d.sessions.some(function(s){return s.id==='E'||s.id==='mE'})){h=Math.min(60,(S.profile.len||35)*.5);cls='h';lab={futsal:'Sprints',small:'Engine',full:'Tempo'}[S.profile.mode];hardN++}
+    else if(d.run||z){var m=(d.run?d.run.m:0)+z;easyP+=m;var dm=L?L.m:0;easyD+=dm;h=L?dm+z:m;cls=d.run&&d.run.t==='rec'?'r':'e';lab=d.run?(d.run.t==='tempo'?'Tempo':d.run.t==='rec'?'Recov.':'Easy'):'Easy';num=String(L?dm+z:m);if(d.run&&d.run.t==='tempo')cls='h'}
+    else{h=2;lab={H:'Legs',U:'Upper',P:'Primer',R:'Walk',X:'Rest',S:'Skill'}[d.role]||''}
+    if(!d.run&&L){easyD+=L.m}
+    return {k:k,h:h,cls:cls,lab:lab,num:num,done:!!L}});
+  return '<div class="amix" aria-label="Running by day: easy and hard"><div class="grid">'+bars.map(function(b){return '<div class="c'+(b.k===t?' today':'')+'"><em class="'+b.cls+'">'+esc(b.lab)+(b.num?'<br>'+b.num:'')+'</em><i class="'+b.cls+(b.done?' dn':'')+'" style="height:'+Math.max(2,b.h/mx*78)+'%"></i></div>'}).join('')+'</div>'+
+    '<div class="dl">'+bars.map(function(b,i){return '<span'+(b.k===t?' class="t"':'')+'>'+D.DOW[i].charAt(0)+'</span>'}).join('')+'</div>'+
+    '<div class="tot"><div class="e"><b>'+easyP+'</b>easy min planned</div><div class="e"><b>'+easyD+'</b>easy min done</div><div><b>'+hardN+'</b>hard '+(hardN===1?'day':'days')+'</div></div></div>'+
+    '<p class="cap">'+(easyP?'Running by day. Blue is easy; games and sprint days are hard. Games count as hard work, so easy runs fill the gaps. A planning guide, not measured&nbsp;data.':'Two games this week, so your games cover the running. Recovery walks keep you moving between&nbsp;them.')+'</p>';
+}
 /* ---- GYM ACCESS TODAY: gym versions for one day ---- */
 var GYMV={squat:'legpress'};
 function gymDayOK(day){return S.profile&&S.profile.equip!=='gym'&&day.sessions.some(function(s){return !s.app&&s.items.some(function(i){return GYMV[i.ex]||i.ex==='rdl'})})}
@@ -1382,12 +1450,11 @@ function viewWeek(){
   var h='<div class="ph"><span class="pill blue">Cycle '+c.n+(c.intensity>0?' · Ramp up':c.intensity<0?' · Dialed back':'')+(c.focus?' · '+FOCUS[c.focus][0]+' focus':'')+(c.light?' + light '+FOCUS[c.light][0].toLowerCase():'')+(c.focus==='plyo'||c.light==='plyo'?' · Jumps level '+(c.plyo||1):'')+'</span><h1 class="disp" style="margin-top:12px">Week '+(w+1)+': '+esc(ph.n)+'</h1><p>'+rich(ph.s)+'</p></div>';
   h+='<div class="wsel" role="group" aria-label="Choose week">'+[0,1,2,3].map(function(i){return '<button type="button" data-act="week" data-v="'+i+'" aria-pressed="'+(i===w)+'"><b>W'+(i+1)+(i===cw?'<span class="now" aria-label="current week"></span>':'')+'</b><span>'+D.PHASE[i].n+'</span></button>'}).join('')+'</div>';
   var days=[];for(var i=0;i<7;i++)days.push(plan(D.add(mon,i)));
-  var mx=5;
-  h+='<div class="load" aria-label="Training load by day">'+days.map(function(d,i){var k=D.add(mon,i);var v=d?d.load:0;return '<div class="b'+(d&&d.role==='G'?' g':'')+(v<=1?' lt':'')+(k===t?' today':'')+'"><i style="height:'+Math.max(4,v/mx*100)+'%"></i><span>'+D.DOW[i].charAt(0)+'</span></div>'}).join('')+'</div><p class="cap">Relative load by day: games in black. A planning guide, not measured data.</p>';
+  h+=runMix(days,mon,t);
   h+='<ul class="days">'+days.map(function(d,i){
     var k=D.add(mon,i);if(!d)return '';
     var s=stat(k),dots='';d.list.forEach(function(it){var v=S.log[it.key];dots+='<i class="'+(v===1?'on':v===2?'sk':'')+'"></i>'});
-    var sub=d.role==='G'?MODES[S.profile.mode].n:d.sessions.map(function(x){return x.mins?x.mins+' min':''}).filter(Boolean).join(' + ');
+    var sub=d.role==='G'?MODES[S.profile.mode].n:d.sessions.map(function(x){return x.mins?x.mins+' min':''}).filter(Boolean).concat(d.run?[d.run.m+' min'+(d.role==='X'?'':' '+RUNTY[d.run.t].n.toLowerCase())+(S.run[k]?' ✓':'')]:[]).join(' + ');
     return '<li class="day'+(k===t?' today':'')+(d.role==='G'?' g':'')+'"><button type="button" data-act="day" data-v="'+k+'"><span class="dd"><b>'+D.parse(k).getDate()+'</b><span>'+D.DOW[i]+'</span></span><span class="dt">'+icon(d.moved?SESSI[d.role]||'spark':ROLEI[d.role])+esc(d.title)+(d.adjusted?' · adapted':'')+(d.moved?' · moved':'')+(d.missed?' · missed':'')+'<small>'+esc(sub||'Rest')+'</small></span><span class="dots" aria-label="'+s.d+' of '+s.t+' done">'+dots+'</span></button></li>';
   }).join('')+'</ul>';
   var notes=days[0]&&days[0].notes||[];
@@ -1748,6 +1815,15 @@ document.addEventListener('click',function(e){
     case 'fuelclose':{UI.fuelOpen=null;var yf2=scrollY;render();scrollTo(0,yf2);break}
     case 'fuelpick':{var fk=el.getAttribute('data-d');S.fuel[fk]=Object.assign({},S.fuel[fk]||{},{p:el.getAttribute('data-v')});UI.fuelOpen=null;save();var yf3=scrollY;render();scrollTo(0,yf3);toast('Refuel plan set: '+FUEL[S.fuel[fk].p].n+'.');break}
     case 'fueldone':{var fk2=el.getAttribute('data-d');S.fuel[fk2]=Object.assign({},S.fuel[fk2]||{},{done:1});UI.fuelOpen=null;save();var yf4=scrollY;render();scrollTo(0,yf4);toast('Refueled. Nice work\u00a0today.');break}
+    case 'runstart':{var rk=el.getAttribute('data-d'),rd=plan(rk);if(!rd||!rd.run)break;RT={k:rk,m:rd.run.m,acc:0,t0:performance.now(),run:true};clearInterval(rtI);rtI=setInterval(rtTick,1000);var yr=scrollY;render();scrollTo(0,yr);break}
+    case 'runpause':{if(!RT)break;if(RT.run){RT.acc+=performance.now()-RT.t0;RT.run=false}else{RT.t0=performance.now();RT.run=true;clearInterval(rtI);rtI=setInterval(rtTick,1000)}var yr2=scrollY;render();scrollTo(0,yr2);break}
+    case 'runlog':{var rk2=el.getAttribute('data-d');if(!RT||RT.k!==rk2)break;var rm=Math.round(rtSecs()/60);RT=null;clearInterval(rtI);rtI=0;if(rm<1){toast('Under a minute, so nothing was logged.');render();break}runLog(rk2,rm,'run');var yr3=scrollY;render();scrollTo(0,yr3);toast(rm+' easy minutes logged.');break}
+    case 'runapp':runSheet(el.getAttribute('data-d'));break;
+    case 'runvia':{UI.runVia=el.getAttribute('data-v');Array.prototype.forEach.call(panel.querySelectorAll('[data-act=runvia]'),function(b){b.setAttribute('aria-checked',String(b===el))});break}
+    case 'runsave':{var rk3=el.getAttribute('data-d'),ri=panel.querySelector('.rmin'),rv=ri?+ri.value:0;if(!(rv>=1&&rv<=300)){var re=panel.querySelector('.terr');if(re)re.textContent='Enter the minutes, from 1 to 300.';if(ri)ri.focus();break}
+      runLog(rk3,rv,UI.runVia||'run');closeSheet();var yr4=scrollY;render();scrollTo(0,yr4);toast(Math.round(rv)+' minutes logged.');break}
+    case 'runundo':{var rk4=el.getAttribute('data-d');delete S.run[rk4];save();bump();var yr5=scrollY;render();scrollTo(0,yr5);break}
+    case 'runtempo':case 'runeasy':{var rk5=el.getAttribute('data-d');if(el.getAttribute('data-act')==='runtempo')S.flags['rt:'+rk5]=1;else delete S.flags['rt:'+rk5];save();bump();var yr6=scrollY;render();scrollTo(0,yr6);break}
     case 'fuelundo':{var fk3=el.getAttribute('data-d');if(S.fuel[fk3])delete S.fuel[fk3].done;save();var yf5=scrollY;render();scrollTo(0,yf5);break}
     case 'gymday':{var gk=el.getAttribute('data-d');if(S.flags['gym:'+gk])delete S.flags['gym:'+gk];else S.flags['gym:'+gk]=1;save();bump();var gy=scrollY;render();scrollTo(0,gy);toast(S.flags['gym:'+gk]?'Gym versions on for this day.':'Back to your usual equipment.');break}
     case 'swdo':swDo(el.getAttribute('data-k'),el.getAttribute('data-ex'));break;
@@ -1880,6 +1956,7 @@ document.addEventListener('keydown',function(e){
     if(e.key==='Tab'){var gf=$$('button,input,summary,[href]',gym).filter(function(x){return !x.disabled&&x.offsetParent!==null});if(gf.length){var ga=gf[0],gz=gf[gf.length-1];if(e.shiftKey&&document.activeElement===ga){e.preventDefault();gz.focus()}else if(!e.shiftKey&&document.activeElement===gz){e.preventDefault();ga.focus()}}}return}
   if(!cel.hidden){if(e.key==='Escape'){e.preventDefault();nextCel()}else if(e.key==='Tab'){e.preventDefault();celGo.focus()}return}
   if(!sheet.hidden&&e.key==='Escape'){closeSheet();return}
+  if(!sheet.hidden&&e.key==='Enter'&&e.target.classList&&e.target.classList.contains('rmin')){e.preventDefault();var rb2=panel.querySelector('[data-act=runsave]');if(rb2)rb2.click();return}
   if(!sheet.hidden&&e.key==='Enter'&&e.target.classList&&e.target.classList.contains('srin')){e.preventDefault();var sb=$('[data-act=srtsave]',panel);if(sb)sb.click();return}
   if(!sheet.hidden&&e.key==='Tab'){var f=$$('button,input,[href],[tabindex]:not([tabindex="-1"])',panel).filter(function(x){return !x.disabled&&x.offsetParent!==null});if(!f.length)return;var a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
@@ -2074,7 +2151,7 @@ function setupNext(dir){
 function mergeState(n,o){
   var r=JSON.parse(JSON.stringify(n));
   function keys(f){if(!o[f]||typeof o[f]!=='object')return;r[f]=r[f]||{};Object.keys(o[f]).forEach(function(k){if(!(k in r[f]))r[f][k]=o[f][k]})}
-  ['log','adj','fuel','gl','srt','gc','gp','checks','moves','seen','ach','flags','over'].forEach(keys);
+  ['log','adj','fuel','run','gl','srt','gc','gp','checks','moves','seen','ach','flags','over'].forEach(keys);
   if(o.wt){r.wt=r.wt||{};Object.keys(o.wt).forEach(function(e){var A=r.wt[e]||[],ds={};A.forEach(function(x){ds[x.d]=1});(o.wt[e]||[]).forEach(function(x){if(!ds[x.d])A.push(x)});A.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0});r.wt[e]=A})}
   if(o.tests){r.tests=r.tests||{};Object.keys(o.tests).forEach(function(c){r.tests[c]=r.tests[c]||{};Object.keys(o.tests[c]).forEach(function(sl){r.tests[c][sl]=Object.assign({},o.tests[c][sl],r.tests[c][sl])})})}
   ['cyc','ank','profile'].forEach(function(f){var a=(n.mt||{})[f]||0,b=(o.mt||{})[f]||0;if(b>a&&o[f]){r[f]=JSON.parse(JSON.stringify(o[f]));r.mt=r.mt||{};r.mt[f]=b}});
