@@ -1854,7 +1854,7 @@ function gateRow(g,short){var cl=g.ok?' class="ok"':'',w=Math.max(0,Math.min(1,g
 function tierWeek(t){var c=curCyc(),cy=Object.assign({},c,{tier:t,intensity:0}),mon=D.add(c.start,7),sets=0,spr=0;
   for(var i=0;i<7;i++){var d=D.build(S.profile,cy,D.add(mon,i));d.sessions.forEach(function(s){s.items.forEach(function(x){var m=/^(\d+) × /.exec(x.dose||'');if(!m)return;if(['intervals','shuttle','tempo','accel'].indexOf(x.ex)>=0)spr+=+m[1];else if(x.ex!=='warmup')sets+=+m[1]})})}
   return {sets:sets,spr:spr,run:D.runs(S.profile,cy,mon).goal}}
-function tierLadder(t){var H=[28,44,60,78,100];return '<div class="lad" aria-hidden="true">'+TIER.map(function(x,i){return '<div class="'+(i+1<t?'done':i+1===t?'now':'')+'" style="height:'+H[i]+'%"></div>'}).join('')+'</div><div class="ladl">'+TIER.map(function(x,i){return '<span'+(i+1===t?' class="now"':'')+'><b>'+(i+1)+'</b>'+esc(x.n)+'</span>'}).join('')+'</div>'}
+function tierLadder(t){var H=[28,44,60,78,100];return '<div class="tlad" aria-hidden="true">'+TIER.map(function(x,i){return '<div class="'+(i+1<t?'done':i+1===t?'now':'')+'" style="height:'+H[i]+'%"></div>'}).join('')+'</div><div class="tladl">'+TIER.map(function(x,i){return '<span'+(i+1===t?' class="now"':'')+'><b>'+(i+1)+'</b>'+esc(x.n)+'</span>'}).join('')+'</div>'}
 function tierHTML(){
   var c=curCyc(),t=tierOf(c),G=tierGates(c),dn=G.filter(function(g){return g.ok}).length;
   var h='<section class="sect tier" aria-labelledby="tierh"><span class="kick">Your tier · Cycle '+c.n+'</span><h2 class="disp" id="tierh">Tier '+t+'<br><em>'+esc(TIER[t-1].n)+'</em></h2>'+
@@ -1873,7 +1873,7 @@ function tierCard(c,a,res){var t=res.t,k=res.k,old=tierOf(c);
   var p=k==='up'?esc(TIER[t-1].d):k==='down'?'New pain is the signal to rebuild. One tier lighter until it settles. If it is sharp or not improving, see a physio or doctor.':
     old>=5?'Top tier. Keep your numbers and your legs fresh.':res.why==='pain'?'Every gate is done, but a niggle comes first. Move up once it settles.':res.why==='legs'?'Every gate is done, but your legs need one more cycle at this load. Move up next time.':
     (miss.length===1?'One gate left before '+esc(TIER[old].n)+': '+esc(miss[0].n.toLowerCase())+', '+esc(miss[0].need)+'.':miss.length+' gates left before '+esc(TIER[old].n)+'.');
-  return '<div class="tb tb-'+k+'"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="none" stroke="currentColor" stroke-width="6"/></svg><span class="kick">'+kick+'</span><h3>Tier '+t+'<br>'+esc(TIER[t-1].n)+'</h3><p>'+p+'</p>'+
+  return '<div class="tcard tb-'+k+'"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="none" stroke="currentColor" stroke-width="6"/></svg><span class="kick">'+kick+'</span><h3>Tier '+t+'<br>'+esc(TIER[t-1].n)+'</h3><p>'+p+'</p>'+
     (res.G.length?'<div class="mini" aria-hidden="true">'+res.G.map(function(g){return '<i'+(g.ok?' class="on"':'')+'></i>'}).join('')+'</div>':'')+'</div>'+
     (res.G.length&&k!=='down'?'<ul class="gt sm">'+res.G.map(function(g){return gateRow(g,true)}).join('')+'</ul>':'')}
 

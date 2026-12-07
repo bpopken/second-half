@@ -1641,14 +1641,14 @@ details.exfold{scroll-margin-top:76px}
 .sect.tier>h2{font-size:44px;line-height:.92;border-bottom:0;padding:0;text-transform:uppercase;margin:0}
 .tier h2 em{font-style:inherit;color:var(--blue)}
 .tier .lede{font-size:15px;color:var(--ink2);margin:10px 0 18px;line-height:1.45}
-.lad{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;align-items:end;height:118px;margin:22px 0 6px}
-.lad div{border-radius:6px 6px 2px 2px;background:var(--line);position:relative}
-.lad div.done{background:var(--ink)}
-.lad div.now{background:var(--blue)}
-.lad div.now::after{content:'YOU';position:absolute;top:-19px;left:0;right:0;text-align:center;font-weight:800;font-size:11px;letter-spacing:.14em;color:var(--blue)}
-.ladl{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;font-size:11.5px;line-height:1.2;color:var(--ink2);margin-bottom:22px}
-.ladl b{display:block;font-family:var(--disp);font-style:italic;font-weight:900;font-size:17px;color:var(--ink)}
-.ladl .now b{color:var(--blue)}
+.tlad{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;align-items:end;height:118px;margin:22px 0 6px}
+.tlad div{border-radius:6px 6px 2px 2px;background:var(--line);position:relative}
+.tlad div.done{background:var(--ink)}
+.tlad div.now{background:var(--blue)}
+.tlad div.now::after{content:'YOU';position:absolute;top:-19px;left:0;right:0;text-align:center;font-weight:800;font-size:11px;letter-spacing:.14em;color:var(--blue)}
+.tladl{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;font-size:11.5px;line-height:1.2;color:var(--ink2);margin-bottom:22px}
+.tladl b{display:block;font-family:var(--disp);font-style:italic;font-weight:900;font-size:17px;color:var(--ink)}
+.tladl .now b{color:var(--blue)}
 .gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:2px solid var(--ink);padding-top:10px;margin-bottom:4px}
 .gh b{font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
 .gh span{font-size:13px;color:var(--ink2)}
@@ -1672,13 +1672,13 @@ details.exfold{scroll-margin-top:76px}
 .cmp td.up{color:var(--blue);font-weight:700}
 .tier .src{font-size:12px;color:var(--ink2);line-height:1.45;margin-top:14px;opacity:.85}
 .tcq{font-size:26px;text-transform:uppercase;font-style:italic;font-weight:900;margin-bottom:10px}
-.tb{background:var(--blue);color:var(--on-blue);border-radius:22px;padding:22px 18px 18px;margin:6px 0 12px;position:relative;overflow:hidden}
-.tb.tb-down{background:var(--ink);color:var(--bg)}
-.tb .kick{color:inherit;opacity:.8}
-.tb h3{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:40px;line-height:.92;margin:6px 0 8px}
-.tb p{font-size:14.5px;line-height:1.45;margin:0;opacity:.92}
-.tb svg{position:absolute;right:-18px;top:-18px;width:130px;height:130px;opacity:.18}
-.tb .mini{display:flex;gap:4px;margin:12px 0 0}.tb .mini i{flex:1;height:6px;border-radius:3px;background:currentColor;opacity:.3}.tb .mini i.on{opacity:1}
+.tcard{background:var(--blue);color:var(--on-blue);border-radius:22px;padding:22px 18px 18px;margin:6px 0 12px;position:relative;overflow:hidden}
+.tcard.tb-down{background:var(--ink);color:var(--bg)}
+.tcard .kick{color:inherit;opacity:.8}
+.tcard h3{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:40px;line-height:.92;margin:6px 0 8px}
+.tcard p{font-size:14.5px;line-height:1.45;margin:0;opacity:.92}
+.tcard svg{position:absolute;right:-18px;top:-18px;width:130px;height:130px;opacity:.18}
+.tcard .mini{display:flex;gap:4px;margin:12px 0 0}.tcard .mini i{flex:1;height:6px;border-radius:3px;background:currentColor;opacity:.3}.tcard .mini i.on{opacity:1}
 .yyset{list-style:none;margin:14px 0 6px;padding:0;border-top:1px solid var(--line)}
 .yyset li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.45;color:var(--ink2)}
 .yyset b{display:block;color:var(--ink);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
@@ -4737,7 +4737,7 @@ function gateRow(g,short){var cl=g.ok?' class="ok"':'',w=Math.max(0,Math.min(1,g
 function tierWeek(t){var c=curCyc(),cy=Object.assign({},c,{tier:t,intensity:0}),mon=D.add(c.start,7),sets=0,spr=0;
   for(var i=0;i<7;i++){var d=D.build(S.profile,cy,D.add(mon,i));d.sessions.forEach(function(s){s.items.forEach(function(x){var m=/^(\d+) × /.exec(x.dose||'');if(!m)return;if(['intervals','shuttle','tempo','accel'].indexOf(x.ex)>=0)spr+=+m[1];else if(x.ex!=='warmup')sets+=+m[1]})})}
   return {sets:sets,spr:spr,run:D.runs(S.profile,cy,mon).goal}}
-function tierLadder(t){var H=[28,44,60,78,100];return '<div class="lad" aria-hidden="true">'+TIER.map(function(x,i){return '<div class="'+(i+1<t?'done':i+1===t?'now':'')+'" style="height:'+H[i]+'%"></div>'}).join('')+'</div><div class="ladl">'+TIER.map(function(x,i){return '<span'+(i+1===t?' class="now"':'')+'><b>'+(i+1)+'</b>'+esc(x.n)+'</span>'}).join('')+'</div>'}
+function tierLadder(t){var H=[28,44,60,78,100];return '<div class="tlad" aria-hidden="true">'+TIER.map(function(x,i){return '<div class="'+(i+1<t?'done':i+1===t?'now':'')+'" style="height:'+H[i]+'%"></div>'}).join('')+'</div><div class="tladl">'+TIER.map(function(x,i){return '<span'+(i+1===t?' class="now"':'')+'><b>'+(i+1)+'</b>'+esc(x.n)+'</span>'}).join('')+'</div>'}
 function tierHTML(){
   var c=curCyc(),t=tierOf(c),G=tierGates(c),dn=G.filter(function(g){return g.ok}).length;
   var h='<section class="sect tier" aria-labelledby="tierh"><span class="kick">Your tier · Cycle '+c.n+'</span><h2 class="disp" id="tierh">Tier '+t+'<br><em>'+esc(TIER[t-1].n)+'</em></h2>'+
@@ -4756,7 +4756,7 @@ function tierCard(c,a,res){var t=res.t,k=res.k,old=tierOf(c);
   var p=k==='up'?esc(TIER[t-1].d):k==='down'?'New pain is the signal to rebuild. One tier lighter until it settles. If it is sharp or not improving, see a physio or doctor.':
     old>=5?'Top tier. Keep your numbers and your legs fresh.':res.why==='pain'?'Every gate is done, but a niggle comes first. Move up once it settles.':res.why==='legs'?'Every gate is done, but your legs need one more cycle at this load. Move up next time.':
     (miss.length===1?'One gate left before '+esc(TIER[old].n)+': '+esc(miss[0].n.toLowerCase())+', '+esc(miss[0].need)+'.':miss.length+' gates left before '+esc(TIER[old].n)+'.');
-  return '<div class="tb tb-'+k+'"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="none" stroke="currentColor" stroke-width="6"/></svg><span class="kick">'+kick+'</span><h3>Tier '+t+'<br>'+esc(TIER[t-1].n)+'</h3><p>'+p+'</p>'+
+  return '<div class="tcard tb-'+k+'"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="none" stroke="currentColor" stroke-width="6"/></svg><span class="kick">'+kick+'</span><h3>Tier '+t+'<br>'+esc(TIER[t-1].n)+'</h3><p>'+p+'</p>'+
     (res.G.length?'<div class="mini" aria-hidden="true">'+res.G.map(function(g){return '<i'+(g.ok?' class="on"':'')+'></i>'}).join('')+'</div>':'')+'</div>'+
     (res.G.length&&k!=='down'?'<ul class="gt sm">'+res.G.map(function(g){return gateRow(g,true)}).join('')+'</ul>':'')}
 

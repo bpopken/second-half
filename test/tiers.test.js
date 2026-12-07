@@ -156,13 +156,13 @@ for (const vp of WIDTHS) {
     assert.match(await page.locator('#panel').innerText(), /Answer the questions above/);
     for (const [q, v] of [['legs', 'fresh'], ['sore', 'normal'], ['pain', 'no'], ['focus', 'none']]) await page.click(`#panel [data-act=cc][data-q=${q}][data-v=${v}]`);
     await page.waitForTimeout(400);
-    const card = page.locator('#panel .tb');
+    const card = page.locator('#panel .tcard');
     assert.match(await card.innerText(), /Moving up to\s+Tier 4\s+Semi-pro/i);
     hits.push(...await layout(page, '#panel', 'check-in card'));
     // pain holds you back a tier
     await page.click('#panel [data-act=cc][data-q=pain][data-v=yes]');
     await page.waitForTimeout(300);
-    assert.match(await page.locator('#panel .tb').innerText(), /Stepping back to\s+Tier 2/i);
+    assert.match(await page.locator('#panel .tcard').innerText(), /Stepping back to\s+Tier 2/i);
     await page.click('#panel [data-act=cc][data-q=pain][data-v=no]');
     await page.waitForTimeout(300);
     await page.click('#panel [data-act=ccgo]');
