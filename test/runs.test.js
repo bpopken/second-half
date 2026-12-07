@@ -53,6 +53,9 @@ async function start(vp) {
   const page = await c.newPage();
   const errors = watchErrors(page);
   await page.goto(APP); await fontsReady(page); await walkOnboarding(page); await page.waitForTimeout(1200);
+  // A Sunday signup now gets a Head start day, which has no run. Start the cycle on Monday Dec 7, as the app did before Head start, so today is a normal Week 1 day.
+  await page.evaluate((k) => { const S = JSON.parse(localStorage.getItem(k)); S.cyc[0].start = '2026-12-07'; S.updated = Date.now() + 1000; localStorage.setItem(k, JSON.stringify(S)); }, KEY);
+  await page.reload(); await fontsReady(page); await page.waitForTimeout(1200);
   for (let i = 0; i < 8 && !(await page.locator('#cel').isHidden()); i++) { await page.click('#celgo'); await page.waitForTimeout(400); }
   return { c, page, errors };
 }

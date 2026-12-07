@@ -538,12 +538,13 @@ test('sit-to-rise score: type it in a number box, half points, checks the entry'
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     // Sunday Dec 13 2026 is an upper-body day in week 1 (game on Tuesday), where the sit-to-rise item shows.
+    // A Sunday signup now starts with a Head start day, so the cycle start is moved back to Monday Dec 7 below.
     await shiftDate(page, '2026-12-13T09:30:00');
     await page.goto(APP);
     await fontsReady(page);
     await walkOnboarding(page);
     await page.waitForTimeout(1200);
-    await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); s.ank = { on: true, lvl: 1 }; s.srt = {}; s.updated = Date.now(); localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+    await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); s.ank = { on: true, lvl: 1 }; s.srt = {}; s.cyc[0].start = '2026-12-07'; s.updated = Date.now(); localStorage.setItem(k, JSON.stringify(s)); }, KEY);
     await page.reload();
     await page.waitForTimeout(1200);
     await dismissCelebrations(page);
