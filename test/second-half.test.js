@@ -242,8 +242,6 @@ test('workout splits the warm-up into four moves, each on its own screen', async
   const ctx = await browser.newContext({ viewport: WIDTHS[1] });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  // Pin the date: today's plan must start with a warm-up and finish after 2 checks (Sat Dec 5 2026 does).
-  await page.clock.setFixedTime(new Date('2026-12-05T15:00:00'));
   await page.goto(APP);
   await walkOnboarding(page);
   await page.waitForTimeout(1500);
@@ -358,8 +356,6 @@ test('finish workout with a skip: sheet, Workout complete, stats', async () => {
   const ctx = await browser.newContext({ viewport: WIDTHS[1] });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  // Pin the date: today's plan must start with a warm-up and finish after 2 checks (Sat Dec 5 2026 does).
-  await page.clock.setFixedTime(new Date('2026-12-05T15:00:00'));
   await page.goto(APP);
   await fontsReady(page);
   await walkOnboarding(page);
