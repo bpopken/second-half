@@ -323,7 +323,7 @@ function srtSheet(k,key){
   openSheet('<div class="exh"><div class="cat">Sit-to-rise check</div><h2 class="disp">Your score</h2><p class="mut" style="margin-top:6px">Start at 10. Subtract 1 point for each hand, knee, forearm or side of the leg you used. Subtract half a point for a wobble.</p></div>'+
     '<div class="srtl"><div class="kick">'+(re?'Week 4 retest':'Week 1 baseline')+'</div><h3 class="disp">Log your score</h3>'+
     '<label class="srtb"><input class="srin" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="10" value="'+(v!=null?v:'')+'" aria-label="Score out of 10"><small>/ 10</small></label>'+
-    '<p class="srth">Whole or half points, like 8.5.</p><div class="terr" role="alert"></div>'+
+    '<p class="srth">Whole or half points.</p><div class="terr" role="alert"></div>'+
     '<button type="button" class="btn blue" data-act="srtsave" data-d="'+k+'" data-k="'+esc(key)+'">Save score</button></div>'+srtHist(),'Sit-to-rise check');
 }
 function srtRead(){var el=$('.srin',panel);if(!el)return null;var t=String(el.value).trim().replace(',','.');if(!/^\d{1,2}(\.\d*)?$|^\.\d+$/.test(t))return null;var n=parseFloat(t);if(!(n>=0&&n<=10))return null;return Math.round(n*2)/2}
@@ -529,7 +529,7 @@ function nextUp(k){var n=plan(D.add(k,1));if(!n)return 'Rest up tonight.';if(n.r
 function nbsp3(t){var w=t.split(' ');if(w.length<4)return esc(t);return esc(w.slice(0,-3).join(' '))+' '+w.slice(-3).map(esc).join('\u00a0')}
 function dayDone(k,day,st){return !!(day&&day.role!=='G'&&st.t&&st.d+st.s>=st.t&&st.d>0)}
 function doneStamp(day,k,st,t){var nm=String(day.title||'').toUpperCase(),fs=Math.min(16,Math.round(260/Math.max(10,nm.length))),open=UI.exo===k;
-  var svg='<svg class="stp" viewBox="0 0 200 200" aria-hidden="true"><circle class="o" cx="100" cy="100" r="92"/><circle class="i" cx="100" cy="100" r="62"/><path class="ck" d="M74 102l18 18 36-40"/><path id="dsT" d="M22 100a78 78 0 0 1 156 0" fill="none"/><text class="tt"><textPath href="#dsT" startOffset="50%" text-anchor="middle">ALL DONE</textPath></text><path id="dsB" d="M28 100a72 72 0 0 0 144 0" fill="none"/><text class="tb" dominant-baseline="hanging" style="font-size:'+fs+'px"><textPath href="#dsB" startOffset="50%" text-anchor="middle">'+esc(nm)+'</textPath></text></svg>';
+  var svg='<svg class="stp" viewBox="0 0 200 200" aria-hidden="true"><circle class="o" cx="100" cy="100" r="94"/><circle class="i" cx="100" cy="100" r="54"/><path class="ck" d="M79 101l14 14 29-32"/><path id="dsT" d="M32 100a68 68 0 0 1 136 0" fill="none"/><text class="tt"><textPath href="#dsT" startOffset="50%" text-anchor="middle">ALL DONE</textPath></text><path id="dsB" d="M20 100a80 80 0 0 0 160 0" fill="none"/><text class="tb" style="font-size:'+fs+'px"><textPath href="#dsB" startOffset="50%" text-anchor="middle">'+esc(nm)+'</textPath></text></svg>';
   var mins=day.sessions.reduce(function(a,x){return a+(x.mins||0)},0),meta=[D.DOWL[D.dow(k)],st.d+' of '+st.t+' done'];if(mins)meta.push(mins+' min');
   var fd=fuelDay(day,k)&&k===t&&!(S.fuel[k]||{}).done;
   var line=k===t?esc(day.title)+' is in the books. '+(fd?nbsp3('Refuel, then rest up tonight.'):nbsp3('Rest up tonight.')):esc(day.title)+' is in\u00a0the\u00a0books.';
@@ -2097,7 +2097,7 @@ document.addEventListener('click',function(e){
     case 'ankup':{S.ank.lvl=Math.min(4,S.ank.lvl+1);S.ank.since=D.today();save();var ya=scrollY;render();scrollTo(0,ya);toast('Level '+S.ank.lvl+': '+ANKN[S.ank.lvl]+'.');break}
     case 'ankwait':{S.ank.since=D.today();save();var ya2=scrollY;render();scrollTo(0,ya2);toast('Staying at level '+S.ank.lvl+'. We will check again in a few sessions.');break}
     case 'srtlog':srtSheet(el.getAttribute('data-d'),el.getAttribute('data-k'));break;
-    case 'srtsave':{var sd=el.getAttribute('data-d'),sk=el.getAttribute('data-k'),sv=srtRead();if(sv==null){var te=$('.terr',panel);if(te)te.textContent='Enter a score from 0 to 10, like 8.5.';var si=$('.srin',panel);if(si)si.focus();break}S.srt[sd]=sv;if(sk&&!S.log[sk])S.log[sk]=1;save();closeSheet();if(!gymAfter(sk||'')){var ys=scrollY;render();scrollTo(0,ys)}toast('Sit-to-rise score saved: '+S.srt[sd]+' / 10.');break}
+    case 'srtsave':{var sd=el.getAttribute('data-d'),sk=el.getAttribute('data-k'),sv=srtRead();if(sv==null){var te=$('.terr',panel);if(te)te.textContent='Enter a score from 0 to 10.';var si=$('.srin',panel);if(si)si.focus();break}S.srt[sd]=sv;if(sk&&!S.log[sk])S.log[sk]=1;save();closeSheet();if(!gymAfter(sk||'')){var ys=scrollY;render();scrollTo(0,ys)}toast('Sit-to-rise score saved: '+S.srt[sd]+' / 10.');break}
     case 'legs':{var lg=el.getAttribute('data-d');S.gl[lg]=+el.getAttribute('data-v');sfx(S.gl[lg]>=4?'legs_ohh':'tap');save();var yl=scrollY;render();scrollTo(0,yl);toast(S.gl[lg]>=4?'Strong finish. That is the training showing up.':'Saved. This is what we are building toward.');break}
     case 'legskip':{S.flags['gls'+el.getAttribute('data-d')]=1;save();var yl2=scrollY;render();scrollTo(0,yl2);break}
     case 'recap':openRecap(el.getAttribute('data-v'));break;

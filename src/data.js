@@ -193,7 +193,7 @@ var EX={
     why:'Teaches getting up from the floor smoothly in every position, and builds shoulder and trunk stability along the way.',
     ez:'Do it with no weight, or stop at the kneel and go back.',hd:'Hold a light kettlebell or dumbbell in the raised hand.'},
   srt:{n:'Sit-to-rise check',c:'test',eq:'Clear floor space, someone nearby the first time',
-    s:['Stand barefoot. Cross your feet and sit down to the floor, using as little support as you can.','Then stand back up the same way.','Start at 10. Take off 1 point for each hand, knee, forearm or side of the leg you use, and half a point for any wobble.','Log your score. Do not rush or force it.'],
+    s:['Stand barefoot. Cross your feet and sit down to the floor, using as little support as you can.','Then stand back up the same way.','Start at 10. Subtract 1 point for each hand, knee, forearm or side of the leg you use, and half a point for any wobble.','Log your score. Do not rush or force it.'],
     cue:'Slow and controlled. Use support if you need it, then just count it.',
     why:'This simple floor test tracks the strength, balance and mobility you need to get down and up without bracing. Retest at the end of each cycle.',
     ez:'Use whatever support you need and count it.',hd:'Score 10: no support and no wobble.'},

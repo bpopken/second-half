@@ -1496,11 +1496,11 @@ details.exfold[open]>summary .chev{transform:rotate(90deg)}
 .dday{text-align:center;padding:2px 0 18px}
 .dstamp{display:block;margin:0 auto;padding:0;background:none;border:0;border-radius:50%;cursor:pointer;color:var(--blue)}
 .dstamp .stp{width:196px;height:196px;display:block;transform:rotate(-8deg)}
-.dstamp .o{fill:none;stroke:currentColor;stroke-width:5}
+.dstamp .o{fill:none;stroke:currentColor;stroke-width:4}
 .dstamp .i{fill:none;stroke:currentColor;stroke-width:2}
-.dstamp .ck{fill:none;stroke:currentColor;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.dstamp .ck{fill:none;stroke:currentColor;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
 .dstamp text{font-family:var(--disp);font-weight:900;font-style:italic}
-.dstamp .tt{font-size:20px;letter-spacing:5px;fill:currentColor}
+.dstamp .tt{font-size:19px;letter-spacing:5px;fill:currentColor}
 .dstamp .tb{letter-spacing:3px;fill:var(--ink)}
 .dday .tkd{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-top:10px}
 .dday h1{font-family:var(--disp);font-style:italic;font-weight:900;text-transform:uppercase;font-size:clamp(38px,11.5vw,50px);line-height:.95;margin:8px 0 6px}
