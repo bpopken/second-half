@@ -89,7 +89,7 @@ for (const vp of WIDTHS) {
     await page.evaluate((k) => { window.__sh.UI.date = k; window.__sh.render(); }, L.k);
     await page.waitForTimeout(500);
     const chips = await page.evaluate(() => [...document.querySelectorAll('#view .wchip.on')].map((b) => b.textContent.replace(/\u00a0/g, ' ')));
-    assert.ok(chips.some((t) => /40 lb × \d+ × \d+/.test(t)), chips.join(' | '));
+    assert.ok(chips.some((t) => /40 lb, \d+ × \d+/.test(t)), chips.join(' | '));
     assert.ok(chips.some((t) => /\d+ × \d+ reps/.test(t)), chips.join(' | '));
     // gym mode shows the same box and saves on Done
     await page.evaluate((k) => window.__sh.openGym(k), L.k);

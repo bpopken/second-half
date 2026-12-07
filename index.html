@@ -3040,7 +3040,7 @@ function wSheet(key){
   var it=itemByKey(key),kind=logKind(it);if(!kind)return;var k=key.split('|')[0],x=EX[it.ex];UI.weff=null;
   openSheet('<div class="exh"><div class="cat">'+(kind==='w'?'Log weight and reps':'Log reps')+' · '+esc(it.dose)+'</div><h2 class="disp">'+esc(it.nm||x.n)+'</h2></div>'+wBox(it,k,'big')+nextLine(it,k)+wHistHTML(it.ex,kind)+'<div class="shacts"><button type="button" class="btn blue" data-act="wsave" data-k="'+esc(key)+'">Save and mark done</button></div>',x.n);
 }
-function logFmt(x,kind){if(kind==='r')return x.r+(x.s>1?' × '+x.s:'')+' reps';return wFmt(wConv(x.w,x.u))+(x.r?' × '+x.r+(x.s?' × '+x.s:''):'')}
+function logFmt(x,kind){if(kind==='r')return (x.s>1?x.s+' × ':'')+x.r+' reps';return wFmt(wConv(x.w,x.u))+(x.r?', '+(x.s?x.s+' × ':'')+x.r:'')}
 function wHistHTML(ex,kind){var H=((kind==='r'?S.rp:S.wt)[ex]||[]).slice(-4).reverse();if(!H.length)return '';return '<div class="whist"><h3>Recent</h3>'+H.map(function(x){return '<div><span>'+esc(fmtDate(x.d))+'</span><b>'+esc(logFmt(x,kind))+'</b><em>'+['Easy','Right','Hard'][x.e]+(x.dl?' · deload':'')+'</em></div>'}).join('')+'</div>'}
 function liftsHTML(){
   var ids=Object.keys(S.wt).filter(function(e){return WT[e]&&EX[e]&&S.wt[e].length}),rids=Object.keys(S.rp).filter(function(e){return EX[e]&&S.rp[e].length});if(!ids.length&&!rids.length)return '';
