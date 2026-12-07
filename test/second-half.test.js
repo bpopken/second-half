@@ -537,6 +537,8 @@ test('sit-to-rise score: type it in a number box, half points, checks the entry'
     const ctx = await browser.newContext({ viewport: vp });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
+    // Sunday Dec 13 2026 is an upper-body day in week 1 (game on Tuesday), where the sit-to-rise item shows.
+    await shiftDate(page, '2026-12-13T09:30:00');
     await page.goto(APP);
     await fontsReady(page);
     await walkOnboarding(page);
