@@ -131,6 +131,8 @@ function cleanAdj(a){
 function clamp(v,a,b){v=Math.round(+v||0);return Math.max(a,Math.min(b,v))}
 try{var raw=localStorage.getItem(KEY);if(raw)S=clean(JSON.parse(raw))}catch(e){}
 var ref=null,pending=0,saveT=0,writing=Promise.resolve();
+// The Apple Health check-in note only applies to the app owner's own setup (a scheduled Claude check-in). Match a hash of the id, never store the id.
+var OWNER=false;function idHash(s){var x=2166136261;for(var i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)>>>0}return x.toString(36)}
 var lastSnap=null,stash=null,mine={};
 function track(){
   var now=Date.now(),cur={cyc:JSON.stringify(S.cyc),ank:JSON.stringify(S.ank),profile:JSON.stringify(S.profile),log:Object.keys(S.log||{}),moves:Object.keys(S.moves||{}),adj:Object.keys(S.adj||{}),run:Object.keys(S.run||{})};
@@ -464,7 +466,21 @@ function checkAch(){
 }
 var CQ=[],celLast=null,cel=$('#cel'),celBody=$('#celbody'),celGo=$('#celgo');
 function celSound(it,k){if(!it)return;if(it.type==='game'){var d=plan(k);sfx(d&&d.type==='pickup'?'pickup_played':'league_roar');return}sfx('celebrate')}
-function celebrate(items,k){CQ=CQ.concat(items);if(cel.hidden){celSound(items[0],k||D.today());celLast=document.activeElement;nextCel()}else celGo.textContent='Next'}
+// While a workout is open in gym mode, achievements and level-ups wait until it ends, then show after Done for the day.
+var CHELD=[];
+function gymOn(){return !!(gym&&!gym.hidden&&gym.classList.contains('on'))}
+// Several achievements (and a level-up that comes with them) share one screen instead of one takeover each.
+function mergeCQ(){var out=[],m=null;
+  CQ.forEach(function(it){
+    if(it.type==='ach'||it.type==='achs'){var L=it.type==='achs'?it.l:[it.a];if(m){m.l=m.l.concat(L);if(it.lv!=null)m.lv=it.lv}else{m={type:'achs',l:L.slice(),lv:it.lv};out.push(m)}return}
+    if(it.type==='level'&&m){m.lv=it.l;return}
+    out.push(it)});
+  out.forEach(function(it,i){if(it.type==='achs'&&it.l.length===1&&it.lv==null)out[i]={type:'ach',a:it.l[0]}});
+  CQ=out}
+function celebrate(items,k){
+  if(gymOn()&&!items.some(function(x){return x.type==='wk'})){CHELD=CHELD.concat(items);return}
+  CQ=CQ.concat(items,CHELD);CHELD=[];mergeCQ();if(!CQ.length)return;
+  if(cel.hidden){celSound(CQ[0],k||D.today());celLast=document.activeElement;nextCel()}else celGo.textContent='Next'}
 function hexBadge(n){var r='';for(var i=0;i<16;i++){var a=i*22.5*Math.PI/180;r+='<line x1="'+(89+Math.cos(a)*74).toFixed(1)+'" y1="'+(89+Math.sin(a)*74).toFixed(1)+'" x2="'+(89+Math.cos(a)*(i%2?82:88)).toFixed(1)+'" y2="'+(89+Math.sin(a)*(i%2?82:88)).toFixed(1)+'"/>'}
   var hx='89,14 154,51.5 154,126.5 89,164 24,126.5 24,51.5';
   return '<div class="hex"><svg viewBox="0 0 178 178" aria-hidden="true"><g class="rays" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7">'+r+'</g><polygon points="'+hx+'" fill="#0b0d12" opacity=".25" transform="translate(5 7)"/><polygon points="'+hx+'" fill="#fff"/><g transform="translate(53 53) scale(3)" fill="none" stroke="#2448ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+ICP[n]+'</g></svg></div>'}
@@ -490,6 +506,10 @@ function nextCel(){
   if(!it){if(UI.celWk){var wk0=UI.celWk;UI.celWk=null;if(UI.tab==='today'&&(UI.date||D.today())===wk0){UI.stampIn=wk0;if(UI.exo===wk0)UI.exo=null;render();scrollTo(0,0)}}cel.classList.remove('on');setTimeout(function(){if(!CQ.length){cel.hidden=true;celBody.innerHTML='';document.body.style.overflow=sheet.hidden?'':'hidden'}},250);if(celLast&&celLast.isConnected)celLast.focus({preventScroll:true});return}
   var nm=S.profile&&S.profile.name?S.profile.name:'',h='';
   if(it.type==='ach')h='<span class="kick">Achievement unlocked</span>'+hexBadge(it.a.i)+'<h2 class="ch" id="celh" tabindex="-1" style="font-size:clamp(44px,13vw,64px)">'+esc(it.a.n)+'</h2><p>'+esc(it.a.d)+(nm?' Nice one, '+esc(nm)+'.':'')+'</p><span class="kick" style="color:#fff">+'+it.a.pts+' XP</span>'+xpBar(xp()-it.a.pts);
+  if(it.type==='achs'){var tot=it.l.reduce(function(a,x){return a+x.pts},0);
+    h='<span class="kick">'+(it.l.length>1?it.l.length+' achievements unlocked':'Achievement unlocked')+'</span><h2 class="ch" id="celh" tabindex="-1" style="font-size:clamp(44px,13vw,64px)">Nice<br><span>work'+(nm?', '+esc(nm):'')+'</span></h2>'+
+      '<ul class="achl">'+it.l.map(function(a){return '<li><span class="ai">'+icon(a.i)+'</span><div><b>'+esc(a.n)+'</b><small>'+esc(a.d)+'</small></div><em>+'+a.pts+'</em></li>'}).join('')+'</ul>'+
+      (it.lv!=null?'<p class="achlv">Level up: Level '+(it.lv+1)+', '+esc(LEVELS[it.lv])+'</p>':'')+'<span class="kick" style="color:#fff">+'+tot+' XP</span>'+xpBar(xp()-tot)}
   if(it.type==='level')h='<span class="kick">Level up'+(nm?', '+esc(nm):'')+'</span><h2 class="ch" id="celh" tabindex="-1">Level <span>'+(it.l+1)+'</span></h2>'+ZIG+'<div class="cbig">'+esc(LEVELS[it.l])+'</div><p>'+(LEVELS[it.l+1]?'Next up: '+esc(LEVELS[it.l+1])+'. Keep stacking sessions.':'Top of the ladder.')+'</p>'+xpBar(LV[it.l]);
   if(it.type==='week')h='<span class="kick">Week '+(it.w+1)+' complete</span><h2 class="ch" id="celh" tabindex="-1">Week 0'+(it.w+1)+'<br><span>done.</span></h2>'+ZIG+'<p>'+esc(WEEKL[it.w]||'Another week banked.')+'</p><div class="stats2"><div><b>'+it.d+'</b>exercises</div><div><b>'+it.g+'</b>'+(it.g===1?'game':'games')+'</div><div><b>'+Math.round(it.p*100)+'%</b>of plan</div></div>';
   if(it.type==='game')h='<span class="kick">Full time</span>'+hexBadge('net')+'<h2 class="ch" id="celh" tabindex="-1">Game <span>#'+it.n+'</span></h2><p>'+esc(GAMEL[it.n]||'Logged. Check in tomorrow morning and the plan adapts to your legs.')+'</p>';
@@ -723,6 +743,8 @@ function viewToday(){
     return nav+'<div class="match">'+icon('net','bgnet')+'<span class="kick">Matchday · Game '+gn+'</span><h1 class="disp">'+(day.type==='league'?'League<br>night':'Pickup<br>night')+'</h1>'+(st.t?ring(st.d,st.t,'done'):'<span></span>')+'<p>'+esc(lines)+'</p></div>'+(k===t?legsCard(k)+(function(){var pq=pendingLegs(t);return pq?legsCard(pq):''})()+fuelCard(day,k,st):'')+hypeCard(k,k,0)+uncGame(k)+restToday(day,k,t);
   }
   nav+=gwCard(k,t);
+  // The open game-plan card sits under the workout, so Start workout stays on the first screen of small phones.
+  var HYP='';
   var ng=nextGame(k);
   if(ng){var dd=D.diff(k,ng),road='';for(var ri=0;ri<dd;ri++){var rk=D.add(k,ri),rs=stat(rk),rc=rs.t&&rs.d>=rs.t?'d':rs.d>0?'p':'';road+='<i class="'+rc+(ri===0?' t':'')+'" title="'+esc(fmtDate(rk))+'"></i>'}
     var gt=gameType(ng),lvl=dd>=4?0:dd===3?1:dd===2?2:3,gname=(gt==='league'?'League':'Pickup')+' · '+D.DOWL[D.dow(ng)];
@@ -731,7 +753,8 @@ function viewToday(){
     // Cards unlock only on their own day. Future days show a lock; a day whose card was never opened stays locked as Missed.
     var hlk=k>t?'soon':(k<t&&!S.flags['h'+k])?'missed':'',hop=hlk?true:UI.hypeK===k?UI.hype:!S.flags['hx'+k];
     h+=nav+'<div class="mwrap r'+lvl+'"><button type="button" class="mstrip" data-act="hype" data-d="'+k+'" aria-expanded="'+hop+'"'+(hlk?' data-lk="1"':'')+'><span class="msn">'+(dd===1?'Tomorrow':'<b>'+dd+'</b> days')+'</span><span class="msg">'+esc(gname)+'</span><span class="chev" aria-hidden="true">'+IC.right+'</span></button>'+
-      '<div class="road" aria-label="Days until the game">'+road+icon('net','net')+'</div>'+(hop?'<div class="mcard">'+(hlk?hypeLocked(k,dd,hlk):hypeCard(k,ng,dd))+'</div>':'')+'</div>';nav='';
+      '<div class="road" aria-label="Days until the game">'+road+icon('net','net')+'</div></div>';nav='';
+    if(hop)HYP='<div class="mwrap mbelow r'+lvl+'"><div class="mcard">'+(hlk?hypeLocked(k,dd,hlk):hypeCard(k,ng,dd))+'</div></div>';
   }
   if(k===t){var pg=pendingLegs(t);if(pg)h+=nav+legsCard(pg),nav='';var rb=recapBanner(t);if(rb)h+=nav+rb,nav=''}
   if(k===t&&!UI.cuHide)h+=nav+catchupCard(t),nav='';
@@ -744,6 +767,7 @@ function viewToday(){
     gymPill(day,k)+(day.why?'<p class="why">'+rich(day.why)+'</p>':'')+(day.hs&&day.role!=='X'?'<div class="hsnote"><b>A lighter first day.</b> Two sets of each, nothing hard. It is a warm-up for the plan and does not count toward Week 1.</div>':'')+(S.flags.wl&&k===t?'<div class="stepg">'+icon('steps','sgi')+'<span><b>Step goal: 8,000 to 10,000</b> Every walk counts.</span></div>':'')+
     (st.t?'<div class="tprog" aria-label="'+st.d+' of '+st.t+' done"><i style="width:'+pc+'%"></i></div>'+focusActs(day,k,st,doneAll):'')+
     '</section>';
+  if(HYP)h+=HYP;
   h+=runCard(day,k,t);
   if(k===t)h+=fuelCard(day,k,st)+ankCard();
   return h+restToday(day,k,t);
@@ -1037,7 +1061,7 @@ function openRecap(n){
   S.flags['rc'+c.n]=1;save();
   openSheet('<div class="recap"><div class="rh"><span class="tk">Cycle '+c.n+(R.done?'':' · so far')+'</span><h2 class="disp">Your<br>second half.</h2><p>'+esc(fmtDate(c.start,true))+' to '+esc(fmtDate(R.end,true))+'</p></div>'+
     '<dl class="rrows">'+rows.map(function(r,i){return '<div style="--i:'+i+'"><dt>'+esc(r[0])+'</dt><dd'+(r[2]?' class="up"':'')+'>'+esc(r[1])+'</dd></div>'}).join('')+'</dl>'+
-    '<p class="rnote">Body weight lives in Apple Health. Say "Second Half check-in" in the Claude iPhone app to add it.</p>'+
+    (OWNER?'<p class="rnote">Body weight lives in Apple Health. Say "Second Half check-in" in the Claude iPhone app to add it.</p>':'')+
     '<div class="shacts"><button type="button" class="btn blue" data-act="recapshare" data-v="'+c.n+'">Share card</button></div><div id="rimg"></div></div>','Cycle recap');
   var y=scrollY;render();scrollTo(0,y);
 }
@@ -1294,6 +1318,8 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted(
 function tParse(dose){
   dose=String(dose||'');if(/best of/i.test(dose))return null;
   var m=/(\d+)\s*×\s*(\d+)\s*s\b/.exec(dose),secs=0,rounds=1;
+  // Sets of reps ("3 × 15, 3 seconds up") get no timer: the seconds there are the pace of each rep, not a hold.
+  if(!m&&/\d+\s*×\s*\d+(?!\d)(?!\s*(?:s|sec|seconds?|min)\b)/.test(dose))return null;
   if(m){rounds=+m[1];secs=+m[2]}
   else if((m=/(\d+)\s*(?:to\s*\d+\s*)?s(?:ec|econds?)?\b/.exec(dose))&&!/min/.test(dose)){secs=+m[1]}
   else if((m=/(\d+)\s*(?:to\s*\d+\s*)?min\b/.exec(dose))){secs=+m[1]*60}
@@ -1485,6 +1511,7 @@ function closeGym(){
   gym.classList.remove('on');document.body.style.overflow='';
   try{if(wake){wake.release();wake=null}}catch(e){}
   FIG.unmountWithin(gym);setTimeout(function(){if(!gym.classList.contains('on')){gym.hidden=true;gym.innerHTML=''}},300);
+  setTimeout(function(){if(CHELD.length&&!gymOn())celebrate([])},350);
   var y=scrollY;render();scrollTo(0,y);
 }
 function gymRender(dir){
@@ -2297,6 +2324,7 @@ if(window.claude&&window.claude.use){
     var db=r[0],user=r[1];if(!db||!user)return;
     return user.id().then(function(id){
       if(!id)return;
+      OWNER=idHash(String(id))==='rs35n2';
       ref=db.doc('data/users/'+id+'/state');
       ref.onSnapshot(function(snap){
         if(!snap.exists){if(S.profile)save();return}
