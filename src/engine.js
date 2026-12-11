@@ -24,6 +24,8 @@ var ENG=(function(){
       var prev=99,next=99,PV=p.gprev||games,NX=p.gnext||games,a,j;
       for(a=1;a<=7;a++){j=i-a;if(j>=0?games[j]:PV[j+7]){prev=a;break}}
       for(a=1;a<=7;a++){j=i+a;if(j<7?games[j]:NX[j-7]){next=a;break}}
+      // Over a week away but games exist on that side: count it as 8 days, not as no games at all.
+      if(prev===99&&(gi.length||PV.some(Boolean)))prev=8;if(next===99&&(gi.length||NX.some(Boolean)))next=8;
       roles.push({k:prev===1?'R':next===1?'P':'O',prev:prev,next:next,add:[]});
     }
     var want=['H','E','U','S'].slice(0,Math.max(2,Math.min(4,p.days||3)));
@@ -31,13 +33,18 @@ var ENG=(function(){
     function open(){var a=[];roles.forEach(function(r,d){if(r.k==='O')a.push(d)});return a}
     var placed={};
     function adj(d,k){var x=placed[k];return x!=null&&(Math.abs(x-d)===1||Math.abs(x-d)===6)}
-    if(!gi.length){
+    // No games this week for someone who usually plays: the game-pace session takes the usual game day first.
+    if(!gi.length&&p.gz){var U0=p.usual||[];[0,1].forEach(function(pass){if(placed.Q!=null)return;U0.forEach(function(v,d){var r=roles[d];if(placed.Q!=null||!v||(pass===0&&v!=='league'))return;if(r.k==='O'&&r.prev>=2&&r.next>=2){r.k='Q';placed.Q=d}})})}
+    // No games this week and none near it: spread the sessions evenly, as before. With games in the
+    // week before or after (a week-by-week change), score the days so hard work stays clear of them.
+    if(!gi.length&&placed.Q==null&&!roles.some(function(r){return r.prev<99||r.next<99})){
       var pat={2:[1,4],3:[0,2,4],4:[0,2,4,6]}[want.length]||[0,2,4];
       want.forEach(function(k,j){roles[pat[j]].k=k;placed[k]=pat[j]});
     }else{
       want.forEach(function(k){
         var o=open(),best=null,bs=-1e9;
         o.forEach(function(d){var r=roles[d],s;
+          if((k==='H'||k==='E')&&placed.Q!=null&&Math.abs(placed.Q-d)<2)return;
           if(k==='H')s=Math.min(r.prev,r.next)*10+r.next;
           else if(k==='E')s=Math.min(r.prev,r.next)*10+r.next*3-(adj(d,'H')?5:0);
           else s=Math.min(r.prev,r.next)*2-(adj(d,'H')?6:0)-(adj(d,'E')?4:0);
@@ -51,6 +58,20 @@ var ENG=(function(){
         else if(k==='S'){var ps=[];roles.forEach(function(r,d){if(r.k==='P')ps.push(d)});if(ps.length)roles[ps[0]].add.push('S')}
         else if(k==='E')notes.push('No room for a separate engine session this week.');
       });
+    }
+    // A week with no games for a player who usually plays (p.gz, set by the app): one game-pace
+    // session stands in for the game. Usual game day first, 2+ days from leg day and sprints, never
+    // the day before or after a game in the next or last week. Deload weeks turn it back into rest (build).
+    if(placed.Q!=null)notes.push('No games this week, so one game-pace session stands in for the game.');
+    else if(!gi.length&&p.gz){
+      var U=p.usual||[],qb=null,qs=-1e9;
+      roles.forEach(function(r,d){if(r.k!=='O'||r.prev<2||r.next<2)return;
+        var dist=99;['H','E'].forEach(function(k){var x=placed[k];if(x!=null)dist=Math.min(dist,Math.abs(x-d))});
+        if(dist<2)return;
+        var s=(U[d]==='league'?100:U[d]?60:0)+Math.min(dist,4)*5+Math.min(r.prev,r.next,4);
+        if(s>qs){qs=s;qb=d}});
+      if(qb!=null){roles[qb].k='Q';placed.Q=qb;notes.push('No games this week, so one game-pace session stands in for the game.')}
+      else notes.push('No games this week and no free day for a game-pace session, so the week stays as planned.');
     }
     roles.forEach(function(r){if(r.k==='O')r.k='X'});
     if(gi.length&&!roles.some(function(r){return r.k==='X'||r.k==='R'}))notes.push('No full rest day this week. Keep primers and skill days light.');
@@ -154,6 +175,8 @@ var ENG=(function(){
   // Tiers (Dec 2026, our own picks): extra repeat-sprint reps by tier, none in deload weeks
   var TREP=[0,1,2,3,4];
   function tierRep(c){return c.ph<3?TREP[c.T-1]:0}
+  // Stand-in for a missed game: 4 x 4 min hard with 3 min easy jogging between (Helgerud et al., 2001)
+  function gamePace(c){var n=c.len===20?3:4;return [warm(c),it('fourx4',n+X+'4 min hard, 3 min easy jog between',c.age==='50'?'Hard means about 8 out of 10, not all-out.':'Hard enough that talking is tough. Even pace, finish every rep.'),it('mobility','60 s','Cool down with a slow walk first.')]}
   function easyRun(c){
     var z={futsal:25,small:30,full:35}[c.mode]+[0,5,10,-5][c.ph]+c.I*5+(c.focus==='engine'?10:0)+(c.light==='engine'?5:0)-(c.len===20?10:0);
     return [it('zone2',Math.max(15,Math.min(c.len+5,z))+' min','Talking pace the whole way.'),it('wallpass','10 min','Two-touch, then one-touch.')];
@@ -176,10 +199,10 @@ var ENG=(function(){
     return items;
   }
   // ---- build one day ----
-  var TITLES={H:'Leg day + power',U:'Upper body + bulletproof',P:'Primer',R:'Recovery',X:'Off'};
+  var TITLES={H:'Leg day + power',U:'Upper body + bulletproof',P:'Primer',R:'Recovery',X:'Off',Q:'Game-pace intervals'};
   function engineTitle(m){return {futsal:'Repeat sprints',small:'Engine + ball',full:'Tempo running'}[m]}
   function skillTitle(m){return m==='full'?'Easy run + touch':'Skill + spring'}
-  var LOAD={G:5,H:4,E:4,U:2,S:2,P:1,R:1,X:0};
+  var LOAD={G:5,H:4,E:4,Q:4,U:2,S:2,P:1,R:1,X:0};
   function gameDay(c,r,p,d){
     var sessions=[],near=false;
     p.games.forEach(function(g,i){if(g==='league'&&i!==d&&(Math.abs(i-d)<=1||Math.abs(i-d)===6))near=true});
@@ -201,6 +224,8 @@ var ENG=(function(){
       case 'E':day.title=engineTitle(c.mode);day.sessions=[sess('E',engineTitle(c.mode),c.len,engine(c))];why='Running fitness, '+MODES[c.mode].n.toLowerCase()+' style: '+{futsal:'short bursts with lots of turns.',small:'repeated sprints with the ball.',full:'covering ground at a strong pace.'}[c.mode]+' '+nextTxt();break;
       case 'U':day.title=TITLES.U;day.sessions=[sess('U',TITLES.U,c.len,upper(c).concat(proof(c)))];why='Easy on the legs, hard on the things that keep you playing: groin, calves, ankles and trunk.';break;
       case 'S':day.title=skillTitle(c.mode);day.sessions=[sess('S',skillTitle(c.mode),c.len,c.mode==='full'?easyRun(c).concat(plyoOn(c)?plyoBlock(c,c.focus==='plyo'?'second':'light'):[]).concat([it('balance','2'+X+'8 each leg')]):skill(c))];why=c.mode==='full'?'An easy aerobic day with the ball. It should feel good.':'Light, fun and on the ball. Leave fresher than you arrived.';break;
+      case 'Q':if(c.ph===3){day.role='X';day.load=0;day.title=TITLES.X;day.sessions=[sess('X','Off',0,[it('walk','Optional, 20 to 30 min','A walk counts. So does nothing.')])];why='No games and a deload week: rest is the plan.';break}
+        day.title=TITLES.Q;day.sessions=[sess('Q',TITLES.Q,c.len===20?30:c.len===50?45:38,gamePace(c))];why='No game this week, so this stands in for it: four hard 4-minute efforts, the classic soccer fitness session. Keep tomorrow easy.';break;
       case 'P':day.title=TITLES.P;day.sessions=[sess('P','Primer',15,primer(c))];why='Game tomorrow. Short and sharp: you want springy legs, not tired ones.';break;
       case 'R':day.title=TITLES.R;day.sessions=[sess('R','Recovery',30,recovery(c))];why='Day after a game. Move, do not train. Soreness usually peaks a day or two after hard play, and easy movement helps you feel less stiff.';break;
       default:day.title=TITLES.X;day.sessions=[sess('X','Off',0,[it('walk','Optional, 20 to 30 min','A walk counts. So does nothing.')])];why='Rest is when the training turns into fitness.';
@@ -222,7 +247,7 @@ var ENG=(function(){
     var wk=Math.floor(diff(cyc.start,mon)/7),ph=wk>3||wk<0?0:wk,T=template(p),z=0,days={},el=[],rec=[];
     var cap=p.len===20?25:p.len===50?45:40,lo=p.len===20?15:20;
     for(var i=0;i<7;i++)build(p,cyc,add(mon,i)).sessions.forEach(function(s){s.items.forEach(function(x){if(x.ex==='zone2'){var m=/^(\d+)/.exec(x.dose);if(m)z+=+m[1]}})});
-    T.roles.forEach(function(r,i){if(r.prev<2)return;if(r.k==='X'||r.k==='U'||(r.k==='S'&&p.mode!=='full'))(r.prev===2?rec:el).push(i)});
+    T.roles.forEach(function(r,i){if(r.prev<2||(i>0&&T.roles[i-1].k==='Q'))return;if(r.k==='X'||(r.k==='Q'&&ph===3)||r.k==='U'||(r.k==='S'&&p.mode!=='full'))(r.prev===2?rec:el).push(i)});
     // at most 3 runs a week, spread out, upper-body and skill days first, so off days stay rest days
     var room=Math.max(0,3-rec.length),pick=[];
     el.sort(function(a,b){return (T.roles[a].k==='X')-(T.roles[b].k==='X')||a-b});
@@ -252,7 +277,7 @@ var ENG=(function(){
   function readiness(ci){if(!ci)return -1;var s=(ci.legs||0)+(ci.sleep||0);if(ci.pain===2||s>=4)return 2;if(ci.pain===1||s>=2)return 1;return 0}
   function adjust(day,level){
     if(level<1||day.role==='G')return day;
-    var hard=['H','E','S','Hm','mH','mE','mHm'];
+    var hard=['H','E','Q','S','Hm','mH','mE','mHm'];
     if(level===2){
       var keep=day.sessions.filter(function(s){return hard.indexOf(s.id)<0});
       if(keep.length<day.sessions.length){
