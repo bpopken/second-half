@@ -169,7 +169,7 @@ var ENG=(function(){
     items.push(it('balance','2'+X+'8 each leg'));
     return items;
   }
-  function recovery(c){var r=[it('walk',(c.len===20?15:20)+' to 30 min'),it('foamroll','8 to 10 min'),it('mobility','90 s'),it('wgs','3 each side')];if(c.light==='skill'||c.focus==='skill')r.push(it('touches','5 min','Easy feel for the ball.'));if(c.focus==='recovery')r.push(it('mobility','2 min','Extra: recovery focus.'));return r}
+  function recovery(c){var r=[it('walk',(c.len===20?15:20)+' to 30 min'),it('foamroll','8 to 10 min'),it('mobility',c.focus==='recovery'?'2 min':'90 s',c.focus==='recovery'?'Extra time here: recovery focus.':''),it('wgs','3 each side')];if(c.light==='skill'||c.focus==='skill')r.push(it('touches','5 min','Easy feel for the ball.'));return r}
   function primer(c){
     var items=[it('touches','8 min','Light. Just get the feel.'),it('mobility','60 s')];
     if(c.ph<3)items.push(it('accel','3'+X+'10 m at 80%','Smooth and fast, not all-out.'));
@@ -211,6 +211,18 @@ var ENG=(function(){
       if(a==='S'){day.sessions[0].items=day.sessions[0].items.map(function(x){return x.ex==='touches'?it('touches','10 min','Ball mastery first, then a few minutes of close-control dribbling. Light, quick feet.'):x}).concat([it('balance','2'+X+'8 each leg')]);day.title='Primer + skill'}
     });
     day.why=why;
+    dedupe(day);
+    return day;
+  }
+  // One exercise once per day (Dec 11 2026): a later copy of the same move is dropped, first one wins.
+  // FAM groups moves that read as the same thing on screen (deep squat rocks and the deep squat hold).
+  var FAM={squathold:'mobility'};
+  function fam(ex){return FAM[ex]||ex}
+  function dedupe(day){
+    var seen={};
+    day.sessions.forEach(function(s){s.items=s.items.filter(function(x){
+      if(!x.ex||x.game||x.tip||x.test||x.srt||x.nm)return true;
+      var f=fam(x.kx||x.ex);if(seen[f])return false;seen[f]=1;return true})});
     return day;
   }
   // ---- easy runs: fill the gaps around games and hard days ----
@@ -270,5 +282,5 @@ var ENG=(function(){
     if(changed){day.adjusted=1;day.load=Math.max(1,day.load-1.5)}
     return day;
   }
-  return {runs:runs,RUNT:RUNT,TRUN:TRUN,TREP:TREP,PLY:PLY,makeSession:makeSession,TITLES:TITLES,engineTitle:engineTitle,LOAD:LOAD,key:key,parse:parse,add:add,dow:dow,monday:monday,diff:diff,today:today,template:template,build:build,readiness:readiness,adjust:adjust,PHASE:PHASE,DOW:DOW,DOWL:DOWL};
+  return {dedupe:dedupe,fam:fam,runs:runs,RUNT:RUNT,TRUN:TRUN,TREP:TREP,PLY:PLY,makeSession:makeSession,TITLES:TITLES,engineTitle:engineTitle,LOAD:LOAD,key:key,parse:parse,add:add,dow:dow,monday:monday,diff:diff,today:today,template:template,build:build,readiness:readiness,adjust:adjust,PHASE:PHASE,DOW:DOW,DOWL:DOWL};
 })();

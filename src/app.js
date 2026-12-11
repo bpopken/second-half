@@ -218,6 +218,7 @@ function plan(k){
   day.run=runFor(k,day,r);
   if(day.run&&day.role==='X'){day.title=RUNTY[day.run.t].n;day.why=day.run.t==='rec'?'Two days after the game. Keep it very easy: this run just gets the blood moving.':day.run.t==='tempo'?'Your one tempo run this week. Comfortably hard in the middle, easy at both ends.':'No lifting today. An easy run builds the base that helps you recover between sprints.';
     day.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='walk')it.note='Legs heavy? Swap the run for this walk.'})})}
+  D.dedupe(day);
   var list=[],seen={};
   day.sessions.forEach(function(s){s.items.forEach(function(it){
     if(it.tip)return;
@@ -269,9 +270,9 @@ function healthOf(s){var h={};HK.forEach(function(k){if(s[k]!=null)h[k]=JSON.par
 function putHealth(s,h){HK.forEach(function(k){if(h[k]!=null)s[k]=h[k]});if(s.profile&&h.spots)s.profile.spots=h.spots;s.flags=s.flags||{};Object.keys(h.q||{}).forEach(function(f){s.flags[f]=h.q[f]});return s}
 function stripHealth(s){HK.forEach(function(k){delete s[k]});if(s.profile)delete s.profile.spots;Object.keys(s.flags||{}).forEach(function(f){if(f.slice(0,2)==='q:')delete s.flags[f]});['tomb','addt'].forEach(function(t){Object.keys(s[t]||{}).forEach(function(x){if(HK.indexOf(x.split('|')[0])>=0)delete s[t][x]})});return s}
 function applyAnk(day,k){
-  var L=(ANKL[S.ank.lvl]||ANKL[1]).map(function(x){return [x[0],x[1].replace('on the right',ankSide())]}),have=[];day.sessions.forEach(function(x){x.items.forEach(function(i){have.push(i.ex)})});
+  var L=(ANKL[S.ank.lvl]||ANKL[1]).map(function(x){return [x[0],x[1].replace('on the right',ankSide())]}),have=[];day.sessions.forEach(function(x){x.items.forEach(function(i){if(i.ex)have.push(D.fam(i.kx||i.ex))})});
   var items=[];
-  if(day.role==='R'||day.role==='U')items=L.filter(function(x){return have.indexOf(x[0])<0}).map(function(x){return {ex:x[0],dose:x[1],note:''}});
+  if(day.role==='R'||day.role==='U')items=L.filter(function(x){return have.indexOf(D.fam(x[0]))<0}).map(function(x){return {ex:x[0],dose:x[1],note:''}});
   else if(day.role==='P')items=[{ex:'slstand',dose:'2 \u00d7 30 s each leg, eyes open',note:'Light, to wake the ankles up before the game.'}];
   if(day.role==='U'&&(day.wk===0||day.wk===3)&&!isWeekSrtDone(k))items.unshift({ex:'srt',dose:'1 try, log your score out of 10',note:day.wk===0?'Your starting point.':'Retest. Compare with week 1.',srt:1});
   if(!items.length)return;
