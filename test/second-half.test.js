@@ -70,26 +70,40 @@ test('main tabs open with no console errors', async () => {
   await ctx.close();
 });
 
-test('tapping the Tomorrow row opens the next day', async () => {
-  const ctx = await browser.newContext({ viewport: WIDTHS[0] });
+test('tapping the Tomorrow row opens the next day, from its label or its title, at every width', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[0], hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(APP);
   await walkOnboarding(page);
   await page.waitForTimeout(2000);
-  const row = page.locator('#view button.upnext');
-  await row.scrollIntoViewIfNeeded();
-  assert.match(await row.locator('.mut').textContent(), /^Tomorrow$/);
-  const title = (await row.locator('b').textContent()).trim();
-  const target = await row.getAttribute('data-v');
-  await row.click();
-  await page.waitForTimeout(600);
-  assert.match(await page.locator('#view .datenav .dl').textContent(), /^Tomorrow/, 'Should land on tomorrow');
-  assert.ok((await page.evaluate(() => window.scrollY)) < 5, 'Should scroll to the top of the day');
-  assert.ok((await page.locator('#view').textContent()).toUpperCase().includes(title.toUpperCase()), 'Tomorrow should show its session: ' + title);
-  // The next row now points one day further on.
-  const next = await page.locator('#view button.upnext').getAttribute('data-v');
-  assert.equal(new Date(next) - new Date(target), 86400000);
+  const today = await page.locator('#view button.upnext').getAttribute('data-v');
+  // Tap the "Tomorrow" label, then the session title under it, then the arrow, at each phone width.
+  for (const vp of WIDTHS) {
+    for (const part of ['.mut', 'b', '.chev']) {
+      await page.setViewportSize(vp);
+      await page.click('#tabs [data-act="tab"][data-v="today"]');
+      await page.waitForTimeout(500);
+      const row = page.locator('#view button.upnext');
+      await row.scrollIntoViewIfNeeded();
+      assert.equal(await row.getAttribute('data-v'), today);
+      assert.match(await row.locator('.mut').textContent(), /^Tomorrow$/);
+      const title = (await row.locator('b').textContent()).trim();
+      const box = await row.locator(part).boundingBox();
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      // Nothing (tab bar, toast, other card) may sit on top of the row where it is tapped.
+      const hit = await page.evaluate(([px, py]) => { const e = document.elementFromPoint(px, py); return !!(e && e.closest('button.upnext')); }, [x, y]);
+      assert.ok(hit, `${vp.width}px: the ${part} part of the Tomorrow row is covered`);
+      await page.touchscreen.tap(x, y);
+      await page.waitForTimeout(600);
+      assert.match(await page.locator('#view .datenav .dl').textContent(), /^Tomorrow/, `${vp.width}px: tapping ${part} should land on tomorrow`);
+      assert.ok((await page.evaluate(() => window.scrollY)) < 5, 'Should scroll to the top of the day');
+      assert.ok((await page.locator('#view').textContent()).toUpperCase().includes(title.toUpperCase()), 'Tomorrow should show its session: ' + title);
+      // The next row now points one day further on.
+      const next = await page.locator('#view button.upnext').getAttribute('data-v');
+      assert.equal(new Date(next) - new Date(today), 86400000);
+    }
+  }
   assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
   await ctx.close();
 });
@@ -242,6 +256,7 @@ test('workout splits the warm-up into four moves, each on its own screen', async
   const ctx = await browser.newContext({ viewport: WIDTHS[1] });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
+  await page.clock.setFixedTime(new Date('2026-12-05T10:00:00')); // these checks expect a weekday workout with a warm-up; pin the date so they do not depend on today
   await page.goto(APP);
   await walkOnboarding(page);
   await page.waitForTimeout(1500);
@@ -336,6 +351,10 @@ for (const vp of WIDTHS) {
       await page.evaluate(() => document.querySelectorAll('#sheet details').forEach((d) => { d.open = true; }));
       for (const h of await page.evaluate(shortLastLines, '#sheet')) hits.push(`[${id}] ${h.lastLineWords} word(s): "${h.text}"`);
       for (const o of await page.evaluate(overlaps, '#sheet')) hits.push(`[${id}] ${o}`);
+      // Guide order: how to, then easier or harder, then one merged Why it works section.
+      const heads = await page.evaluate(() => [...document.querySelectorAll('#panel .gsh')].map((h) => h.textContent.replace(/\u00a0/g, ' ')));
+      if (heads.join('|') !== 'How to do it|Make it easier or harder|Why it works') hits.push(`[${id}] guide subheads are ${JSON.stringify(heads)}`);
+      if (await page.evaluate(() => /Why it matters|The research/.test(document.querySelector('#panel').innerText))) hits.push(`[${id}] old Why it matters or The research heading is back`);
       const wide = await page.evaluate(() => { const p = document.querySelector('#panel'); return p ? p.scrollWidth - p.clientWidth : 0; });
       if (wide > 1) hits.push(`[${id}] sheet scrolls sideways by ${wide}px`);
       if (errors.length) hits.push(`[${id}] ` + errors.splice(0).join('; '));
@@ -356,6 +375,7 @@ test('finish workout with a skip: sheet, Workout complete, stats', async () => {
   const ctx = await browser.newContext({ viewport: WIDTHS[1] });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
+  await page.clock.setFixedTime(new Date('2026-12-05T10:00:00')); // these checks expect a weekday workout with a warm-up; pin the date so they do not depend on today
   await page.goto(APP);
   await fontsReady(page);
   await walkOnboarding(page);
@@ -375,7 +395,7 @@ test('finish workout with a skip: sheet, Workout complete, stats', async () => {
   assert.deepEqual(await page.evaluate(overlaps, '#panel'), []);
   await page.click('#panel [data-act="fingo"]');
   await page.waitForTimeout(1500);
-  assert.match((await page.locator('#celbody').innerText()).replace(/\s+/g, ' '), /WORKOUT COMPLETE!/i);
+  assert.match((await page.locator('#celbody').innerText()).replace(/\s+/g, ' '), /DONE FOR THE DAY/i);
   assert.deepEqual(await page.evaluate(shortLastLines, '#cel'), []);
   const day = await page.evaluate((k) => Object.entries(JSON.parse(localStorage.getItem(k)).log).filter(([x]) => x.startsWith('2026-') || x.match(/^\d{4}-/)).map(([, v]) => v), KEY);
   assert.ok(day.includes(2), 'The unchecked exercise is logged as skipped');
@@ -457,6 +477,43 @@ test('no health data in server writes', async () => {
   await ctx.close();
 });
 
+test('plank is the default core exercise, dead bug is the easier swap for one day', async () => {
+  const ctx = await browser.newContext({ viewport: WIDTHS[0] });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(APP);
+  await walkOnboarding(page);
+  await page.waitForTimeout(1500);
+  const open = async () => { if (await page.locator('#view details.exfold').count() && !(await page.locator('#view details.exfold[open]').count())) await page.click('#view details.exfold > summary'); };
+  let found = false;
+  for (let i = 0; i < 14; i++) {
+    await open();
+    if (await page.locator('#view .item .nm', { hasText: /^Plank/ }).count()) { found = true; break; }
+    await page.click('#view .datenav [data-act="date"][data-v="1"]');
+    await page.waitForTimeout(200);
+  }
+  assert.ok(found, 'An upper body day should include the plank');
+  const row = page.locator('#view .item:has(.nm:text-is("Plank"))');
+  assert.match(await row.locator('.ds').innerText(), /\d+ s$/);
+  // Guide offers the easier dead bug.
+  await row.locator('.hb[data-act="ex"]').click();
+  await page.waitForTimeout(700);
+  assert.match(await page.locator('#sheet .vary').innerText(), /dead bug/i);
+  await page.click('#sheet .ezsw');
+  await page.waitForTimeout(400);
+  await open();
+  const db = page.locator('#view .item:has(.ftag:text-is("Easier"))');
+  assert.equal(await db.count(), 1, 'Dead bug replaces the plank with an Easier tag');
+  assert.match(await db.locator('.ds').innerText(), /6 each side/);
+  assert.match(await db.locator('.swb').innerText(), /Back to the plank/);
+  await db.locator('.swb').click();
+  await page.waitForTimeout(400);
+  await open();
+  assert.equal(await page.locator('#view .item:has(.nm:text-is("Plank"))').count(), 1, 'Back to the plank');
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
 test('sit-to-rise score: type it in a number box, half points, checks the entry', async () => {
   for (const vp of WIDTHS) {
     const ctx = await browser.newContext({ viewport: vp });
@@ -493,6 +550,166 @@ test('sit-to-rise score: type it in a number box, half points, checks the entry'
     await page.locator('#view [data-act="srtlog"]').first().click();
     await page.waitForTimeout(500);
     assert.equal(await page.inputValue('#panel .srin'), '8.5');
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  }
+});
+
+// Distances show walking steps: a chip under any dose in metres, and step counts in the guide text.
+for (const vp of WIDTHS) {
+  test(`distance doses show a walking-steps chip at ${vp.width}px`, async () => {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    assert.ok(await fontsReady(page), 'Fonts did not load');
+    await walkOnboarding(page);
+    await page.waitForTimeout(1000);
+    const week = page.locator('[data-act=tab][data-v=week]:visible').first();
+    await week.click();
+    await page.waitForTimeout(500);
+    const days = await page.$$eval('#view [data-act=day]', (e) => e.map((x) => x.getAttribute('data-v')));
+    let found = 0;
+    for (const d of days) {
+      await week.click();
+      await page.waitForTimeout(300);
+      await page.locator(`#view [data-act=day][data-v="${d}"]`).first().click();
+      await page.waitForTimeout(500);
+      await page.evaluate(() => document.querySelectorAll('#view details').forEach((x) => { x.open = true; }));
+      const items = await page.$$eval('#view .item', (els) => els.map((e) => ({ dose: (e.querySelector('.ds') || {}).textContent || '', chip: (e.querySelector('.stpc') || {}).textContent || '' })));
+      for (const it of items) {
+        if (/\d+ m\b/.test(it.dose)) {
+          found++;
+          assert.match(it.chip, /^About \d+ (walking|heel-to-toe) steps$/, 'Missing steps chip for ' + it.dose);
+        } else assert.equal(it.chip, '', 'Chip on a dose with no distance: ' + it.dose);
+      }
+      assert.deepEqual((await page.evaluate(overlaps, '#view')).filter((o) => !/Best time in seconds/.test(o)), []); // that label is screen-reader only
+      assert.deepEqual((await page.evaluate(shortLastLines, '#view')).filter((h) => /walking steps/.test(h.text)), []);
+    }
+    assert.ok(found > 0, 'Expected at least one distance dose this week');
+    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'ox'; b.setAttribute('data-act', 'ex'); b.setAttribute('data-ex', 'tempo'); document.querySelector('#view').appendChild(b); b.click(); });
+    await page.waitForTimeout(500);
+    const txt = (await page.locator('#panel .steps').innerText()).replace(/ /g, ' ');
+    assert.match(txt, /Run 100 m \(about 130 walking steps\)/);
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  });
+}
+// Fix the clock to a Friday leg day so the plan has a full workout to finish.
+function fixedFriday() {
+  const R = Date; const off = new R('2026-12-11T17:30:00').getTime() - R.now();
+  class FD extends R { constructor(...a) { if (!a.length) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } }
+  window.Date = FD;
+}
+
+test('done for the day: takeover, All done stamp on Today, tap shows the exercises', async () => {
+  for (const vp of WIDTHS) {
+    const ctx = await browser.newContext({ viewport: vp });
+    await ctx.addInitScript(fixedFriday);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    await fontsReady(page);
+    await walkOnboarding(page);
+    await page.waitForTimeout(1500);
+    await dismissCelebrations(page);
+    assert.equal(await page.locator('#view .dday').count(), 0, 'No done stamp before the workout');
+    await page.click('#view details.exfold summary');
+    let sawTakeover = false;
+    while (await page.locator('#view [data-act="sall"]').count()) {
+      await page.locator('#view [data-act="sall"]').first().click();
+      await page.waitForTimeout(1500);
+      for (let i = 0; i < 8 && !(await page.locator('#cel').isHidden()); i++) {
+        const txt = (await page.locator('#celbody').innerText()).replace(/\s+/g, ' ');
+        if (/DONE FOR THE DAY/i.test(txt)) {
+          sawTakeover = true;
+          assert.match(txt, /Next up tomorrow|Tomorrow is/);
+          assert.deepEqual(await page.evaluate(shortLastLines, '#cel'), [], `takeover at ${vp.width}px`);
+          assert.deepEqual(await page.evaluate(overlaps, '#cel'), [], `takeover at ${vp.width}px`);
+        }
+        if (sawTakeover && !(await page.locator('#celgo').innerText()).match(/Next/)) assert.equal(await page.locator('#celgo').innerText(), 'Back to Today');
+        await page.click('#celgo');
+        await page.waitForTimeout(500);
+      }
+    }
+    assert.ok(sawTakeover, 'Done for the day takeover shows');
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator('#view .dday').count(), 1, 'Today shows the done stamp');
+    assert.match(await page.locator('#view .dday h1').innerText(), /DONE FOR TODAY/i);
+    assert.equal(await page.locator('#view .tgo').count(), 0, 'Start or Review button is gone');
+    assert.equal(await page.locator('#view details.exfold[open]').count(), 0, 'List starts folded');
+    assert.deepEqual(await page.evaluate(shortLastLines, '#view .dday'), [], `Today at ${vp.width}px`);
+    assert.deepEqual(await page.evaluate(overlaps, '#view .dday'), [], `Today at ${vp.width}px`);
+    await page.click('#view .dday .dtap');
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator('#view details.exfold[open]').count(), 1, 'Tap shows the exercises');
+    await page.click('#view .dday .dstamp');
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('#view details.exfold[open]').count(), 0, 'Tap again hides them');
+    await page.reload();
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator('#view .dday').count(), 1, 'Done stamp stays after a reload');
+    assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+    await ctx.close();
+  }
+});
+
+test('player rating: 7 labeled steps vs your league, change question after each cycle, old 1-10 kept', async () => {
+  for (const vp of WIDTHS) {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(APP);
+    await fontsReady(page);
+    await walkOnboarding(page); // picks 5, "A bit above most"
+    await page.waitForTimeout(1200);
+    let s = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+    assert.equal(s.flags['lr:0'], 5, 'Onboarding saves the league rating');
+    assert.equal(s.flags['rate:0'], undefined, 'No old-scale rating from new onboarding');
+    // Pretend the first cycle started 29 days ago (the recap opens by itself) and an old 1-10 rating exists.
+    await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); const d = new Date(); d.setDate(d.getDate() - 29);
+      s.cyc[0].start = d.toISOString().slice(0, 10); s.flags['rate:0'] = 6; s.updated = Date.now(); localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    await dismissCelebrations(page);
+    for (let i = 0; i < 10 && !(await page.locator('#wrapd:not([hidden])').count()); i++) { await dismissCelebrations(page); await page.waitForTimeout(500); }
+    assert.equal(await page.locator('#wrapd:not([hidden])').count(), 1, 'Cycle recap opened');
+    for (let i = 0; i < 10 && !(await page.locator('#wrapd .lad').count()); i++) {
+      await page.locator('#wrapd .wrs').click({ position: { x: 4, y: 4 } });
+      await page.waitForTimeout(500);
+    }
+    // Change question.
+    assert.match(await page.locator('#wrapd .wrs').innerText(), /How have\s+you changed\s+as a player/i);
+    assert.equal(await page.locator('#wrapd .lad button').count(), 7);
+    assert.equal(await page.locator('#wrapd [data-act="wrnext"]').count(), 0, 'Next waits for an answer');
+    await page.click('#wrapd [data-act="wrchg"][data-v="2"]');
+    await page.waitForTimeout(500);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#wrapd'), []);
+    assert.deepEqual(await page.evaluate(overlaps, '#wrapd'), []);
+    await page.click('#wrapd [data-act="wrnext"]');
+    await page.waitForTimeout(600);
+    // League rating.
+    assert.match(await page.locator('#wrapd .wrs').innerText(), /players in your league/i);
+    await page.click('#wrapd [data-act="wrrate"][data-v="6"]');
+    await page.waitForTimeout(500);
+    assert.match(await page.locator('#wrapd .wrsm').first().innerText(), /Up from a bit above most when you started/);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#wrapd'), []);
+    assert.deepEqual(await page.evaluate(overlaps, '#wrapd'), []);
+    s = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+    assert.equal(s.flags['chg:1'], 2);
+    assert.equal(s.flags['lr:1'], 6);
+    await page.click('#wrapd [data-act="wrclose"]');
+    await page.waitForTimeout(600);
+    await dismissCelebrations(page);
+    // Progress: new bars, the change call, and the old 1-10 rating kept apart.
+    await page.click('#tabs [data-act="tab"][data-v="progress"]');
+    await page.waitForTimeout(800);
+    const sec = page.locator('#view .rateh');
+    assert.equal(await sec.locator('.rbars:not(.sm) .rb').count(), 2);
+    assert.match(await sec.locator('.rchg').innerText(), /Cycle 1\s*\+2\s*better/i);
+    assert.match(await sec.locator('.rold').innerText(), /old 1 to 10 scale[\s\S]*6/i);
+    assert.deepEqual(await page.evaluate(overlaps, '#view .rateh'), []);
+    assert.deepEqual(await page.evaluate(shortLastLines, '#view .rateh'), []);
     assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
     await ctx.close();
   }
