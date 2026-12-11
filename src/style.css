@@ -1686,3 +1686,17 @@ details.exfold{scroll-margin-top:76px}
 .gtmr .gtr b.on{background:currentColor;opacity:1}
 .gtmr.rest{background:var(--ink);color:var(--bg)}
 .gtmr.rest i{background:var(--bg)}
+/* ---- weight and reps logging (Dec 2026) ---- */
+.wbox .wrow{grid-template-columns:52px minmax(0,1fr) 52px}
+.wbox .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.wbox .two .wrow{grid-template-columns:40px minmax(0,1fr) 40px;gap:6px;margin-top:6px}
+.wbox .two .wstep{min-height:52px;font-size:22px;border-radius:12px}
+.wbox .two .wv{font-size:26px;border-radius:12px;padding:0 2px}
+.wl2{display:flex;align-items:baseline;gap:6px;min-height:28px}
+.wl2 b{font-size:14px;font-weight:700}
+.wl2 span{font-size:12.5px;color:var(--ink2)}
+.wl2 .wunit{min-height:28px;padding:0 10px;border-radius:999px;font-size:13px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.wsets{margin-top:12px}
+.wsets button{min-width:40px;padding:0 12px}
+.nxt{margin-top:12px;font-size:13.5px;color:var(--ink2);line-height:1.45}
+.nxt b{color:var(--blue-ink)}
