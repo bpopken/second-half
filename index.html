@@ -1724,6 +1724,8 @@ details.exfold{scroll-margin-top:76px}
 .cpeek{position:absolute;right:16px;bottom:14px;width:30px;height:40px;border-radius:6px;display:grid;place-items:center;background:var(--blue-soft);box-shadow:inset 0 0 0 1.5px rgba(36,72,255,.28);color:var(--blue);transform:rotate(8deg)}
 .cpeek svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
+.gxd{margin-top:8px}.gxd .ftag{margin-left:0}
+
 </style>
 </head>
 <body>
@@ -3175,6 +3177,7 @@ function plan(k){
   if(day.run&&day.role==='X'){day.title=RUNTY[day.run.t].n;day.why=day.run.t==='rec'?'Two days after the game. Keep it very easy: this run just gets the blood moving.':day.run.t==='tempo'?'Your one tempo run this week. Comfortably hard in the middle, easy at both ends.':'No lifting today. An easy run builds the base that helps you recover between sprints.';
     day.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='walk')it.note='Legs heavy? Swap the run for this walk.'})})}
   D.dedupe(day);
+  markExtra(day);
   var list=[],seen={};
   day.sessions.forEach(function(s){s.items.forEach(function(it){
     if(it.tip)return;
@@ -3197,6 +3200,10 @@ var MXL={ach:{1:[['mxheel','3 × 15, both legs, 3 seconds up, 3 down'],['mxbent'
  knee:{1:[['wallsit','5 × 30 s holds, pain 3 or less'],['mxsplit','2 × 10 each leg, bodyweight, 3 down, 3 up']],2:[['mxsplit','3 × 10 each leg, 3 down, 3 up'],['wallsit','3 × 45 s']],3:[['mxsplit','3 × 8 each leg, holding weight'],['wallsit','3 × 45 s']],4:[['mxsplit','4 × 6 each leg, back foot on a bench, holding weight']]},
  heel:{1:[['towelraise','3 × 12, both legs, 3 up, 2 hold, 3 down']],2:[['towelraise','3 × 12 each leg']],3:[['towelraise','3 × 10 each leg, holding a backpack']],4:[['towelraise','4 × 8 each leg, heavier backpack']]}};
 var MXID={ach:'Ma',knee:'Mk',heel:'Mh'};
+/* Ben, Dec 12 2026: a maintenance move that repeats one already in the day's plan stays, tagged "Extra dose". */
+var MXSAME={mxsplit:'split',mxheel:'calf',mxbent:'calf',towelraise:'calf'};
+function markExtra(day){var have={};day.sessions.forEach(function(s){if(!s.mx)s.items.forEach(function(x){if(x.ex)have[x.kx||x.ex]=1})});
+  day.sessions.forEach(function(s){if(s.mx)s.items.forEach(function(x){if(MXSAME[x.ex]&&have[MXSAME[x.ex]])x.extra=1})})}
 function mxOn(){return Object.keys(MXL).filter(function(k){return S.mx[k]&&S.mx[k].on})}
 function mxDays(k){var m=D.monday(k),out=[],last=null;for(var i=0;i<7&&out.length<3;i++){var d=D.add(m,i);if(isGame(d)||isGame(D.add(d,1)))continue;if(last&&D.diff(last,d)<2)continue;out.push(d);last=d}return out}
 function applyMx(day,k){var on=mxOn();if(!on.length||day.role==='G'||mxDays(k).indexOf(k)<0)return;
@@ -3603,7 +3610,7 @@ function itemRow(it,day){
   var v=S.log[it.key],x=EX[it.ex],cls=v===1?' done':v===2?' skip':'';
   return '<li class="item'+cls+'"><button type="button" class="open" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'" aria-label="Open '+esc(x.n)+' guide"></button>'+
     '<div class="th"><svg data-th="'+it.ex+'" aria-hidden="true"></svg></div>'+
-    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">'+(swInfo(it,it.key.split('|')[0]).easy?'Easier':'No equipment')+'</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(stChip(it.dose,it.ex)+tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
+    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">'+(swInfo(it,it.key.split('|')[0]).easy?'Easier':'No equipment')+'</span>':it.gym?'<span class="gtag">Gym</span>':it.extra?'<span class="ftag">Extra dose</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(stChip(it.dose,it.ex)+tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
     '<button type="button" class="ck'+(v===2?' sk':'')+'" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+(v===1)+'" aria-label="'+esc(x.n)+(v===1?': done':v===2?': skipped':': mark done')+'"><i>'+IC.check+'</i></button>'+howTo(it).split('\u0001')[1]+'</li>';
 }
 function sessHTML(s,day){
@@ -4524,7 +4531,7 @@ function gymRender(dir){
   gym.innerHTML='<div class="gin"><div class="gtop"><button type="button" class="gx" data-act="gclose" aria-label="Close workout">×</button><div class="gseg" aria-hidden="true">'+seg+'</div><span class="gct">'+(GYM.i+1)+' / '+L.length+'</span></div>'+
     '<div class="gmain'+(dir?' in'+dir:'')+'"><div class="gfig"><svg data-fig="'+it.ex+'" aria-hidden="true"></svg>'+(v===1?'<span class="gdone">'+IC.check+' Done</span>':v===2?'<span class="gdone sk">Skipped</span>':'')+'</div>'+
     (ws?'<div class="gtx"><div class="wsk">Warm-up \u00b7 '+(GYM.sub+1)+' of '+WSUB.length+'</div><h2 class="disp">'+esc(ws.n)+'</h2><div class="gdose">'+esc(ws.d)+'</div>'+stChip(ws.d,'')+(ws.secs?wsTimer():'')+(ws.runs?'<div class="wruns" role="group" aria-label="Build-up runs">'+[0,1,2].map(function(r){var on=!!(GYM.runs||[])[r];return '<button type="button" class="'+(on?'d':'')+'" data-act="wsrun" data-v="'+r+'" aria-pressed="'+on+'">'+(r+1)+'<span>'+(on?'Done':'Tap after')+'</span></button>'}).join('')+'</div>':'')+'<p class="gcue">'+esc(ws.cue)+'</p>':
-    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+stChip(it.dose,it.ex)+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it))+(ws?'':wBox(it,GYM.k)+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
+    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+stChip(it.dose,it.ex)+(it.extra?'<div class="gxd"><span class="ftag">Extra dose</span></div>':'')+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it))+(ws?'':wBox(it,GYM.k)+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
     '<p class="gcue">'+rich(x.cue,it.ex)+'</p>')+
     '<details class="gsteps"><summary>How to do it</summary><ol>'+x.s.map(function(t){return '<li>'+rich(t,it.ex)+'</li>'}).join('')+'</ol><button type="button" class="link sm" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'">Full guide</button></details></div></div>'+
     '<div class="gfoot">'+(ws&&GYM.sub<WSUB.length-1?'<div class="gup">Up next · <b>'+esc(WSUB[GYM.sub+1].n)+'</b></div>':up?'<div class="gup">Up next · <b>'+esc(EX[up.ex].n)+'</b></div>':nd===L.length?'<div class="gup">All done. Nice work.</div>':'')+
