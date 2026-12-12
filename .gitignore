@@ -1,1 +1,4 @@
 node_modules/
+
+# iPhone app build output (made by npm run build)
+www/

@@ -3,10 +3,21 @@
   "private": true,
   "description": "Soccer and futsal training for grown-ups.",
   "scripts": {
-    "build": "python3 build.py",
+    "build": "python3 build.py && python3 native/make-www.py",
+    "ios": "npm run build && npx cap sync ios && npx cap open ios",
+    "ios:sync": "npm run build && npx cap sync ios",
     "test": "python3 build.py && node --test test/second-half.test.js"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "playwright": "^1.50.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
