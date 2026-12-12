@@ -3561,6 +3561,7 @@ function mergeCQ(){var out=[],m=null;
   CQ=out}
 function celebrate(items,k){
   if(items.some(function(x){return x.type==='pb'}))nat('haptic',{k:'win'});
+  items.forEach(function(x){if(x.type==='wk')nat('finish',{k:x.k,mins:x.mins,done:x.d,total:x.t})});
   (items||[]).forEach(function(x){if(x&&x.type)an('celebration_shown',{kind:AN_CEL[x.type]||'other'})});
   if(gymOn()&&!items.some(function(x){return x.type==='wk'})){CHELD=CHELD.concat(items);return}
   CQ=CQ.concat(items,CHELD);CHELD=[];mergeCQ();if(!CQ.length)return;

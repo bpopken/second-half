@@ -175,6 +175,45 @@
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) dynType(); });
 
+  /* ---- Apple Health: each finished training session is saved as a Soccer workout.
+     Start = first workout tap of the day (Start workout or a check-off); end = when the session is finished.
+     Calories are an estimate made on the phone: (MET - 1) x latest body mass from Health x hours,
+     MET 3.5 (2024 Adult Compendium 02054, resistance training, multiple exercises). No body mass, no calories.
+     Nothing here is ever sent off the phone. ---- */
+  var HK = plug('SecondHalfHealth'), HK_OFF = 'second-half-hk', HK_START = 'second-half-hk-start', HK_MET = 3.5;
+  function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function hkOn() { try { return localStorage.getItem(HK_OFF) !== '0'; } catch (e) { return true; } }
+  function hkMark() {
+    try {
+      var k = dayKey(new Date()), s = JSON.parse(localStorage.getItem(HK_START) || 'null');
+      if (!s || s.d !== k) localStorage.setItem(HK_START, JSON.stringify({ d: k, t: Date.now() }));
+    } catch (e) {}
+  }
+  window.addEventListener('sh:awake', function (e) { if ((e.detail || {}).on && (e.detail || {}).id === 'gym') hkMark(); });
+  window.addEventListener('sh:haptic', function (e) { if ((e.detail || {}).k === 'log') hkMark(); });
+  function hkTimes(d) {
+    var end = Date.now(), mins = Math.max(5, +d.mins || 0), s = null;
+    try { s = JSON.parse(localStorage.getItem(HK_START) || 'null'); } catch (e) {}
+    var start = s && s.d === d.k && end - s.t >= 120000 && end - s.t <= 4 * 3600000 ? s.t : end - mins * 60000;
+    return { start: start, end: end };
+  }
+  function hkSave(d) {
+    if (!HK || !hkOn()) return Promise.resolve('off');
+    var t = hkTimes(d);
+    return HK.isAvailable().then(function (a) {
+      if (!a || !a.available) return { available: false };
+      return a.authorized ? { granted: true } : HK.requestAuthorization();
+    }).then(function (r) {
+      if (!r || !r.granted) return 'denied';
+      return HK.saveSoccerWorkout({ start: t.start, end: t.end, met: HK_MET }).then(function (x) {
+        try { localStorage.removeItem(HK_START); } catch (e) {}
+        say('Saved to Apple Health as a Soccer workout' + (x && x.kcal ? ', about ' + Math.round(x.kcal) + ' kcal (estimate).' : '.'));
+        return 'saved';
+      });
+    }).catch(function () { return 'error'; });
+  }
+  window.addEventListener('sh:finish', function (e) { hkSave(e.detail || {}); });
+
   /* ---- Menu: hide "Save to Home Screen" (already an app) and add a test notification row ---- */
   function say(m) {
     var t = document.getElementById('toast'); if (!t) return;
@@ -191,8 +230,23 @@
     var li = document.createElement('li');
     li.innerHTML = '<button type="button" data-nact="ntest"><span>Test notification</span><small>Arrives in about 5 seconds</small></button>';
     list.appendChild(li);
+    if (HK) {
+      var hl = document.createElement('li');
+      hl.innerHTML = '<button type="button" data-nact="health"><span>Apple Health</span><small>' + (hkOn() ? 'On: saves each finished session' : 'Off') + '</small></button>';
+      list.appendChild(hl);
+    }
   }
   document.addEventListener('click', function (e) {
+    var h = e.target.closest && e.target.closest('[data-nact="health"]');
+    if (h) {
+      e.preventDefault(); e.stopPropagation();
+      var on = !hkOn();
+      try { localStorage.setItem(HK_OFF, on ? '1' : '0'); } catch (x) {}
+      h.querySelector('small').textContent = on ? 'On: saves each finished session' : 'Off';
+      if (on && HK) HK.requestAuthorization().catch(noop);
+      say(on ? 'Finished sessions will be saved to Apple Health.' : 'Apple Health saving is off.');
+      return;
+    }
     var b = e.target.closest && e.target.closest('[data-nact="ntest"]');
     if (!b) return;
     e.preventDefault(); e.stopPropagation();
@@ -210,5 +264,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
   window.SecondHalfNative = { platform: C.getPlatform(), permission: permission, askPermission: askPermission,
-    testNotification: testNotification, store: store };
+    testNotification: testNotification, store: store, healthTimes: hkTimes };
 })();

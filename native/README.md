@@ -23,7 +23,13 @@ Capacitor 9, Swift Package Manager (no CocoaPods), Xcode project in `ios/`.
 - Share and backup buttons use the iOS share sheet (`@capacitor/share` plus `@capacitor/filesystem` for files).
 - Dynamic Type: text scales with the iPhone text size setting (85% to 140%).
 - No rubber-band bounce, no double-tap zoom, no text selection on buttons, no link previews.
-- Menu: "Save to Home Screen" is hidden and a "Test notification" row is added.
+- Apple Health (`ios/App/App/HealthPlugin.swift`, the app's own small plugin): when a session is finished
+  (the Workout complete moment), it is saved as a Soccer workout. Start is the first workout tap of the day
+  (Start workout or a check-off) if that was 2 minutes to 4 hours before; otherwise end minus the session's planned minutes.
+  Calories are an estimate: (MET 3.5 minus 1) x latest body mass from Health x hours. MET 3.5 is the 2024 Adult
+  Compendium value for resistance training, multiple exercises (code 02054). No body mass in Health, no calories.
+  The first save asks for Health access. Menu, Apple Health turns saving on or off. Health data never leaves the phone.
+- Menu: "Save to Home Screen" is hidden; "Test notification" and "Apple Health" rows are added.
 - Anonymous usage counts (PostHog) send from the app too, marked `platform: ios app`. Settings, Privacy turns them off.
   Native HTTP (`CapacitorHttp`) carries them, so there is no browser cross-origin check. Nothing else leaves the phone.
 - `ios/App/App/PrivacyInfo.xcprivacy`: no tracking, no tracking domains; declares Product Interaction and an
@@ -37,6 +43,7 @@ Needs Xcode 27 or later and Node 24 or later.
    Change the Bundle Identifier if Xcode says `com.bpopken.secondhalf` is taken.
 4. Pick your iPhone or a simulator at the top and press Run.
 5. In the app: Menu, Test notification. Allow notifications. One arrives in about 5 seconds.
+6. Apple Health: in Signing and Capabilities, check that HealthKit is listed (the project already points at `App/App.entitlements`). If Xcode shows a signing error for HealthKit, click + Capability, HealthKit. Finish a session and allow access when asked.
 
 After any web change: `npm run ios:sync`, then Run again in Xcode.
 
