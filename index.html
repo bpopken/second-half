@@ -4051,7 +4051,12 @@ function recapCard(n){
 }
 
 /* ---- REFUEL: plan the post-workout meal ---- */
-function fuelDay(day,k){if(!day)return false;if(day.role==='G')return true;var ld=day.adj&&!day.adj.off&&day.adj.load!=null?day.adj.load:null;return ['H','E','U'].indexOf(day.role)>=0||ld!=null&&ld>=3}
+// Refuel is for game days and harder workout days only (Ben, Dec 11 2026): a game, leg day or a running
+// session. Not on upper body, primer, skill, recovery, rest or reset days, or easy and tempo runs.
+// A day the user adjusted with a load of their own follows that load (3 or more counts as hard).
+function fuelDay(day,k){if(!day)return false;if(day.role==='G')return true;
+  var a=day.adj&&!day.adj.off?day.adj:null;if(a&&a.load!=null)return a.load>=3;
+  return day.sessions.some(function(s){return ['H','E','mH','mE'].indexOf(s.id)>=0&&!s.missed&&s.items.length})}
 function fuelCard(day,k,st){
   if(!fuelDay(day,k))return '';var F=S.fuel[k]||{},P=FUEL[F.p],g=day.role==='G',played=S.log[k+'|game:played']===1;
   var after=g?played:(st.t&&st.d>0&&st.d+st.s>=st.t);
