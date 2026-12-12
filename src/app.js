@@ -608,7 +608,7 @@ net:'<path d="M3 19.5V6h18v13.5"/><path d="M3 6l3.2 3.5h11.6L21 6M6.2 9.5v10M17.
  speed:'<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
  watch:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5V6M18.4 7.1l1.5-1.5"/>',
- play:'<path d="M3 3.5l5.5 5.5M8.5 3.5L3 9"/><circle cx="18" cy="18" r="3.2"/><path d="M6.5 12.5c.5 4.5 3 6.2 6.8 5.8" stroke-dasharray="2.2 2.4"/><path d="M11.8 15.4l2.4 2.9-2.9 2.4"/>',
+ play:'<path d="M3 3.5l5.5 5.5M8.5 3.5L3 9"/><circle cx="19" cy="18.5" r="2.8"/><path d="M6 12.5c.4 3.6 2.2 5.5 5.2 5.8" stroke-dasharray="2.2 2.4"/><path d="M10.4 16l2 2.3-2.3 2"/>',
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
  cal:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3M8 14.5l2.5 2.5 5-5"/>',
@@ -1011,7 +1011,7 @@ function hypeCard(k,g,dd){
   var first=!S.flags['h'+k]&&k===D.today(),cls='hype'+(first?' unlock':''),h='';
   if(first){S.flags['h'+k]=1;setTimeout(save,50)}
   if(dd>=3){var L=TACT[S.profile.mode],ix=Math.abs(D.diff('2026-01-05',k))%L.length;
-    h='<section class="'+cls+'"><span class="kick">'+icon('play')+' '+dd+' days out · Tactic</span><p class="hq">'+esc(L[ix])+'</p><p class="hn">A new card unlocks every day until kickoff.</p></section>'}
+    h='<section class="'+cls+' pk"><span class="kick">'+icon('play')+' '+dd+' days out · Tactic</span><p class="hq">'+esc(L[ix])+'</p><span class="cpeek" role="img" aria-label="A new card unlocks every day until kickoff">'+IC.lock+'</span></section>'}
   else if(dd===2){var pick=S.gp[g];
     h='<section class="'+cls+'"><span class="kick">'+icon('bolt')+' 2 days out · Your game plan</span><p class="hq">Pick one thing to own on '+D.DOWL[D.dow(g)]+'.</p><div class="seg gp" role="radiogroup" aria-label="Game plan">'+GPLAN.map(function(p,i){return '<button type="button" role="radio" aria-checked="'+(pick===i)+'" data-act="gp" data-g="'+g+'" data-v="'+i+'">'+esc(p)+'</button>'}).join('')+'</div></section>'}
   else if(dd===1){var m=S.gc[g]||0,n=0;GCHK.forEach(function(_,i){if(m&1<<i)n++});
