@@ -48,6 +48,7 @@ var EVD={
   walk:{l:1,t:'Easy movement feels better than sitting still, but research finds only small effects on recovery.',r:['vanhooren2018']},
   squat:{l:2,t:'Leg strength is strongly linked to sprint and jump ability in soccer players, and strength training is one of the best-supported ways to prevent sports injuries.',r:['wisloff2004','lauersen2014']},
   bbsquat:{l:2,t:'Squat strength is strongly linked to sprint and jump ability in elite players. Strength training also cuts sports injuries in large reviews.',r:['wisloff2004','lauersen2018']},
+  bench:{l:1,t:'General strength work. Strength training lowers injury rates across sports, but no soccer trial has tested the bench press on its own.',r:['lauersen2018']},
   legpress:{l:2,t:'Builds the same leg strength that links to sprinting and jumping, with less balance demand. Strength training lowers injury rates across sports.',r:['wisloff2004','lauersen2018']},
   legcurl:{l:1,t:'Strength training cuts injuries across sports, but for hamstrings specifically the Nordic curl has much stronger soccer evidence.',r:['lauersen2018','vandyk2019']},
   rdl:{l:2,t:'Hip-extension lifts like the Romanian deadlift (RDL) lengthen and grow the hamstring muscle most often torn when sprinting, which is thought to protect it.',r:['bourne2017','lauersen2018']},
