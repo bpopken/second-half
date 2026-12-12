@@ -1301,7 +1301,7 @@ function fgRecalc(day,k){
   if(why.length){day.fgr={g:g,v:src.v,why:why};day.adjusted=day.adjusted||1}
 }
 function fgPill(day,k){if(!fgOK(day,k))return '';var v=S.flags['fg:'+k];
-  return '<button type="button" class="gympill fgp'+(v?' on':'')+'" data-act="fgsheet" data-d="'+k+'" aria-haspopup="dialog">'+icon('dumbbell')+(v?'<span>Full gym</span><small>· '+(v==='i'?'Intense':'Light')+'</small>':'<span>Full gym today?</span>')+'</button>'}
+  return '<button type="button" class="fgpill'+(v?' on':'')+'" data-act="fgsheet" data-d="'+k+'" aria-haspopup="dialog">'+icon('dumbbell')+(v?'<span>Full gym</span><small>· '+(v==='i'?'Intense':'Light')+'</small>':'<span>Full gym today?</span>')+'</button>'}
 var FGN={bbsquat:'Back squat',bench:'Bench press',rdl:'Romanian deadlift',legcurl:'Leg curl',row:'Row',nordic:'Nordic curl'};
 function fgChips(L){return '<ul>'+L.filter(function(x){return x.ex!=='warmup'}).map(function(x){return '<li>'+esc(FGN[x.ex]||(EX[x.ex]||{}).n)+' '+esc(x.dose.replace(/, barbell$/,''))+'</li>'}).join('')+'</ul>'}
 function fgSheet(k){
