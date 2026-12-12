@@ -107,3 +107,35 @@ test('no repeats: the app never lists one exercise twice, with every add-on on',
     }
   } finally { await b.close(); }
 });
+
+// Ben, Dec 12 2026: a maintenance move that repeats one already in the day's plan stays, tagged "Extra dose".
+test('no repeats: maintenance moves already in the plan show an Extra dose tag', async () => {
+  const b = await launch();
+  try {
+    const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = watchErrors(pg);
+    await pg.clock.setFixedTime(new Date('2026-12-12T09:00:00'));
+    const st = {
+      v: 1, updated: Date.now() + 1e9,
+      profile: { name: 'T', mode: 'futsal', games: GS[2], days: 4, len: 35, equip: 'gym', age: '45', spots: [], apps: {} },
+      cyc: [{ n: 1, start: '2026-11-23', intensity: 0, focus: 'strength', light: 'plyo', plyo: 1 }],
+      flags: { since: '2026-11-23' },
+      mx: { knee: { on: 1, lvl: 1 } },
+    };
+    await pg.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(st)]);
+    await pg.goto(hookedApp());
+    await pg.waitForFunction(() => window.__sh && window.__sh.S && window.__sh.S.profile);
+    const r = await pg.evaluate(() => {
+      const d = window.__sh.plan('2026-12-12'), all = [];
+      d.sessions.forEach((s) => s.items.forEach((x) => all.push({ ex: x.ex, sid: s.id, extra: !!x.extra })));
+      return { role: d.role, all };
+    });
+    assert.equal(r.role, 'H');
+    assert.ok(r.all.some((x) => x.ex === 'split' && x.sid === 'H' && !x.extra), 'plan split squat untagged');
+    assert.ok(r.all.some((x) => x.ex === 'mxsplit' && x.extra), 'slow split squat tagged');
+    assert.ok(r.all.some((x) => x.ex === 'wallsit' && !x.extra), 'wall sit untagged');
+    const tags = await pg.$$eval('.ftag', (els) => els.map((e) => e.textContent.replace(/\u00a0/g, ' ').trim()));
+    assert.ok(tags.includes('Extra dose'), `tags on screen: ${tags}`);
+    assert.deepEqual(errors, []);
+  } finally { await b.close(); }
+});

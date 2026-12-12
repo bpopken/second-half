@@ -30,7 +30,7 @@ function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=alias
 function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},mx:{},mxp:{},run:{},yy:{},rp:{},last:'',updated:0}}
 var S=fresh();
 var APPS={str:['Strength','strength app or plan','Lifting and gym programs'],run:['Running','running app or plan','Runs, intervals and race plans'],ball:['Ball work','ball-skills app or plan','Touches, juggling and drills']};
-var APPF={H:'str',Hm:'str',mH:'str',mHm:'str',E:'run',mE:'run',S:'ball'};
+var APPF={H:'str',Hm:'str',mH:'str',mHm:'str',E:'run',mE:'run',Q:'run',S:'ball'};
 function cleanApps(a){var r={};if(a&&typeof a==='object')Object.keys(APPS).forEach(function(k){if(typeof a[k]==='string')r[k]=a[k].replace(/[\u0000-\u001f<>]/g,'').slice(0,24)});return r}
 function clean(o){
   var s=fresh();if(!o||typeof o!=='object')return s;
@@ -208,8 +208,11 @@ function weekGames(mon,k){
   if(L){g=L[0].g;L.forEach(function(x){if(!k||x.from<=k)g=x.g})}
   else if(weekly()){var best=null;Object.keys(S.profile.gw||{}).forEach(function(m){if(m<mon&&(!best||m>best))best=m});if(best){var b=gwSet(best);g=b[b.length-1].g}}
   return memo[key]=g||S.profile.games}
-function profAt(k){var key='pf'+k;if(memo[key])return memo[key];var mon=D.monday(k);
-  return memo[key]=Object.assign({},S.profile,{games:weekGames(mon,k),gprev:weekGames(D.add(mon,-7)),gnext:weekGames(D.add(mon,7))})}
+// The games a player usually has: the usual week, or for week-by-week players the latest week with games.
+function usualGames(mon){if(!weekly())return S.profile.games;var best=null;Object.keys(S.profile.gw||{}).forEach(function(m){var L=gwSet(m);if(m<mon&&L&&L[L.length-1].g.some(Boolean)&&(!best||m>best))best=m});return best?gwSet(best)[gwSet(best).length-1].g:S.profile.games}
+function profAt(k){var key='pf'+k;if(memo[key])return memo[key];var mon=D.monday(k),g=weekGames(mon,k),u=usualGames(mon);
+  // gz: a week with no games for someone who usually plays gets a game-pace session in its place
+  return memo[key]=Object.assign({},S.profile,{games:g,gprev:weekGames(D.add(mon,-7)),gnext:weekGames(D.add(mon,7)),usual:u,gz:!g.some(Boolean)&&(weekly()||u.some(Boolean))})}
 function gameType(k){return S.profile?weekGames(D.monday(k),k)[D.dow(k)]:null}
 function isGame(k){return !!gameType(k)}
 function lastGameBefore(k,maxBack){for(var i=1;i<=maxBack;i++){var g=D.add(k,-i);if(isGame(g))return g}return null}
@@ -253,6 +256,7 @@ function plan(k){
   if(day.run&&day.role==='X'){day.title=RUNTY[day.run.t].n;day.why=day.run.t==='rec'?'Two days after the game. Keep it very easy: this run just gets the blood moving.':day.run.t==='tempo'?'Your one tempo run this week. Comfortably hard in the middle, easy at both ends.':'No lifting today. An easy run builds the base that helps you recover between sprints.';
     day.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='walk')it.note='Legs heavy? Swap the run for this walk.'})})}
   D.dedupe(day);
+  markExtra(day);
   var list=[],seen={};
   day.sessions.forEach(function(s){s.items.forEach(function(it){
     if(it.tip)return;
@@ -275,6 +279,12 @@ var MXL={ach:{1:[['mxheel','3 × 15, both legs, 3 seconds up, 3 down'],['mxbent'
  knee:{1:[['wallsit','5 × 30 s holds, pain 3 or less'],['mxsplit','2 × 10 each leg, bodyweight, 3 down, 3 up']],2:[['mxsplit','3 × 10 each leg, 3 down, 3 up'],['wallsit','3 × 45 s']],3:[['mxsplit','3 × 8 each leg, holding weight'],['wallsit','3 × 45 s']],4:[['mxsplit','4 × 6 each leg, back foot on a bench, holding weight']]},
  heel:{1:[['towelraise','3 × 12, both legs, 3 up, 2 hold, 3 down']],2:[['towelraise','3 × 12 each leg']],3:[['towelraise','3 × 10 each leg, holding a backpack']],4:[['towelraise','4 × 8 each leg, heavier backpack']]}};
 var MXID={ach:'Ma',knee:'Mk',heel:'Mh'};
+/* Ben, Dec 12 2026: a maintenance move that repeats one already in the day's plan stays, tagged "Extra dose". */
+var MXSAME={mxsplit:'split',mxheel:'calf',mxbent:'calf',towelraise:'calf'};
+/* the tag rides with the last word of the name, so it never wraps to a line of its own */
+function xName(n){var w=String(n).split(' '),l=w.pop();return esc(w.join(' '))+(w.length?' ':'')+'<span class="xnw">'+esc(l)+'<span class="ftag">Extra\u00a0dose</span></span>'}
+function markExtra(day){var have={};day.sessions.forEach(function(s){if(!s.mx)s.items.forEach(function(x){if(x.ex)have[x.kx||x.ex]=1})});
+  day.sessions.forEach(function(s){if(s.mx)s.items.forEach(function(x){if(MXSAME[x.ex]&&have[MXSAME[x.ex]])x.extra=1})})}
 function mxOn(){return Object.keys(MXL).filter(function(k){return S.mx[k]&&S.mx[k].on})}
 function mxDays(k){var m=D.monday(k),out=[],last=null;for(var i=0;i<7&&out.length<3;i++){var d=D.add(m,i);if(isGame(d)||isGame(D.add(d,1)))continue;if(last&&D.diff(last,d)<2)continue;out.push(d);last=d}return out}
 function applyMx(day,k){var on=mxOn();if(!on.length||day.role==='G'||mxDays(k).indexOf(k)<0)return;
@@ -422,7 +432,7 @@ function place(sid,mon,t){
   var roles=D.template(profAt(t>mon?t:mon)).roles,occ={};
   Object.keys(S.moves).forEach(function(m){var v=S.moves[m];if(v.to)occ[v.to]=m.slice(11)});
   function role(k){return roles[D.dow(k)]}
-  function hard(k){if(k<mon||k>D.add(mon,6))return false;var r=role(k);if(k<t)return (r.k==='H'||r.k==='E')&&madeUp(k,r.k);return r.k==='H'||r.k==='E'||occ[k]==='H'||occ[k]==='E'}
+  function hard(k){if(k<mon||k>D.add(mon,6))return false;var r=role(k);if(k<t)return (r.k==='H'||r.k==='E')&&madeUp(k,r.k);return r.k==='H'||r.k==='E'||r.k==='Q'||occ[k]==='H'||occ[k]==='E'}
   var i,k,r;
   for(i=0;i<7;i++){k=D.add(mon,i);if(k<t||occ[k])continue;r=role(k);
     if(sid==='U'){if(['X','S','R'].indexOf(r.k)>=0)return {to:k,kind:'move',trim:false};continue}
@@ -466,7 +476,7 @@ function counts(){
     if(ex==='game:played'){c.games++;return}c.done++;
     var id=ex.split(':')[1]||'';id=id.split('#')[0];
     if(['nordic','copenhagen','calf'].indexOf(id)>=0)c.proof++;
-    if(['intervals','tempo','zone2','accel','shuttle'].indexOf(id)>=0)c.run++});
+    if(['intervals','tempo','zone2','accel','shuttle','fourx4'].indexOf(id)>=0)c.run++});
   c.checks=Object.keys(S.checks).length;
   return c;
 }
@@ -487,7 +497,7 @@ function earned(){
     if(ws.t&&ws.p>=.8){e.week=1;if(wi===2)e.peak=1;if(wi===3)e.deload=1}
     for(var i=0;i<7;i++){var k=D.add(m,i);if(k>t)break;var d=plan(k);if(!d)continue;var s=stat(k);
       if(S.log[k+'|game:played']===1)gw[m]=(gw[m]||0)+1;
-      if(['H','E','U','S','P','R'].indexOf(d.role)>=0&&s.t&&s.d&&s.d+s.s===s.t)e.day=1}
+      if(['H','E','Q','U','S','P','R'].indexOf(d.role)>=0&&s.t&&s.d&&s.d+s.s===s.t)e.day=1}
   }
   if(Object.keys(gw).some(function(m){return gw[m]>=2}))e.b2b=1;
   return e;
@@ -681,7 +691,7 @@ function itemRow(it,day){
   var v=S.log[it.key],x=EX[it.ex],cls=v===1?' done':v===2?' skip':'';
   return '<li class="item'+cls+'"><button type="button" class="open" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'" aria-label="Open '+esc(x.n)+' guide"></button>'+
     '<div class="th"><svg data-th="'+it.ex+'" aria-hidden="true"></svg></div>'+
-    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">'+(swInfo(it,it.key.split('|')[0]).easy?'Easier':'No equipment')+'</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(stChip(it.dose,it.ex)+tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
+    '<div class="it"><div class="nm">'+(it.extra?xName(it.nm||x.n):esc(it.nm||x.n))+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">'+(swInfo(it,it.key.split('|')[0]).easy?'Easier':'No equipment')+'</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(stChip(it.dose,it.ex)+tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
     '<button type="button" class="ck'+(v===2?' sk':'')+'" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+(v===1)+'" aria-label="'+esc(x.n)+(v===1?': done':v===2?': skipped':': mark done')+'"><i>'+IC.check+'</i></button>'+howTo(it).split('\u0001')[1]+'</li>';
 }
 function sessHTML(s,day){
@@ -755,7 +765,7 @@ function gwOpen(mon,i){if(!S.profile||!mon)return;var t=D.today();
   gwPaint(true)}
 function gwTap(i){if(!UI.gwd)return;if(D.add(UI.gwd.mon,i)<D.today())return;UI.gwd.g[i]=gNext(UI.gwd.g[i]);gwPaint()}
 function gwPaint(first){var G=UI.gwd,mon=G.mon,t=D.today(),nx=mon>t,y=first?0:panel.scrollTop;
-  var pf=Object.assign({},S.profile,{games:G.g,gprev:weekGames(D.add(mon,-7)),gnext:weekGames(D.add(mon,7))});
+  var ug=usualGames(mon),pf=Object.assign({},S.profile,{games:G.g,gprev:weekGames(D.add(mon,-7)),gnext:weekGames(D.add(mon,7)),usual:ug,gz:!G.g.some(Boolean)&&(weekly()||ug.some(Boolean))});
   var rows=D.DOW.map(function(dn,i){var k=D.add(mon,i),c=cycFor(k),d=null;
     if(c)d=k<t?plan(k):D.build(pf,c,k);
     var ld=d?Math.round(d.load):0;
@@ -775,7 +785,7 @@ function viewToday(){
   if(!day){return nav+'<div class="hero"><div><h1 class="disp">Before kickoff</h1><p class="why">Your plan started on '+esc(fmtDate(S.cyc[0].start,true))+'. Nothing to log here.</p></div></div>'}
   var st=stat(k),c=day.cyc,wk=day.wk;
   var chip=day.hs?'<span class="pill blue">Head start</span>':day.over?'<span class="pill orange">Cycle '+c.n+' complete</span>':'<span class="pill blue">Week '+(wk+1)+' of 4 · '+esc(day.phase.n)+'</span>';
-  var roleChip={G:'Game day',H:'Hard',E:'Engine',U:'Strength',S:'Skill',P:'Light',R:'Recover',X:day.run?'Easy':'Rest'}[day.role];
+  var roleChip={G:'Game day',H:'Hard',E:'Engine',Q:'Hard',U:'Strength',S:'Skill',P:'Light',R:'Recover',X:day.run?'Easy':'Rest'}[day.role];
   UI.mday=day.role==='G';
   if(day.role==='G'){
     var gn=Object.keys(S.log).filter(function(x){return S.log[x]===1&&/\|game:played$/.test(x)}).length+(S.log[k+'|game:played']===1?0:1);
@@ -927,7 +937,7 @@ function wrData(c){
     tot+=ws.t;dn+=ws.d;wk.push(ws)}
   Object.keys(S.log).forEach(function(key){if(S.log[key]!==1)return;var k=key.split('|')[0];if(k<c.start||k>end)return;var e=key.split('|')[1]||'';if(e==='game:played')return;
     var id=(e.split(':')[1]||'').split('#')[0];if(!id)return;(ex[id]=ex[id]||{})[k]=1;
-    if(['intervals','tempo','zone2','accel','shuttle','bikeeasy','biketempo','bikeint'].indexOf(id)>=0)runs++;
+    if(['intervals','tempo','zone2','accel','shuttle','bikeeasy','biketempo','bikeint','fourx4'].indexOf(id)>=0)runs++;
     if(['nordic','copenhagen','calf','balance','slstand','hopstick'].indexOf(id)>=0)proof++});
   var skip=['warmup','cooldown','walk','mobility','foamroll','wgs','heeltoe'],top=null,tn=0;
   Object.keys(ex).forEach(function(id){var n=Object.keys(ex[id]).length;if(skip.indexOf(id)<0&&EX[id]&&n>tn){tn=n;top=id}});
@@ -1120,15 +1130,15 @@ function recapCard(n){
 
 /* ---- REFUEL: plan the post-workout meal ---- */
 // Refuel is for game days and harder workout days only (Ben, Dec 11 2026): a game, leg day or a running
-// session. Not on upper body, primer, skill, recovery, rest or reset days, or easy and tempo runs.
+// session (including game-pace intervals in a week with no games). Not on upper body, primer, skill, recovery, rest or reset days, or easy and tempo runs.
 // A day the user adjusted with a load of their own follows that load (3 or more counts as hard).
 function fuelDay(day,k){if(!day)return false;if(day.role==='G')return true;
   var a=day.adj&&!day.adj.off?day.adj:null;if(a&&a.load!=null)return a.load>=3;
-  return day.sessions.some(function(s){return ['H','E','mH','mE'].indexOf(s.id)>=0&&!s.missed&&s.items.length})}
+  return day.sessions.some(function(s){return ['H','E','Q','mH','mE'].indexOf(s.id)>=0&&!s.missed&&s.items.length})}
 function fuelCard(day,k,st){
   if(!fuelDay(day,k))return '';var F=S.fuel[k]||{},P=FUEL[F.p],g=day.role==='G',played=S.log[k+'|game:played']===1;
   var after=g?played:(st.t&&st.d>0&&st.d+st.s>=st.t);
-  var carbs=g?'Add a second fist of carbs after a game.':day.role==='H'||day.role==='E'?'Hard day: include a fist of carbs.':'Lighter day: keep carbs to a small portion.';
+  var carbs=g?'Add a second fist of carbs after a game.':day.role==='H'||day.role==='E'||day.role==='Q'?'Hard day: include a fist of carbs.':'Lighter day: keep carbs to a small portion.';
   if(F.done)return '<div class="fuel done"><span class="fi" aria-hidden="true">'+IC.check+'</span><div><b>Refueled'+(P?': <span>'+esc(P.n)+'</span>':'')+'</b></div><button type="button" class="link xs" data-act="fuelundo" data-d="'+k+'">Undo</button></div>';
   if(after||UI.fuelOpen===k){
     return '<section class="fuel'+(after?' now':'')+'" aria-label="Refuel"><div class="fh"><span class="tk">'+(after?'Refuel now':'Plan your refuel')+'</span><h2>'+(after?(P?esc(P.n):'Pick your recovery meal'):'What will you eat after?')+'</h2>'+
@@ -1149,7 +1159,7 @@ var RUNORD=['rec','easy','tempo','int'],RUNVIA={run:'Run',bike:'Bike',walk:'Bris
 function runsWeek(k){var mon=D.monday(k),key='rw'+mon;if(memo[key])return memo[key];var c=cycFor(mon)||cycFor(k);if(!S.profile||!c)return null;var td=D.today();return memo[key]=D.runs(profAt(td>mon&&td<=D.add(mon,6)?td:mon),c,mon)}
 function runFor(k,day,r){
   if(!S.profile||day.role==='G'||k<(S.flags.since||''))return null;
-  if(day.sessions.some(function(s){return ['H','E','Hm','mH','mE','mHm'].indexOf(s.id)>=0}))return null;
+  if(day.sessions.some(function(s){return ['H','E','Q','Hm','mH','mE','mHm'].indexOf(s.id)>=0}))return null;
   var W=runsWeek(k),d=W&&W.days[D.dow(k)];if(!d)return null;
   var x={t:d.t,m:d.m,next:d.next,prev:d.prev,ph:W.ph};
   if(r&&r.lvl===2)return null;
@@ -1192,6 +1202,7 @@ function runMix(days,mon,t){
     var z=0;d.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='zone2'){var m=/^(\d+)/.exec(it.dose||'');if(m)z+=+m[1]}})});
     var L=S.run[k];
     if(d.role==='G'){h=60;cls='h';lab='Game';hardN++}
+    else if(d.role==='Q'){h=Math.min(60,(S.profile.len||35)*.7);cls='h';lab='4 × 4';hardN++}
     else if(d.role==='E'||d.sessions.some(function(s){return s.id==='E'||s.id==='mE'})){h=Math.min(60,(S.profile.len||35)*.5);cls='h';lab={futsal:'Sprints',small:'Engine',full:'Tempo'}[S.profile.mode];hardN++}
     else if(d.run||z){var m=(d.run?d.run.m:0)+z;easyP+=m;var dm=L?L.m:0;easyD+=dm;h=L?dm+z:m;cls=d.run&&d.run.t==='rec'?'r':'e';lab=d.run?(d.run.t==='tempo'?'Tempo':d.run.t==='rec'?'Recov.':'Easy'):'Easy';num=String(L?dm+z:m);if(d.run&&d.run.t==='tempo')cls='h'}
     else{h=2;lab={H:'Legs',U:'Upper',P:'Primer',R:'Walk',X:'Rest',S:'Skill'}[d.role]||''}
@@ -1289,7 +1300,7 @@ function cuGuess(k,text){
   var past={title:hit.map(function(x){return x[2]}).join(' + ').slice(0,40),load:load,mins:mins,items:hit.map(function(x){return {ex:x[1],name:x[2],dose:''}}),note:'Logged from what you typed: '+text+'.'};
   past.items[0].dose=mins+' min';
   var fut=[],legs=hit.some(function(x){return x[4]==='legs'})&&load>=3,back=hit.some(function(x){return x[4]==='back'})&&S.profile.spots.indexOf('back')>=0,today=D.today();
-  for(var i=0;i<=2;i++){var f=D.add(today,i);if(f<=k||D.diff(k,f)>2)continue;var d=plan(f);if(!d||['H','E'].indexOf(d.role)<0)continue;
+  for(var i=0;i<=2;i++){var f=D.add(today,i);if(f<=k||D.diff(k,f)>2)continue;var d=plan(f);if(!d||['H','E','Q'].indexOf(d.role)<0)continue;
     var o={date:f,why:'Trimmed after '+D.DOWL[D.dow(k)]+'’s '+past.title.toLowerCase()+'.',note:'You put real work in on '+D.DOWL[D.dow(k)]+', so this session loses its jumps and sprints and one set per lift.',drop:legs?['squatjump','linehops','pogo','skater','accel','shuttle','broadjump']:[],dose:{},swap:{}};
     if(back)o.swap.rdl={ex:'bridge',dose:'2 × 10 each leg',note:'Back-friendly swap.'};
     if(legs)d.list.forEach(function(it){var mm2=/^(\d+)( × .*)$/.exec(it.dose||'');if(mm2&&+mm2[1]>1&&it.ex!=='warmup')o.dose[it.ex]=(+mm2[1]-1)+mm2[2]});
@@ -1365,7 +1376,9 @@ function tParse(dose){
   var m=/(\d+)\s*×\s*(\d+)\s*s\b/.exec(dose),secs=0,rounds=1;
   // Sets of reps ("3 × 15, 3 seconds up") get no timer: the seconds there are the pace of each rep, not a hold.
   if(!m&&/\d+\s*×\s*\d+(?!\d)(?!\s*(?:s|sec|seconds?|min)\b)/.test(dose))return null;
+  var mm=!m&&/(\d+)\s*×\s*(\d+)\s*min\b/.exec(dose); // "4 × 4 min hard, 3 min easy jog": rounds of minutes
   if(m){rounds=+m[1];secs=+m[2]}
+  else if(mm){rounds=+mm[1];secs=+mm[2]*60}
   else if((m=/(\d+)\s*(?:to\s*\d+\s*)?s(?:ec|econds?)?\b/.exec(dose))&&!/min/.test(dose)){secs=+m[1]}
   else if((m=/(\d+)\s*(?:to\s*\d+\s*)?min\b/.exec(dose))){secs=+m[1]*60}
   else return null;
@@ -1378,7 +1391,8 @@ function tParse(dose){
    rest = distance reps: run the rep, tap, and the rest counts down (tempo runs, sprints, shuttles)
    else = plain holds and timed blocks, as before */
 var RESTX={tempo:1,accel:1,shuttle:1};
-function tRest(it){var m=/(\d+)\s*s(?:ec|econds?)?\s*(?:easy|walking rest|between)/.exec(it.dose||'')||/(\d+)\s*s(?:ec|econds?)?\s*(?:walking rest|between)/.exec(it.note||'')||/walk back (\d+)\s*s/i.exec(it.note||'');
+function tRest(it){var mn=/(\d+)\s*min\s*(?:easy|walking rest|between)/.exec(it.dose||'');if(mn&&+mn[1]>=1&&+mn[1]<=10)return +mn[1]*60;
+  var m=/(\d+)\s*s(?:ec|econds?)?\s*(?:easy|walking rest|between)/.exec(it.dose||'')||/(\d+)\s*s(?:ec|econds?)?\s*(?:walking rest|between)/.exec(it.note||'')||/walk back (\d+)\s*s/i.exec(it.note||'');
   return m&&+m[1]>=5&&+m[1]<=600?+m[1]:0}
 function tSpec(it){if(!it)return null;var P=tParse(it.dose);
   if(P&&P.rounds>1){var r=tRest(it);if(r)return {secs:P.secs,rounds:P.rounds,rest:r,kind:'wr'}}
@@ -1607,7 +1621,7 @@ function gymRender(dir){
   gym.innerHTML='<div class="gin"><div class="gtop"><button type="button" class="gx" data-act="gclose" aria-label="Close workout">×</button><div class="gseg" aria-hidden="true">'+seg+'</div><span class="gct">'+(GYM.i+1)+' / '+L.length+'</span></div>'+
     '<div class="gmain'+(dir?' in'+dir:'')+'"><div class="gfig"><svg data-fig="'+it.ex+'" aria-hidden="true"></svg>'+(v===1?'<span class="gdone">'+IC.check+' Done</span>':v===2?'<span class="gdone sk">Skipped</span>':'')+'</div>'+
     (ws?'<div class="gtx"><div class="wsk">Warm-up \u00b7 '+(GYM.sub+1)+' of '+WSUB.length+'</div><h2 class="disp">'+esc(ws.n)+'</h2><div class="gdose">'+esc(ws.d)+'</div>'+stChip(ws.d,'')+(ws.secs?wsTimer():'')+(ws.runs?'<div class="wruns" role="group" aria-label="Build-up runs">'+[0,1,2].map(function(r){var on=!!(GYM.runs||[])[r];return '<button type="button" class="'+(on?'d':'')+'" data-act="wsrun" data-v="'+r+'" aria-pressed="'+on+'">'+(r+1)+'<span>'+(on?'Done':'Tap after')+'</span></button>'}).join('')+'</div>':'')+'<p class="gcue">'+esc(ws.cue)+'</p>':
-    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+stChip(it.dose,it.ex)+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it))+(ws?'':wBox(it,GYM.k)+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
+    '<div class="gtx"><h2 class="disp">'+esc(it.nm||x.n)+'</h2><div class="gdose">'+esc(it.dose)+'</div>'+stChip(it.dose,it.ex)+(it.extra?'<div class="gxd"><span class="ftag">Extra dose</span></div>':'')+(it.note?'<p class="gnote">'+rich(it.note,it.ex)+'</p>':'')+body+tBig(it))+(ws?'':wBox(it,GYM.k)+'<div class="gsw">'+srtChip(it,GYM.k)+swBtn(it,GYM.k)+'</div>'+
     '<p class="gcue">'+rich(x.cue,it.ex)+'</p>')+
     '<details class="gsteps"><summary>How to do it</summary><ol>'+x.s.map(function(t){return '<li>'+rich(t,it.ex)+'</li>'}).join('')+'</ol><button type="button" class="link sm" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'">Full guide</button></details></div></div>'+
     '<div class="gfoot">'+(ws&&GYM.sub<WSUB.length-1?'<div class="gup">Up next · <b>'+esc(WSUB[GYM.sub+1].n)+'</b></div>':up?'<div class="gup">Up next · <b>'+esc(EX[up.ex].n)+'</b></div>':nd===L.length?'<div class="gup">All done. Nice work.</div>':'')+

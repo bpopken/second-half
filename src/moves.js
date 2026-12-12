@@ -215,7 +215,7 @@ var MOVES=(function(){
   M._gait=gait;M._off=off;
   M.test10=M.accel;M.test20=M.accel;M.mxheel=M.calf2;M.mxbent=M.calfbent;M.towelraise=M.calf2;M.mxsplit=M.split;M.test5105=M.shuttle;
   M.bwsquat=Object.assign({},M.squat,{gob:0});M.bprow=M.row;
-  M.heeltoe=M.walk;M.bikeeasy=M.bike;M.biketempo=M.bike;M.bikeint=M.bike;M.cooldown=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
+  M.heeltoe=M.walk;M.bikeeasy=M.bike;M.biketempo=M.bike;M.bikeint=M.bike;M.fourx4=M.tempo;M.cooldown=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
   M.slstand={hi:['nS','nT'],k:[
     {h:[120,101],t:3,fa:[121,177],ta:25,fb:[110,156],tb:50,ha:[96,120],hb:[144,120],d:900,hold:300},
     {h:[122,101],t:5,fa:[121,177],ta:25,fb:[112,154],tb:50,ha:[94,114],hb:[146,124],d:900,hold:300},
