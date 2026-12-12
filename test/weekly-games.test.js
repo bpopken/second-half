@@ -47,6 +47,35 @@ test('engine: looks across week edges when weeks differ', () => {
   assert.equal(E.template(prof({ games: [N, N, N, L, N, N, N], gprev: [N, N, N, N, N, N, L] })).roles[0].k, 'R');
 });
 
+test('engine: a week with no games gets one game-pace session, kept clear of hard days and games', () => {
+  const pats = [];
+  for (let m = 1; m < 3 ** 7; m++) { const g = []; let x = m; for (let i = 0; i < 7; i++) { g.push([N, L, P][x % 3]); x = Math.floor(x / 3); } pats.push(g); }
+  const empty = [N, N, N, N, N, N, N], cyc = { start: '2026-12-07', n: 1 };
+  let placed = 0;
+  for (const u of pats) for (const days of [2, 3, 4]) {
+    const p = prof({ games: empty, gprev: u, gnext: u, usual: u, gz: true, days });
+    const R = E.template(p).roles, q = R.findIndex((r) => r.k === 'Q');
+    assert.equal(R.filter((r) => r.k === 'Q').length <= 1, true);
+    if (q < 0) continue;
+    placed++;
+    assert.ok(R.some((r) => r.k === 'H'), 'leg day still fits');
+    assert.ok(R[q].prev >= 2 && R[q].next >= 2, 'not next to a game');
+    R.forEach((r, i) => { if (r.k === 'H' || r.k === 'E') assert.ok(Math.abs(i - q) >= 2, 'not next to leg day or sprints'); });
+    const run = E.runs(p, cyc, '2026-12-14');
+    assert.ok(!run.days[q + 1], 'no run the day after');
+    // Week 2 builds it; the deload week (week 4) rests instead.
+    assert.equal(E.build(p, cyc, E.add('2026-12-14', q)).title, 'Game-pace intervals');
+    assert.equal(E.build(p, cyc, E.add('2026-12-28', q)).role, 'X');
+  }
+  // Busy neighbouring weeks can leave no safe day; a one-game player always gets it.
+  assert.ok(placed > 3000, 'placed in most weeks: ' + placed);
+  for (let i = 0; i < 7; i++) for (const days of [2, 3, 4]) { const u = [N, N, N, N, N, N, N]; u[i] = L; assert.ok(E.template(prof({ games: [N, N, N, N, N, N, N], gprev: u, gnext: u, usual: u, gz: true, days })).roles.some((r) => r.k === 'Q'), 'one game on ' + i + ', ' + days + ' days'); }
+  // Players with no usual games are unchanged.
+  for (const days of [2, 3, 4]) assert.ok(!E.template(prof({ games: empty, days })).roles.some((r) => r.k === 'Q'));
+  // A usual league day is preferred when it is free.
+  assert.equal(E.template(prof({ games: empty, usual: [N, N, N, N, N, L, N], gprev: [N, N, N, N, N, L, N], gnext: [N, N, N, N, N, L, N], gz: true })).roles[5].k, 'Q');
+});
+
 // ---- screens ----
 let browser;
 test.before(async () => { browser = await launch(); });
@@ -176,6 +205,20 @@ for (const vp of WIDTHS) {
     assert.deepEqual(s.profile.games, [N, P, N, N, N, N, N], 'usual days unchanged');
     assert.deepEqual(s.profile.gw['2026-12-14'][0].g, [N, N, N, L, N, N, N]);
     assert.match(norm(await row.innerText()), /\(changed\)[\s\S]*League Thu/);
+    // No games at all next week: one game-pace session appears in its place.
+    await row.click(); await page.waitForTimeout(500);
+    await page.click('#panel [data-act=gwtap][data-i="3"]'); await page.click('#panel [data-act=gwtap][data-i="3"]'); // league -> pickup -> none
+    assert.match(norm(await page.locator('#panel .gwpv').innerText()), /Game-pace intervals/);
+    hits.push(...await layout(page, '#panel', 'no-games sheet'));
+    await page.click('#panel [data-act=gwsave]'); await page.waitForTimeout(600);
+    await page.locator('[data-act=tab][data-v=week]:visible').first().click(); await page.waitForTimeout(600);
+    await page.click('#view [data-act=week][data-v="1"]'); await page.waitForTimeout(700);
+    const qrow = page.locator('#view li.day', { hasText: 'Game-pace intervals' });
+    assert.equal(await qrow.count(), 1);
+    await qrow.locator('button').first().click(); await page.waitForTimeout(700);
+    assert.match(norm(await page.locator('#view .tday').innerText()), /Game-pace intervals/i);
+    hits.push(...await layout(page, '#view', 'game-pace day'));
+    await page.locator('[data-act=tab][data-v=today]:visible').first().click(); await page.waitForTimeout(600);
     // Keep usual days undoes it.
     await row.click(); await page.waitForTimeout(500);
     await page.click('#panel [data-act=gwkeep]'); await page.waitForTimeout(500);

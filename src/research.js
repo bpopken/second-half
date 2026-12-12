@@ -82,6 +82,7 @@ var EVD={
   biketempo:{l:1,t:'Repeated hard efforts train the stop-start demands of games. Bike versions are less studied in soccer than running ones.',r:['helgerud2001','broich2023']},
   bikeint:{l:1,t:'High-intensity intervals raise soccer fitness; the classic study used running. On a bike you get similar heart and lung work.',r:['helgerud2001','broich2023']},
   zone2:{l:1,t:'The strongest soccer evidence is for harder intervals, which the plan uses on other days.',r:['helgerud2001','milanovic2018']},
+  fourx4:{l:2,t:'In young elite players, twice-weekly 4 × 4 minute intervals for 8 weeks raised fitness and the distance covered in matches by about 20%.',r:['helgerud2001']},
   tempo:{l:2,t:'Hard aerobic work raised fitness and the distance players covered in matches by about 20%.',r:['helgerud2001']},
   intervals:{l:2,t:'Ball-based intervals and small-group play can deliver the same heart rates as running intervals, with ball touches built in.',r:['hoff2002','helgerud2001','hillhaas2011']},
   accel:{l:2,t:'In team-sport studies, both too little and too much top-speed running raised injury risk.',r:['malone2017','malone2017g']},
