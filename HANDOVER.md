@@ -46,8 +46,9 @@ One self-contained HTML file. Source lives in `src/`, and `build.py` inlines it 
 ## iPhone app (Capacitor)
 - Added Dec 12, 2026. Capacitor 9, Swift Package Manager, Xcode project in `ios/`. Bundle id `com.bpopken.secondhalf`.
 - `npm install`, then `npm run ios` builds, syncs and opens Xcode. Steps and details: `native/README.md`.
-- Native-only code lives in `native/native.js` and is injected into `www/` only; the root `index.html` stays the web build.
-- Local notifications plugin is installed with a test row in Menu. Real reminders are not built yet.
+- `python3 build.py --native` makes `www/` for the app: bundled fonts, Capacitor runtime, `native/native.js` and `native/native.css`. The root `index.html` stays the web build.
+- Stage 1 (Dec 12): Preferences backup of all app data, timer alerts on the lock screen, keep-awake, haptics, status bar, iOS share sheet, Dynamic Type, no bounce or zoom, privacy manifest, PostHog counts from the app too (`platform: ios app`).
+- Real reminders (what they say, when they fire) are not built yet.
 
 ## Privacy
 Health fields never leave the device: post-game check-ins, late-game legs, sit-to-rise, trouble spots, the "How games feel" answers, the ankle routine, maintenance add-ons and pain checks. Only the plan and training log sync to the private artifact database. The server copy of Ben's health fields was deleted on Dec 4, 2026. Backup files include everything and stay with the user.

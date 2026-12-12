@@ -12,7 +12,7 @@ const EVENTS = {
   weight_logged: ['ex'], speed_test_logged: ['test'], hype_card_opened: [], celebration_shown: ['kind'], cycle_recap_viewed: [],
   share_card_made: [], game_schedule_changed: [], settings_changed: ['setting'],
 };
-const COMMON = ['app_v', 'home', '$process_person_profile'];
+const COMMON = ['app_v', 'home', 'platform', '$process_person_profile'];
 // Words that would mean health or personal answers slipped into an event.
 const FORBIDDEN = /calves|knees|pain|sleep|"legs|feel_|achilles|"(lr|age|name|spots|mx|w|kg|lb|weight|r|e)":/i;
 

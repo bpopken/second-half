@@ -1,22 +1,38 @@
 # Second Half iPhone app (Capacitor)
 
-The iPhone app wraps the same web build that GitHub Pages and the Claude artifact serve.
-It uses Capacitor 9 with Swift Package Manager (no CocoaPods).
+The iPhone app wraps the same app that GitHub Pages and the Claude artifact serve.
+Capacitor 9, Swift Package Manager (no CocoaPods), Xcode project in `ios/`.
 
 ## How it fits together
-- `python3 build.py` makes the root `index.html` (Pages and the artifact). Unchanged.
-- `native/make-www.py` copies that build into `www/` and adds two scripts to its `<head>`:
-  the Capacitor runtime (`@capacitor/core`) and `native/native.js`.
-- `npx cap sync ios` copies `www/` into `ios/App/App/public` and links the plugins.
-- `native/native.js` only runs when Capacitor reports a native platform. In a browser it does nothing.
-  In the app it: counts the app as "on the Home Screen" (skips that onboarding step and hides that Menu row),
-  and adds a Test notification row to Menu, App and data.
-- `www/`, `ios/App/App/public` and `node_modules/` are build output and are not committed.
+- `python3 build.py` makes the root `index.html` (Pages and the artifact). Unchanged by the app work.
+- `python3 build.py --native` (what `npm run build` runs) also makes `www/index.html` for the app:
+  - Google Fonts are swapped for the bundled copies in `native/fonts/` (Barlow Condensed and Inter, SIL Open Font License).
+  - The Capacitor runtime, `native/native.css` and `native/native.js` are added to the `<head>`.
+- `npx cap sync ios` copies `www/` into the Xcode project and links the plugins.
+- `www/`, `ios/App/App/public`, the `symlinks` folder and `node_modules/` are build output and are not committed.
+
+## What the app adds (native/native.js, only when running as the iPhone app)
+- Storage: every localStorage write is mirrored to `@capacitor/preferences` (iOS UserDefaults, on the device).
+  If iOS ever clears web storage, the plan is put back from that copy on the next launch.
+- Timers: interval, rest and warm-up timers run on the real clock (`Date.now()`), and every upcoming end is
+  scheduled as a local notification, so alerts fire with the screen locked. Pausing cancels them.
+  While the app is open they stay silent, because the app plays its own chime.
+- Keep awake during a workout and the fitness test (`@capacitor-community/keep-awake`).
+- Haptics (`@capacitor/haptics`): heavy tap at interval changes, light tap when an exercise or set is logged, success buzz on a personal best.
+- Status bar text follows light and dark mode (`@capacitor/status-bar`).
+- Share and backup buttons use the iOS share sheet (`@capacitor/share` plus `@capacitor/filesystem` for files).
+- Dynamic Type: text scales with the iPhone text size setting (85% to 140%).
+- No rubber-band bounce, no double-tap zoom, no text selection on buttons, no link previews.
+- Menu: "Save to Home Screen" is hidden and a "Test notification" row is added.
+- Anonymous usage counts (PostHog) send from the app too, marked `platform: ios app`. Settings, Privacy turns them off.
+  Native HTTP (`CapacitorHttp`) carries them, so there is no browser cross-origin check. Nothing else leaves the phone.
+- `ios/App/App/PrivacyInfo.xcprivacy`: no tracking, no tracking domains; declares Product Interaction and an
+  anonymous install id (Device ID), not linked to the person, for Analytics; and UserDefaults use (reason CA92.1).
 
 ## Run it on your Mac
 Needs Xcode 27 or later and Node 24 or later.
 1. `git pull` on main, then `npm install` in the repo folder.
-2. `npm run ios`. This builds, syncs, and opens `ios/App/App.xcodeproj` in Xcode.
+2. `npm run ios`. This builds, syncs, and opens `ios/App/App.xcodeproj` in Xcode. The first open downloads the Swift packages.
 3. In Xcode, select the App target, Signing and Capabilities: pick your Team (your Apple ID works).
    Change the Bundle Identifier if Xcode says `com.bpopken.secondhalf` is taken.
 4. Pick your iPhone or a simulator at the top and press Run.
@@ -26,6 +42,6 @@ After any web change: `npm run ios:sync`, then Run again in Xcode.
 
 ## Notes
 - Local notifications need no Apple push certificate and no server. Push notifications would need both.
-- Data lives in the app's own storage (localStorage in WKWebView), separate from Safari and the Home Screen web app.
-  Move a plan over with Menu, Back up or restore.
-- The Claude artifact sync (db) and usage counts do not run in the app.
+- App data is separate from Safari and the Home Screen web app. Move a plan over with Menu, Back up or restore.
+- The Claude artifact sync (db) does not run in the app.
+- `native/fetch-fonts.py` refreshes the bundled fonts if the font list in `src/index.html` changes.

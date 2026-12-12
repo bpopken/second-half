@@ -3,11 +3,19 @@
   "appName": "Second Half",
   "webDir": "www",
   "ios": {
-    "contentInset": "never"
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": true
   },
   "plugins": {
     "LocalNotifications": {
       "iconColor": "#2448ff"
+    },
+    "StatusBar": {
+      "overlaysWebView": true
+    },
+    "CapacitorHttp": {
+      "enabled": true
     }
   }
 }

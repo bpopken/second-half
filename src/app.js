@@ -547,6 +547,7 @@ function mergeCQ(){var out=[],m=null;
   out.forEach(function(it,i){if(it.type==='achs'&&it.l.length===1&&it.lv==null)out[i]={type:'ach',a:it.l[0]}});
   CQ=out}
 function celebrate(items,k){
+  if(items.some(function(x){return x.type==='pb'}))nat('haptic',{k:'win'});
   (items||[]).forEach(function(x){if(x&&x.type)an('celebration_shown',{kind:AN_CEL[x.type]||'other'})});
   if(gymOn()&&!items.some(function(x){return x.type==='wk'})){CHELD=CHELD.concat(items);return}
   CQ=CQ.concat(items,CHELD);CHELD=[];mergeCQ();if(!CQ.length)return;
@@ -1223,7 +1224,7 @@ function runEasyWeek(k){var mon=D.monday(k),done=0,plan2=0;for(var i=0;i<7;i++){
     if(p){if(p.run)plan2+=p.run.m;p.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='zone2'){var m=/^(\d+)/.exec(it.dose||'');if(m){plan2+=+m[1];if(S.log[it.key]===1)done+=+m[1]}}})})}}
   return {done:done,plan:plan2}}
 var RT=null,rtI=0;
-function rtSecs(){return RT?Math.floor((RT.acc+(RT.run?performance.now()-RT.t0:0))/1000):0}
+function rtSecs(){return RT?Math.floor((RT.acc+(RT.run?Date.now()-RT.t0:0))/1000):0}
 function rtTick(){if(!RT||!RT.run){clearInterval(rtI);rtI=0;return}var s=rtSecs(),el=$('[data-rclk]');if(el)el.textContent=mmss(s);var b=$('.rclk i');if(b)b.style.width=Math.min(100,Math.round(s/(RT.m*60)*100))+'%';
   if(!RT.beeped&&s>=RT.m*60){RT.beeped=1;beep(880,.5);toast('That’s '+RT.m+' minutes. Nice work. Tap Done to log it.')}}
 function runLog(k,m,via){S.run[k]={m:Math.max(1,Math.min(300,Math.round(m))),via:RUNVIA[via]?via:'run'};save();bump()}
@@ -1560,13 +1561,22 @@ function tSpec(it){if(!it)return null;var P=tParse(it.dose);
   // tempo states its walk-back time; sprints and shuttles get the low end of the guide's 60 to 90 seconds
   var r2=tRest(it)||60;return {secs:r2,rounds:Math.min(+m[1],30),rest:r2,kind:'rest'}}
 var TM=null,tmI=0,actx=null;
+/* iPhone app hooks: plain window events. native/native.js listens in the app; nothing listens on the web. */
+function nat(t,d){try{window.dispatchEvent(new CustomEvent('sh:'+t,{detail:d||{}}))}catch(e){}}
+// every upcoming end of the running timer, so the app can schedule lock-screen alerts
+function tNat(){var T=TM;if(!T||!T.run||T.done){nat('timer',{id:'g'});return}
+  var it=itemByKey(T.key),L=[],t=T.end,ph=T.ph,r=T.round;
+  if(T.kind==='wr'){while(L.length<60){if(ph==='work'){if(r>=T.rounds){L.push({at:t,body:'Time. All '+T.rounds+' rounds done.'});break}L.push({at:t,body:'Walk. Round '+r+' of '+T.rounds+' done.'});ph='rest';t+=T.rest*1000}else{r++;L.push({at:t,body:'Go fast. Round '+r+' of '+T.rounds+'.'});ph='work';t+=T.secs*1000}}}
+  else if(T.kind==='rest')L.push({at:t,body:'Rest done. Go: rep '+(r+1)+'.'});
+  else L.push({at:t,body:r<T.rounds?'Round '+r+' done. Tap the timer for round '+(r+1)+'.':'Time. Tap Done when you are ready.'});
+  nat('timer',{id:'g',title:it&&it.nm||'Timer',at:L})}
 function mmss(n){n=Math.max(0,Math.ceil(n));return Math.floor(n/60)+':'+('0'+n%60).slice(-2)}
 function tState(key){return TM&&TM.key===key?TM:null}
-function tLeft(T){return T.run?(T.end-performance.now())/1000:T.left}
+function tLeft(T){return T.run?(T.end-Date.now())/1000:T.left}
 function tLabel(key,P){var T=tState(key);if(!T)return P.kind==='rest'?'▶ Rest '+mmss(P.rest)+' · '+P.rounds+' reps':'▶ '+mmss(P.secs)+(P.rounds>1?' · '+P.rounds+' rounds':'');
   if(P.kind&&!T.done){if(T.ph==='go')return '▶ Rep '+T.round+'/'+T.rounds;return (T.run?'⏸ ':'▶ ')+(T.ph==='rest'?'Rest ':'')+mmss(tLeft(T))+' · '+T.round+'/'+T.rounds}
   if(T.done)return '✓ Time'+(T.rounds>1?' · '+T.rounds+' rounds':'');
-  var left=T.run?(T.end-performance.now())/1000:T.left;
+  var left=T.run?(T.end-Date.now())/1000:T.left;
   return (T.run?'⏸ ':'▶ ')+mmss(left)+(T.rounds>1?' · '+T.round+'/'+T.rounds:'')}
 function tChip(it){if(!it.key)return '';var P=tSpec(it);if(!P)return '';var T=tState(it.key);
   return '<button type="button" class="tmr'+(T&&T.run?' run':'')+(T&&T.done?' fin':'')+'" data-act="tmr" data-k="'+esc(it.key)+'" data-tmr="'+esc(it.key)+'" aria-label="Timer">'+esc(tLabel(it.key,P))+'</button>'}
@@ -1644,22 +1654,25 @@ function tTap(key){
   alarmPrime();
   var it=itemByKey(key);if(!it)return;var P=tSpec(it);if(!P)return;
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
-  var T=tState(key),now=performance.now();
+  var T=tState(key),now=Date.now();
   if(!T||T.done){TM=T={key:key,kind:P.kind||'',secs:P.secs,rest:P.rest||0,rounds:P.rounds,round:1,ph:P.kind==='rest'?'go':'work',left:P.kind==='rest'?P.rest:P.secs,run:false,done:false,last3:4}}
   // distance reps: a tap on GO means the rep is done, so the rest starts (or, after the last rep, the exercise is done)
   if(T.kind==='rest'&&T.ph==='go'){
     if(T.round>=T.rounds){T.done=true;T.run=false;T.left=0;toast('All reps done. Tap Done when you are ready.');tPaint();return}
-    T.ph='rest';T.left=T.rest;T.last3=4;T.end=now+T.left*1000;T.run=true;beep(660,.12);tPaint();if(!tmI)tmI=setInterval(tTick,200);return}
+    T.ph='rest';T.left=T.rest;T.last3=4;T.end=now+T.left*1000;T.run=true;beep(660,.12);tPaint();tNat();if(!tmI)tmI=setInterval(tTick,200);return}
   if(T.run){T.left=Math.max(0,(T.end-now)/1000);T.run=false}
   else{T.end=now+T.left*1000;T.run=true;beep(660,.12)}
-  tPaint();if(!tmI)tmI=setInterval(tTick,200);
+  tPaint();tNat();if(!tmI)tmI=setInterval(tTick,200);
 }
 function tTick(){
   var T=TM;if(!T||!T.run){clearInterval(tmI);tmI=0;return}
-  var left=(T.end-performance.now())/1000;
+  var now=Date.now();
+  // phases that ended while the phone was locked: catch up quietly, then alarm once
+  while(T.kind==='wr'&&T.end<=now&&T.round<T.rounds&&T.end+(T.ph==='work'?T.rest:T.secs)*1000<=now){if(T.ph==='work'){T.ph='rest';T.left=T.rest}else{T.ph='work';T.round++;T.left=T.secs}T.end+=T.left*1000}
+  var left=(T.end-now)/1000;
   if(left<=3&&left>0&&Math.ceil(left)<T.last3){T.last3=Math.ceil(left);beep(880,.08)}
   if(left<=0){
-    alarm();try{navigator.vibrate&&navigator.vibrate([300,100,300,100,300])}catch(e){}
+    alarm();nat('haptic',{k:'turn'});try{navigator.vibrate&&navigator.vibrate([300,100,300,100,300])}catch(e){}
     if(T.kind==='wr'&&T.round<T.rounds){var nw=T.end;if(T.ph==='work'){T.ph='rest';T.left=T.rest}else{T.ph='work';T.round++;T.left=T.secs}T.end=nw+T.left*1000;T.last3=4;tPaint();return}
     if(T.kind==='rest'){T.round++;T.ph='go';T.run=false;T.left=T.rest;T.last3=4;toast('Rest done. Go: rep '+T.round+'.')}
     else if(T.round<T.rounds){T.round++;T.left=T.secs;T.run=false;T.last3=4;toast('Round '+(T.round-1)+' done. Tap the timer for round '+T.round+'.')}
@@ -1697,13 +1710,13 @@ var WSUB=[{n:'Easy jog',fig:'zone2',d:'3 min',secs:180,cue:'Easy, conversation p
 var WT2=null;
 function wsTimer(){var w=WSUB[GYM.sub||0],T=WT2&&WT2.i===GYM.sub&&WT2.key===GYM.key?WT2:null,left=T?T.left:w.secs,m=Math.floor(Math.ceil(left)/60),sec=Math.ceil(left)%60;
   return '<button type="button" class="gtmr'+(T&&T.run?' run':'')+(T&&T.done?' fin':'')+'" data-act="wstmr"><span class="gtd">'+m+':'+(sec<10?'0':'')+sec+'</span><span class="gts">'+(T&&T.done?'Time. Tap Next move.':T&&T.run?'Tap to pause':T&&left<w.secs?'Tap to resume':'Tap to start')+'</span><i style="width:'+Math.round((1-left/w.secs)*100)+'%"></i></button>'}
-function wsTick(){if(!WT2||!WT2.run)return;var now=performance.now();WT2.left=Math.max(0,WT2.left-(now-WT2.t)/1000);WT2.t=now;
-  if(WT2.left<=0){WT2.run=false;WT2.done=true;clearInterval(WT2.iv);try{alarm();navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}
+function wsTick(){if(!WT2||!WT2.run)return;var now=Date.now();WT2.left=Math.max(0,WT2.left-(now-WT2.t)/1000);WT2.t=now;
+  if(WT2.left<=0){WT2.run=false;WT2.done=true;clearInterval(WT2.iv);nat('haptic',{k:'turn'});try{alarm();navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}
   var b=gym&&$('[data-act="wstmr"]',gym);if(b&&WT2.i===GYM.sub)b.outerHTML=wsTimer()}
 function wsTap(){var w=WSUB[GYM.sub||0];if(!w.secs)return;
   if(!WT2||WT2.i!==GYM.sub||WT2.key!==GYM.key||WT2.done){if(WT2)clearInterval(WT2.iv);WT2={i:GYM.sub,key:GYM.key,left:w.secs,run:false}}
-  WT2.run=!WT2.run;WT2.t=performance.now();clearInterval(WT2.iv);if(WT2.run)WT2.iv=setInterval(wsTick,200);var b=$('[data-act="wstmr"]',gym);if(b)b.outerHTML=wsTimer()}
-function wsStop(){if(WT2){clearInterval(WT2.iv);WT2=null}}
+  WT2.run=!WT2.run;WT2.t=Date.now();clearInterval(WT2.iv);if(WT2.run)WT2.iv=setInterval(wsTick,200);nat('timer',WT2.run?{id:'w',title:w.n,at:[{at:WT2.t+WT2.left*1000,body:'Time. Tap Next move.'}]}:{id:'w'});var b=$('[data-act="wstmr"]',gym);if(b)b.outerHTML=wsTimer()}
+function wsStop(){if(WT2){clearInterval(WT2.iv);WT2=null;nat('timer',{id:'w'})}}
 
 /* ---- speed test: log 3 tries in the guide, plus a big-button stopwatch ---- */
 var TLIM={d10:[1.2,4.5,'1.95','10 m'],d20:[2.4,7,'3.40','20 m'],a5105:[3.5,9,'5.10','5-10-5']};
@@ -1753,6 +1766,7 @@ function openGym(k){
   GYM={k:k,i:first,last:document.activeElement};
   if(!gym){gym=document.createElement('div');gym.id='gym';gym.className='gym';gym.setAttribute('role','dialog');gym.setAttribute('aria-modal','true');gym.setAttribute('aria-label','Workout');document.body.appendChild(gym)}
   gym.hidden=false;document.body.style.overflow='hidden';requestAnimationFrame(function(){gym.classList.add('on')});
+  nat('awake',{id:'gym',on:true});
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){wake=w}).catch(function(){})}catch(e){}
   gymRender();
 }
@@ -1760,6 +1774,7 @@ function closeGym(){
   if(!gym||gym.hidden)return;
   gym.classList.remove('on');document.body.style.overflow='';
   try{if(wake){wake.release();wake=null}}catch(e){}
+  nat('awake',{id:'gym',on:false});
   FIG.unmountWithin(gym);setTimeout(function(){if(!gym.classList.contains('on')){gym.hidden=true;gym.innerHTML=''}},300);
   setTimeout(function(){if(CHELD.length&&!gymOn())celebrate([])},350);
   var y=scrollY;render();scrollTo(0,y);
@@ -2146,6 +2161,7 @@ function yyOpen(){if(!yyEl){yyEl=document.createElement('div');yyEl.className='s
   if(!sheet.hidden)closeSheet();var L=yySeq(),t=3000,ev=[];L.forEach(function(v,i){var leg=20/(v/3.6)*1000;ev.push({t:t,i:i,p:'out'},{t:t+leg,i:i,p:'back'},{t:t+2*leg,i:i,p:'rec'});t+=2*leg+10000});
   var c0=curCyc(),cap=tierOld()&&c0&&tierOf(c0)<5?TYY[tierOf(c0)]:0;
   YY={L:L,ev:ev,e:0,t0:0,iv:0,run:false,miss:0,done:0,ph:'ready',end:null,cap:cap};yyEl.hidden=false;
+  nat('awake',{id:'yy',on:true});
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){YY&&(YY.wake=w)}).catch(function(){})}catch(e){}
   yyPaint()}
 function yyBeep(p){var c=sfxCtx();if(!c)return;try{var t=c.currentTime;[0,p==='out'?.18:-1].forEach(function(o){if(o<0)return;var os=c.createOscillator(),g=c.createGain();os.type='square';os.frequency.value=p==='back'?880:p==='rec'?660:1046;os.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.5,t+o+.01);g.gain.exponentialRampToValueAtTime(.0001,t+o+.16);os.start(t+o);os.stop(t+o+.2)})}catch(e){}}
@@ -2164,7 +2180,7 @@ function yyPaint(){if(!YY)return;var v=YY.L[YY.i||0],i=YY.i||0,blk=0,cnt=0;for(v
   var lab=YY.ph==='count'?'Get set':YY.ph==='out'?'Run out':YY.ph==='back'?'Run back':'Recover';
   yyEl.innerHTML=top+'<div class="yyres"><span class="kick">'+lab+'</span><b class="yym">'+fmtM(YY.done*40)+'<small> m</small></b><p class="yysh">Shuttle '+blk+' of '+cnt+' at this speed · next beep in <span class="yycd">'+(YY.ph==='count'?3:'')+'</span> s</p>'+(YY.miss?'<p class="yywarn">One miss. Make the next line or the test ends.</p>':'')+'</div>'+
     '<button type="button" class="swbig" data-act="yymiss">Missed the line</button><button type="button" class="link yystop" data-act="yystop">I’m done, stop here</button>'}
-function yyClose(){if(YY){clearInterval(YY.iv);try{YY.wake&&YY.wake.release()}catch(e){}}YY=null;if(yyEl){yyEl.hidden=true;yyEl.textContent=''}if(UI.tab==='progress')render()}
+function yyClose(){nat('awake',{id:'yy',on:false});if(YY){clearInterval(YY.iv);try{YY.wake&&YY.wake.release()}catch(e){}}YY=null;if(yyEl){yyEl.hidden=true;yyEl.textContent=''}if(UI.tab==='progress')render()}
 function plyoDays(c){var n=0;for(var i=0;i<28;i++){var k=D.add(c.start,i);if(k>D.today())break;var d=plan(k);if(d&&d.list.some(function(it){return S.log[it.key]===1&&/Plyometrics level/.test(it.note)}))n++}return n}
 function cycleSheet(){
   var a=UI.cc,c=curCyc();
@@ -2205,6 +2221,7 @@ function toggle(key,val){
   var before=S.log[key];
   if(val===undefined)val=before===1?0:1;
   if(val)S.log[key]=val;else delete S.log[key];
+  if(val===1&&before!==1)nat('haptic',{k:'log'});
   var t=D.today();
   if(val===1&&new Date().getHours()<7)S.flags.early=1;
   if(val===1&&S.last&&D.diff(S.last,t)>=7)S.flags.comeback=1;
@@ -2263,7 +2280,7 @@ function updateRow(key){
   if(fbx){if(fh){w.innerHTML=fh;fbx.replaceWith(w.firstChild)}else fbx.remove()}else if(fh&&exd)exd.insertAdjacentHTML('beforeend',fh);
 }
 
-/* ---- Anonymous usage counts (PostHog). GitHub Pages copy only; the Claude artifact blocks outside calls.
+/* ---- Anonymous usage counts (PostHog). GitHub Pages copy and the iPhone app only; the Claude artifact blocks outside calls.
    Every event goes through an(): only the property names listed per event are kept, values must be short
    plain words or numbers. Never send health answers, ratings, weights, times, names or typed text. ---- */
 var AN_KEY='phc_rgSgQCa5xEvC56NWFDKNb8N9mdmZWU6XyGfXPsSFMWyh',AN_HOST='https://us.i.posthog.com',AN_SITE='bpopken.github.io',AN_V='2026-12-12';
@@ -2277,7 +2294,9 @@ var AN_SETOK=['days','len','mode','equip','focus','light','sched','sfx','snd'];
 var AN_ROLE={H:'leg day',U:'upper body',P:'primer',R:'recovery',X:'off day',G:'game'};
 var AN_CEL={ach:'achievement',achs:'achievement',level:'level up',week:'week complete',wk:'week complete',pb:'personal best',game:'game',tier:'tier up',yy:'fitness test'};
 function anArtifact(){return !!(window.claude&&window.claude.use)}
-function anCan(){return !anArtifact()&&(location.hostname===AN_SITE||window.__AN_FORCE===true)}
+// the iPhone app (Capacitor) counts too; Ben said yes on Dec 12 2026
+function anNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
+function anCan(){return !anArtifact()&&(location.hostname===AN_SITE||anNative()||window.__AN_FORCE===true)}
 function anOn(){try{return localStorage.getItem(AN_OFF)!=='0'}catch(e){return true}}
 function anLive(){return anCan()&&anOn()&&!UI.preview}
 function anId(){var id=null;try{id=localStorage.getItem(AN_ID)}catch(e){}
@@ -2285,7 +2304,7 @@ function anId(){var id=null;try{id=localStorage.getItem(AN_ID)}catch(e){}
 function anEx(id){return AN_EXOK.indexOf(id)>=0?id:'other'}
 function an(ev,props){try{
   if(!anLive())return;var keys=AN_EV[ev];if(!keys)return;
-  var P={app_v:AN_V,home:isStandalone(),$process_person_profile:false};
+  var P={app_v:AN_V,home:isStandalone(),platform:anNative()?'ios app':'web',$process_person_profile:false};
   keys.forEach(function(k){var v=props&&props[k];if(typeof v==='number'&&isFinite(v))P[k]=Math.round(v);else if(typeof v==='boolean')P[k]=v;else if(typeof v==='string'&&/^[a-z0-9 ]{1,24}$/i.test(v))P[k]=v});
   fetch(AN_HOST+'/i/v0/e/',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',keepalive:true,
     body:JSON.stringify({api_key:AN_KEY,event:ev,distinct_id:anId(),properties:P})}).catch(function(){});
@@ -2385,8 +2404,8 @@ document.addEventListener('click',function(e){
     case 'fuelclose':{UI.fuelOpen=null;var yf2=scrollY;render();scrollTo(0,yf2);break}
     case 'fuelpick':{var fk=el.getAttribute('data-d');S.fuel[fk]=Object.assign({},S.fuel[fk]||{},{p:el.getAttribute('data-v')});UI.fuelOpen=null;save();var yf3=scrollY;render();scrollTo(0,yf3);toast('Refuel plan set: '+FUEL[S.fuel[fk].p].n+'.');break}
     case 'fueldone':{var fk2=el.getAttribute('data-d');S.fuel[fk2]=Object.assign({},S.fuel[fk2]||{},{done:1});UI.fuelOpen=null;save();var yf4=scrollY;render();scrollTo(0,yf4);toast('Refueled. Nice work\u00a0today.');break}
-    case 'runstart':{var rk=el.getAttribute('data-d'),rd=plan(rk);if(!rd||!rd.run)break;RT={k:rk,m:rd.run.m,acc:0,t0:performance.now(),run:true};clearInterval(rtI);rtI=setInterval(rtTick,1000);var yr=scrollY;render();scrollTo(0,yr);break}
-    case 'runpause':{if(!RT)break;if(RT.run){RT.acc+=performance.now()-RT.t0;RT.run=false}else{RT.t0=performance.now();RT.run=true;clearInterval(rtI);rtI=setInterval(rtTick,1000)}var yr2=scrollY;render();scrollTo(0,yr2);break}
+    case 'runstart':{var rk=el.getAttribute('data-d'),rd=plan(rk);if(!rd||!rd.run)break;RT={k:rk,m:rd.run.m,acc:0,t0:Date.now(),run:true};clearInterval(rtI);rtI=setInterval(rtTick,1000);var yr=scrollY;render();scrollTo(0,yr);break}
+    case 'runpause':{if(!RT)break;if(RT.run){RT.acc+=Date.now()-RT.t0;RT.run=false}else{RT.t0=Date.now();RT.run=true;clearInterval(rtI);rtI=setInterval(rtTick,1000)}var yr2=scrollY;render();scrollTo(0,yr2);break}
     case 'runlog':{var rk2=el.getAttribute('data-d');if(!RT||RT.k!==rk2)break;var rm=Math.round(rtSecs()/60);RT=null;clearInterval(rtI);rtI=0;if(rm<1){toast('Under a minute, so nothing was logged.');render();break}runLog(rk2,rm,'run');var yr3=scrollY;render();scrollTo(0,yr3);toast(rm+' easy minutes logged.');break}
     case 'runapp':runSheet(el.getAttribute('data-d'));break;
     case 'runvia':{UI.runVia=el.getAttribute('data-v');Array.prototype.forEach.call(panel.querySelectorAll('[data-act=runvia]'),function(b){b.setAttribute('aria-checked',String(b===el))});break}
