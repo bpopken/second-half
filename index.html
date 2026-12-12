@@ -1725,6 +1725,7 @@ details.exfold{scroll-margin-top:76px}
 .cpeek svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 .gxd{margin-top:8px}.gxd .ftag{margin-left:0}
+.xnw{white-space:nowrap}
 
 </style>
 </head>
@@ -3202,6 +3203,8 @@ var MXL={ach:{1:[['mxheel','3 × 15, both legs, 3 seconds up, 3 down'],['mxbent'
 var MXID={ach:'Ma',knee:'Mk',heel:'Mh'};
 /* Ben, Dec 12 2026: a maintenance move that repeats one already in the day's plan stays, tagged "Extra dose". */
 var MXSAME={mxsplit:'split',mxheel:'calf',mxbent:'calf',towelraise:'calf'};
+/* the tag rides with the last word of the name, so it never wraps to a line of its own */
+function xName(n){var w=String(n).split(' '),l=w.pop();return esc(w.join(' '))+(w.length?' ':'')+'<span class="xnw">'+esc(l)+'<span class="ftag">Extra\u00a0dose</span></span>'}
 function markExtra(day){var have={};day.sessions.forEach(function(s){if(!s.mx)s.items.forEach(function(x){if(x.ex)have[x.kx||x.ex]=1})});
   day.sessions.forEach(function(s){if(s.mx)s.items.forEach(function(x){if(MXSAME[x.ex]&&have[MXSAME[x.ex]])x.extra=1})})}
 function mxOn(){return Object.keys(MXL).filter(function(k){return S.mx[k]&&S.mx[k].on})}
@@ -3610,7 +3613,7 @@ function itemRow(it,day){
   var v=S.log[it.key],x=EX[it.ex],cls=v===1?' done':v===2?' skip':'';
   return '<li class="item'+cls+'"><button type="button" class="open" data-act="ex" data-ex="'+it.ex+'" data-k="'+esc(it.key)+'" aria-label="Open '+esc(x.n)+' guide"></button>'+
     '<div class="th"><svg data-th="'+it.ex+'" aria-hidden="true"></svg></div>'+
-    '<div class="it"><div class="nm">'+esc(it.nm||x.n)+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">'+(swInfo(it,it.key.split('|')[0]).easy?'Easier':'No equipment')+'</span>':it.gym?'<span class="gtag">Gym</span>':it.extra?'<span class="ftag">Extra dose</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(stChip(it.dose,it.ex)+tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
+    '<div class="it"><div class="nm">'+(it.extra?xName(it.nm||x.n):esc(it.nm||x.n))+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">'+(swInfo(it,it.key.split('|')[0]).easy?'Easier':'No equipment')+'</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(stChip(it.dose,it.ex)+tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
     '<button type="button" class="ck'+(v===2?' sk':'')+'" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+(v===1)+'" aria-label="'+esc(x.n)+(v===1?': done':v===2?': skipped':': mark done')+'"><i>'+IC.check+'</i></button>'+howTo(it).split('\u0001')[1]+'</li>';
 }
 function sessHTML(s,day){

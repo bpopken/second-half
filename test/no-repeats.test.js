@@ -134,7 +134,7 @@ test('no repeats: maintenance moves already in the plan show an Extra dose tag',
     assert.ok(r.all.some((x) => x.ex === 'split' && x.sid === 'H' && !x.extra), 'plan split squat untagged');
     assert.ok(r.all.some((x) => x.ex === 'mxsplit' && x.extra), 'slow split squat tagged');
     assert.ok(r.all.some((x) => x.ex === 'wallsit' && !x.extra), 'wall sit untagged');
-    const tags = await pg.$$eval('.ftag', (els) => els.map((e) => e.textContent.trim()));
+    const tags = await pg.$$eval('.ftag', (els) => els.map((e) => e.textContent.replace(/\u00a0/g, ' ').trim()));
     assert.ok(tags.includes('Extra dose'), `tags on screen: ${tags}`);
     assert.deepEqual(errors, []);
   } finally { await b.close(); }
