@@ -3057,7 +3057,7 @@ function wBox(it,k,cls){
 function wRead(box){function num(sel){var el=$(sel,box);if(!el)return null;var v=parseFloat(String(el.value).replace(',','.'));return isFinite(v)?v:null}
   var on=$('.weff:not(.wsets) [aria-checked=true]',box),so=$('.wsets [aria-checked=true]',box),r=num('.rv');
   return {w:num('.wwv'),r:r!=null&&r>=1&&r<=100?Math.round(r):null,s:so?+so.getAttribute('data-v'):1,e:on?+on.getAttribute('data-v'):1,p:+box.getAttribute('data-p')||null,t:+box.getAttribute('data-t')||null,kind:box.getAttribute('data-kind')}}
-function logSave(ex,k,R){if(R.kind==='r'){if(R.r==null)return false;rSave(ex,k,R,R.e);return true}if(R.w==null)return false;wSave(ex,k,R.w,R.e,R);return true}
+function logSave(ex,k,R){if(R.kind==='r'){if(R.r==null)return false;rSave(ex,k,R,R.e);an('weight_logged',{ex:anEx(ex)});return true}if(R.w==null)return false;wSave(ex,k,R.w,R.e,R);an('weight_logged',{ex:anEx(ex)});return true}
 function nextLine(it,k){var kind=logKind(it),sr=doseSR(it.dose);if(!sr)return '';
   if(kind==='w')return '<p class="nxt">Hit '+sr.t+' reps on every set and the weight goes up next time out.</p>';
   var L=rToday(it.ex,k)||rLast(it.ex,k);return '<p class="nxt">'+(L&&rHit(L)?'Next time: aim for <b>'+(L.r+1)+' reps</b> a set.':'Hit '+sr.t+' on every set with control, then add one rep next time.')+'</p>'}
@@ -3436,6 +3436,7 @@ function mergeCQ(){var out=[],m=null;
   out.forEach(function(it,i){if(it.type==='achs'&&it.l.length===1&&it.lv==null)out[i]={type:'ach',a:it.l[0]}});
   CQ=out}
 function celebrate(items,k){
+  (items||[]).forEach(function(x){if(x&&x.type)an('celebration_shown',{kind:AN_CEL[x.type]||'other'})});
   if(gymOn()&&!items.some(function(x){return x.type==='wk'})){CHELD=CHELD.concat(items);return}
   CQ=CQ.concat(items,CHELD);CHELD=[];mergeCQ();if(!CQ.length)return;
   if(cel.hidden){celSound(CQ[0],k||D.today());celLast=document.activeElement;nextCel()}else celGo.textContent='Next'}
@@ -4468,7 +4469,7 @@ function tlogBox(id,key){var tt=TFIELD[id];if(!tt||!S.profile||!S.cyc.length)ret
 function tryPut(b,i,v){var n=+b.getAttribute('data-n'),sl=b.getAttribute('data-sl'),tt=b.getAttribute('data-test'),key=b.getAttribute('data-k'),id=b.getAttribute('data-id');
   var T=S.tests[n]=S.tests[n]||{},R=T[sl]=T[sl]||{},tr=(R['t_'+tt]||[null,null,null]).slice(0,3);while(tr.length<3)tr.push(null);
   var prev=R[tt];tr[i]=v==null?null:Math.round(v*100)/100;R['t_'+tt]=tr;var ok=tr.filter(function(z){return z!=null});
-  if(ok.length){R[tt]=Math.min.apply(null,ok);R.date=D.today();if(key){S.log[key]=1;S.last=D.today()}}else{delete R[tt];delete R['t_'+tt]}
+  if(ok.length){R[tt]=Math.min.apply(null,ok);R.date=D.today();if(key){S.log[key]=1;S.last=D.today()}if(v!=null)an('speed_test_logged',{test:tt})}else{delete R[tt];delete R['t_'+tt]}
   save();var L=TLIM[tt];
   if(R[tt]!=null&&R[tt]!==prev){var msg=L[3]+' best: '+R[tt].toFixed(2)+' s.';if(sl==='re'&&T.base&&T.base[tt]){var dd=T.base[tt]-R[tt];msg=L[3]+': '+Math.abs(dd).toFixed(2)+' s '+(dd>=0?'faster':'slower')+' than week 1.';if(dd>0&&(prev==null||R[tt]<prev))celebrate([{type:'pb',t:tt==='a5105'?'5-10-5':L[3]+' sprint',v:R[tt],d:dd}])}toast(msg);checkAch()}
   var st=panel.scrollTop;if(!sheet.hidden){exSheet(id,key||undefined);panel.scrollTop=st}
@@ -4709,6 +4710,7 @@ function viewSettings(){
   h+='<section class="set"><h2 class="disp">Training</h2>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+'</section>';
   h+='<section class="set"><h2 class="disp">Cycle</h2>'+field('Cycle '+c.n+', week '+Math.min(4,cw+1)+(cw>=4?' (finished)':''),'Started '+esc(fmtDate(c.start,true))+'.',
      '<div class="shacts" style="margin-top:0"><button type="button" class="btn ghost sm" data-act="restart">Restart cycle from this week</button>'+(cw>=2?'<button type="button" class="btn ghost sm" data-act="cycle">Cycle check-in</button>':'')+'</div>')+'</section>';
+  if(!anArtifact())h+='<section class="set"><h2 class="disp">Privacy</h2>'+field('Share anonymous usage','Second Half counts anonymous taps, like which screens you finish, to make the app better. It never sends your name, health answers, ratings, weights or times.',optList('an',anOn()?'1':'0',[['1','On','Anonymous taps only.'],['0','Off','Nothing is sent from this phone.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Data</h2>'+field('Erase everything','Removes your plan, check-offs and trophies from this device and your account.','<button type="button" class="btn ghost sm danger" data-act="erase">'+(UI.erase?'Tap again to erase everything':'Erase all data')+'</button>')+'</section>';
   h+='<div class="about"><p><b>Second Half</b> is training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor before you train through it.</p><p>Your progress saves to this device and, when you are signed in, syncs to your account.</p></div>';
   h+='<p class="setabout"><button type="button" class="bklink" data-act="mabout">About Second Half</button> \u00b7 <button type="button" class="bklink" data-act="mres">Research and studies</button></p>';
@@ -5010,9 +5012,66 @@ function updateRow(key){
   var fbx=$('#view .finbox'),fh=finBox(k,day),exd=$('#view details.exfold');
   if(fbx){if(fh){w.innerHTML=fh;fbx.replaceWith(w.firstChild)}else fbx.remove()}else if(fh&&exd)exd.insertAdjacentHTML('beforeend',fh);
 }
+
+/* ---- Anonymous usage counts (PostHog). GitHub Pages copy only; the Claude artifact blocks outside calls.
+   Every event goes through an(): only the property names listed per event are kept, values must be short
+   plain words or numbers. Never send health answers, ratings, weights, times, names or typed text. ---- */
+var AN_KEY='phc_rgSgQCa5xEvC56NWFDKNb8N9mdmZWU6XyGfXPsSFMWyh',AN_HOST='https://us.i.posthog.com',AN_SITE='bpopken.github.io',AN_V='2026-12-12';
+var AN_OFF='second-half-an',AN_ID='second-half-aid',anLast=0;
+var AN_EV={onboarding_started:[],onboarding_step_viewed:['step','n','phase','dir'],onboarding_completed:['start'],backup_restored:[],
+  app_opened:['days','cw'],tab_viewed:['tab'],workout_started:['dtype','cw'],workout_finished:['done','total'],own_plan_done:[],catchup_answered:['choice'],game_logged:[],checkin_completed:['kind'],
+  guide_opened:['ex'],gym_today_switched:['on'],weight_logged:['ex'],speed_test_logged:['test'],hype_card_opened:[],celebration_shown:['kind'],cycle_recap_viewed:[],share_card_made:[],game_schedule_changed:[],settings_changed:['setting']};
+// Exercise ids that may be sent. Maintenance, balance and sit-to-rise work (tied to trouble spots) is sent as "other".
+var AN_EXOK=['futsal','small','full','warmup','wgs','mobility','foamroll','appstr','apprun','appball','cooldown','walk','squat','bbsquat','legpress','legcurl','rdl','split','stepup','bridge','calf','nordic','copenhagen','pushup','bwsquat','bprow','row','plank','deadbug','snapdown','squatjump','skater','linehops','pogo','bikeeasy','biketempo','bikeint','zone2','tempo','accel','shuttle','intervals','shuffle','dribbling','touches','broadjump','test10','test20','test5105','wallpass'];
+var AN_SETOK=['days','len','mode','equip','focus','light','sched','sfx','snd'];
+var AN_ROLE={H:'leg day',U:'upper body',P:'primer',R:'recovery',X:'off day',G:'game'};
+var AN_CEL={ach:'achievement',achs:'achievement',level:'level up',week:'week complete',wk:'week complete',pb:'personal best',game:'game',tier:'tier up',yy:'fitness test'};
+function anArtifact(){return !!(window.claude&&window.claude.use)}
+function anCan(){return !anArtifact()&&(location.hostname===AN_SITE||window.__AN_FORCE===true)}
+function anOn(){try{return localStorage.getItem(AN_OFF)!=='0'}catch(e){return true}}
+function anLive(){return anCan()&&anOn()&&!UI.preview}
+function anId(){var id=null;try{id=localStorage.getItem(AN_ID)}catch(e){}
+  if(!id||!/^[a-z0-9-]{8,40}$/.test(id)){id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);try{localStorage.setItem(AN_ID,id)}catch(e){}}return id}
+function anEx(id){return AN_EXOK.indexOf(id)>=0?id:'other'}
+function an(ev,props){try{
+  if(!anLive())return;var keys=AN_EV[ev];if(!keys)return;
+  var P={app_v:AN_V,home:isStandalone(),$process_person_profile:false};
+  keys.forEach(function(k){var v=props&&props[k];if(typeof v==='number'&&isFinite(v))P[k]=Math.round(v);else if(typeof v==='boolean')P[k]=v;else if(typeof v==='string'&&/^[a-z0-9 ]{1,24}$/i.test(v))P[k]=v});
+  fetch(AN_HOST+'/i/v0/e/',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',keepalive:true,
+    body:JSON.stringify({api_key:AN_KEY,event:ev,distinct_id:anId(),properties:P})}).catch(function(){});
+}catch(e){}}
+function anOpen(){if(!S.profile||!anLive())return;var now=Date.now();if(now-anLast<18e5)return;anLast=now;
+  var c=curCyc(),t=D.today();an('app_opened',{days:S.flags.since?D.diff(S.flags.since,t):0,cw:c?Math.min(4,Math.floor(D.diff(c.start,t)/7)+1):0})}
+function anStep(){var st=STEPS[UI.step];if(UI.anSt===UI.step||st==='welcome')return;UI.anSt=UI.step;
+  var ph=PHASES.filter(function(x){return x[1].indexOf(st)>=0})[0];an('onboarding_step_viewed',{step:st,n:UI.step,phase:ph?ph[0]:'',dir:UI.dir<0?'back':'forward'})}
+function anClick(a,el){try{
+  if(!anLive())return;var g=function(n){return el.getAttribute(n)||''},later=function(f){setTimeout(function(){try{f()}catch(e){}},0)};
+  switch(a){
+    case 'tab':an('tab_viewed',{tab:g('data-v')});break;
+    case 'medit':case 'gear':an('tab_viewed',{tab:'settings'});break;
+    case 'gym':{var d=plan(g('data-d'));an('workout_started',{dtype:d&&AN_ROLE[d.role]||'other',cw:d&&d.wk!=null?d.wk+1:0});break}
+    case 'fingo':{var F=UI.fin;if(!F)break;later(function(){var L=gymItems(F.k);an('workout_finished',{done:L.filter(function(it){return S.log[it.key]===1}).length,total:L.length})});break}
+    case 'appdone':{var k1=g('data-k');if(S.log[k1]!==1)later(function(){if(S.log[k1]===1)an('own_plan_done')});break}
+    case 'ck':{if(!el.classList.contains('played'))break;var k2=g('data-k');if(S.log[k2]!==1)later(function(){if(S.log[k2]===1)an('game_logged')});break}
+    case 'cudid':an('catchup_answered',{choice:'did it'});break;
+    case 'cuskip':an('catchup_answered',{choice:'skipped'});break;
+    case 'cuother':an('catchup_answered',{choice:'something else'});break;
+    case 'cisend':an('checkin_completed',{kind:'post game'});break;
+    case 'ccgo':an('checkin_completed',{kind:'cycle'});break;
+    case 'ex':an('guide_opened',{ex:anEx(g('data-ex'))});break;
+    case 'gymday':{var k3=g('data-d');later(function(){an('gym_today_switched',{on:!!S.flags['gym:'+k3]})});break}
+    case 'hype':{if(g('data-lk'))break;var hk=g('data-d'),open0=UI.hypeK===hk?UI.hype:!S.flags['hx'+hk];if(!open0)an('hype_card_opened');break}
+    case 'wrap':an('cycle_recap_viewed');break;
+    case 'recapshare':an('share_card_made');break;
+    case 'gwsave':an('game_schedule_changed');break;
+    case 'bkyes':an('backup_restored');break;
+    case 'set':{var f=g('data-f');if(!UI.draft&&S.profile&&AN_SETOK.indexOf(f)>=0)an('settings_changed',{setting:f});break}
+  }
+}catch(e){}}
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
   var a=el.getAttribute('data-act');
+  anClick(a,el);
   switch(a){
     case 'tab':if(el.getAttribute('data-v')==='today'&&UI.tab==='today')UI.date=null;go(el.getAttribute('data-v'));break;
     case 'gear':go('settings');break;
@@ -5178,6 +5237,7 @@ function onSet(f,v){
   if(f==='sfx'){if(v==='on')delete S.flags.sfx;else S.flags.sfx=v;changed();if(v!=='off')setTimeout(function(){sfx('finish')},120);return}
   if(f==='snd'){if(v==='loud')delete S.flags.snd;else S.flags.snd=v;changed();if(v!=='off'){alarmPrime();setTimeout(alarm,150)}return}
   if(f==='ank'){if(v==='0')S.ank=Object.assign({},S.ank||{},{on:false});else S.ank={on:true,lvl:+v,since:D.today()};changed();return}
+  if(f==='an'){try{localStorage.setItem(AN_OFF,v==='0'?'0':'1')}catch(e){}var ya=scrollY;render();scrollTo(0,ya);return}
   if(f==='wl'){if(v==='1')S.flags.wl=1;else delete S.flags.wl;changed();return}
   if(f==='sched'){schedSet(v);return}
   if(f==='focus'||f==='light'||f==='plyo'){var cy=UI.draft||curCyc();cy[f]=f==='plyo'?+v:(v||null);if(cy.focus&&cy.light===cy.focus)cy.light=null;changed();return}
@@ -5353,6 +5413,7 @@ function phaseBar(st){
 }
 function renderSetup(){
   var el=$('#setup'),st=STEPS[UI.step],p=UI.draft,h='';
+  anStep();
   FIG.unmountWithin(el);
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
@@ -5403,8 +5464,10 @@ function renderSetup(){
 }
 function setupNext(dir){
   UI.dir=dir;
+  if(dir>0&&STEPS[UI.step]==='welcome')an('onboarding_started');
   if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
+    an('onboarding_completed',{start:UI.tmrw?'tomorrow':'today'});UI.anSt=null;
     var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(S.profile.sched==='weekly'){var m0=D.monday(D.today());S.profile.gw={};S.profile.gw[m0]=[{from:m0,g:S.profile.games.slice()}]}if(p.lr>=1&&p.lr<=7)S.flags['lr:0']=+p.lr;(p.mx||[]).forEach(function(sp){if(sp==='ank')S.ank={on:true,lvl:1,since:D.today(),side:p.ankSide||'R'};else if(MXL[sp])S.mx[sp]={on:true,lvl:1,good:0,since:D.today()}});if(p.ankSide&&!(p.mx||[]).length)S.ank={on:false,lvl:1,side:p.ankSide};FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});var d1=UI.tmrw?D.add(D.today(),1):D.today();S.cyc=[{n:1,start:firstMon(d1),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
     S.flags.since=d1;UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?d1:null;var tm=UI.tmrw;UI.tmrw=0;save();
     var go=document.createElement('div');go.className='gameon';go.setAttribute('role','status');go.innerHTML='<div><b>Game on</b><span>'+(tm?'Day 1 is tomorrow':hasHS()?'Head start today':'Week 1 starts now')+'</span></div>';document.body.appendChild(go);
@@ -5443,6 +5506,8 @@ $('#brand').innerHTML=MARK+'<span class="wm">Second Half</span>';
 $('#gear').innerHTML=IC.menu;
 render();
 setTimeout(checkAch,600);
+setTimeout(anOpen,1500);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)anOpen()});
 // refresh when the day rolls over or the tab comes back
 var dayK=D.today();
 setInterval(function(){if(D.today()!==dayK){dayK=D.today();bump();if(sheet.hidden&&!UI.draft)render()}},60000);
