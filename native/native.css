@@ -1,0 +1,6 @@
+/* Second Half iPhone app only (added by build.py --native). */
+html{overscroll-behavior:none;touch-action:manipulation}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+/* no accidental text selection or callouts on buttons and tabs; inputs stay editable */
+button,a,label,[data-act],[data-nact],[role=button],.tabs,.hnav,.top{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}

@@ -1,5 +1,5 @@
-// iPhone app (Capacitor) build: www/index.html made by native/make-www.py (Dec 12 2026).
-// Checks the native hooks stay off in a browser, and work when Capacitor reports iOS.
+// iPhone app (Capacitor) build: www/index.html made by `python3 build.py --native` (Dec 12 2026).
+// The native hooks stay off in a browser, and work when Capacitor reports iOS (mocked bridge).
 // Needs `npm install` (for @capacitor/core); skipped when it is missing.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -7,54 +7,103 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
-const { APP, KEY, launch, watchErrors, walkOnboarding } = require('./helpers');
+const { KEY, launch, watchErrors, walkOnboarding } = require('./helpers');
 
 const ROOT = path.join(__dirname, '..');
 const haveCore = fs.existsSync(path.join(ROOT, 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js'));
 const WWW = pathToFileURL(path.join(ROOT, 'www', 'index.html')).href;
 const VP = { width: 390, height: 844 };
+const skip = !haveCore && 'npm install first';
 
-// Pretend to be the iOS app: the bridge message handler plus a LocalNotifications plugin header.
-function nativeMock(perm) {
+// Pretend to be the iOS app: the bridge message handler plus plugin headers for every plugin we use.
+// Every native call lands in window.__calls. opts.perm sets the notification permission;
+// opts.prefs seeds the Preferences store (the on-device backup).
+function nativeMock(opts) {
   window.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
   window.__calls = [];
-  let state = perm;
+  let perm = opts.perm;
+  const prefs = Object.assign({}, opts.prefs || {});
+  window.__prefs = prefs;
+  const M = {
+    LocalNotifications: ['checkPermissions', 'requestPermissions', 'schedule', 'cancel'],
+    Preferences: ['get', 'set', 'remove', 'clear', 'keys'],
+    Haptics: ['impact', 'notification', 'vibrate'],
+    StatusBar: ['setStyle'],
+    Share: ['share'],
+    Filesystem: ['writeFile'],
+    KeepAwake: ['keepAwake', 'allowSleep'],
+  };
   window.Capacitor = {
-    PluginHeaders: [{ name: 'LocalNotifications', methods: ['checkPermissions', 'requestPermissions', 'schedule'].map((n) => ({ name: n, rtype: 'promise' })) }],
-    nativePromise(plugin, method, opts) {
-      window.__calls.push({ plugin, method, opts: JSON.parse(JSON.stringify(opts || {})) });
-      if (method === 'checkPermissions') return Promise.resolve({ display: state });
-      if (method === 'requestPermissions') { state = state === 'prompt' ? 'granted' : state; return Promise.resolve({ display: state }); }
-      return Promise.resolve({ notifications: [{ id: 9001 }] });
+    PluginHeaders: Object.keys(M).map((name) => ({ name, methods: M[name].map((n) => ({ name: n, rtype: 'promise' })) })),
+    nativePromise(plugin, method, o) {
+      o = JSON.parse(JSON.stringify(o || {}));
+      window.__calls.push({ plugin, method, opts: o });
+      if (plugin === 'LocalNotifications') {
+        if (method === 'checkPermissions') return Promise.resolve({ display: perm });
+        if (method === 'requestPermissions') { if (perm === 'prompt') perm = 'granted'; return Promise.resolve({ display: perm }); }
+      }
+      if (plugin === 'Preferences') {
+        if (method === 'keys') return Promise.resolve({ keys: Object.keys(prefs) });
+        if (method === 'get') return Promise.resolve({ value: o.key in prefs ? prefs[o.key] : null });
+        if (method === 'set') prefs[o.key] = o.value;
+        if (method === 'remove') delete prefs[o.key];
+      }
+      if (plugin === 'Filesystem') return Promise.resolve({ uri: 'file:///cache/' + o.path });
+      return Promise.resolve({});
     },
     nativeCallback() {},
   };
 }
+const calls = (page, plugin, method) => page.evaluate(([p, m]) => window.__calls.filter((c) => c.plugin === p && (!m || c.method === m)), [plugin, method]);
+
+// A seeded plan on a Friday running day (Dec 11 2026), so timers and the workout open fast.
+function state() {
+  return { v: 1, profile: { age: '45', apps: {}, days: 4, equip: 'gym', games: [null, 'league', 'pickup', null, null, null, null], len: 35, mode: 'futsal', name: '' },
+    cyc: [{ n: 1, start: '2026-12-07', intensity: 0, focus: 'strength', light: 'plyo', plyo: 1 }],
+    log: {}, checks: {}, over: {}, seen: {}, ach: {}, flags: { since: '2026-12-01', snd: 'off' }, moves: {}, tests: {}, gp: {}, gc: {}, adj: {}, wt: {}, fuel: {}, gl: {},
+    ank: {}, srt: {}, mt: {}, tomb: {}, addt: {}, mx: {}, mxp: {}, run: {}, yy: {}, last: '', updated: Date.now() };
+}
+function pinFriday() {
+  const off = new Date('2026-12-11T09:00:00').getTime() - Date.now(), R = Date;
+  class F extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }
+  window.Date = F;
+}
+async function seeded(opts) {
+  const ctx = await browser.newContext({ viewport: VP, reducedMotion: 'reduce' });
+  await ctx.addInitScript(pinFriday);
+  // the app sends anonymous counts when it runs as the iPhone app: answer them locally
+  await ctx.route('https://us.i.posthog.com/**', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' }, body: '{"status":1}' }));
+  if (opts.native) await ctx.addInitScript(nativeMock, opts.native);
+  if (opts.local !== false) {
+    await ctx.addInitScript(([k, s]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, s); sessionStorage.setItem('seeded', '1'); } }, [KEY, JSON.stringify(state())]);
+  }
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  return { ctx, page, errors };
+}
+async function openMenu(page) {
+  await page.click('#gear');
+  await page.waitForSelector('#panel .msheet');
+  await page.waitForTimeout(150);
+}
 
 let browser;
 test.before(async () => {
-  if (haveCore) execFileSync('python3', [path.join(ROOT, 'native', 'make-www.py')], { stdio: 'ignore' });
+  if (haveCore) execFileSync('python3', [path.join(ROOT, 'build.py'), '--native'], { stdio: 'ignore' });
   browser = await launch();
 });
 test.after(async () => { if (browser) await browser.close(); });
 
-async function openMenu(page) {
-  await page.click('#gear');
-  await page.waitForSelector('#panel .msheet');
-  await page.waitForTimeout(100);
-}
-
-test('web build has no native code (Pages and artifact unchanged)', async () => {
+test('web build has no native code or bundled-font swap (Pages and artifact unchanged)', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /SecondHalfNative|registerPlugin\(/, 'Root index.html must not carry the native hooks');
+  assert.match(html, /fonts\.googleapis\.com/, 'Pages keeps Google Fonts');
 });
 
-test('native build in a plain browser: hooks stay off, no errors', { skip: !haveCore && 'npm install first' }, async () => {
-  const ctx = await browser.newContext({ viewport: VP, reducedMotion: 'reduce' });
-  const page = await ctx.newPage();
-  const errors = watchErrors(page);
+test('native build in a plain browser: hooks stay off, no errors', { skip }, async () => {
+  const { ctx, page, errors } = await seeded({});
   await page.goto(WWW);
-  await walkOnboarding(page);
+  await page.waitForTimeout(1200);
   assert.equal(await page.evaluate(() => typeof window.SecondHalfNative), 'undefined');
   await openMenu(page);
   assert.equal(await page.locator('#panel [data-act="mhome"]').count(), 1, 'Save to Home Screen row stays on the web');
@@ -63,53 +112,148 @@ test('native build in a plain browser: hooks stay off, no errors', { skip: !have
   await ctx.close();
 });
 
-test('native build on iOS: test notification row schedules one notification', { skip: !haveCore && 'npm install first' }, async () => {
+// Ben's rule for the app: nothing leaves the phone except the anonymous PostHog counts, and none when they are switched off.
+async function outbound(analyticsOff) {
   const ctx = await browser.newContext({ viewport: VP, reducedMotion: 'reduce' });
-  await ctx.addInitScript(nativeMock, 'prompt');
+  await ctx.addInitScript(nativeMock, { perm: 'granted' });
+  if (analyticsOff) await ctx.addInitScript(() => localStorage.setItem('second-half-an', '0'));
+  const other = [], counts = [];
+  await ctx.route('**/*', (r) => {
+    const u = r.request().url();
+    if (/^(file|data|blob):/.test(u)) return r.continue();
+    if (u === 'https://us.i.posthog.com/i/v0/e/') { if (r.request().method() === 'POST') counts.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' }, body: '{"status":1}' }); }
+    other.push(u); return r.abort();
+  });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(WWW);
-  assert.equal(await page.evaluate(() => window.SecondHalfNative && window.SecondHalfNative.platform), 'ios');
   await walkOnboarding(page);
+  for (const v of ['week', 'progress', 'today']) {
+    const t = page.locator(`[data-act="tab"][data-v="${v}"]:visible`).first();
+    if (await t.count()) { await t.click(); await page.waitForTimeout(500); }
+  }
+  await openMenu(page);
+  await page.waitForTimeout(600);
+  const fonts = await page.evaluate(() => document.fonts.check('italic 900 40px "Barlow Condensed"') && document.fonts.check('600 16px Inter'));
+  await ctx.close();
+  return { other, counts, errors, fonts };
+}
+
+test('native build: no outbound requests except anonymous counts, bundled fonts', { skip }, async () => {
+  const r = await outbound(false);
+  assert.deepEqual(r.other, [], 'Outbound requests:\n' + r.other.join('\n'));
+  assert.ok(r.counts.length > 0, 'Anonymous counts send from the app');
+  assert.ok(r.counts.every((e) => e.properties.platform === 'ios app' && e.properties.$process_person_profile === false), 'Marked as the iPhone app, no person profile');
+  const ids = new Set(r.counts.map((e) => e.distinct_id));
+  assert.equal(ids.size, 1, 'One anonymous install id');
+  assert.ok(r.fonts, 'Bundled fonts loaded');
+  assert.deepEqual(r.errors, [], 'Console errors:\n' + r.errors.join('\n'));
+});
+
+test('native build: counts switched off means zero outbound requests', { skip }, async () => {
+  const r = await outbound(true);
+  assert.deepEqual(r.other, [], 'Outbound requests:\n' + r.other.join('\n'));
+  assert.equal(r.counts.length, 0, 'No counts when switched off');
+});
+
+test('native: Menu test notification asks permission once, then schedules one', { skip }, async () => {
+  const { ctx, page, errors } = await seeded({ native: { perm: 'prompt' } });
+  await page.goto(WWW);
+  await page.waitForTimeout(1200);
+  assert.equal(await page.evaluate(() => window.SecondHalfNative.platform), 'ios');
   await openMenu(page);
   assert.equal(await page.locator('#panel [data-act="mhome"]').count(), 0, 'No Save to Home Screen row in the app');
-  const row = page.locator('#panel [data-nact="ntest"]');
-  assert.equal(await row.count(), 1, 'Test notification row');
-  await row.click();
+  await page.click('#panel [data-nact="ntest"]');
   await page.waitForFunction(() => window.__calls.some((c) => c.method === 'schedule'));
-  const calls = await page.evaluate(() => window.__calls);
-  assert.deepEqual(calls.map((c) => c.method), ['checkPermissions', 'requestPermissions', 'schedule'], 'Asks permission once, then schedules');
-  const n = calls[2].opts.notifications;
-  assert.equal(n.length, 1);
-  assert.doesNotMatch(JSON.stringify(n), /\u2014/, 'No em dashes');
+  const ln = await calls(page, 'LocalNotifications');
+  assert.deepEqual(ln.map((c) => c.method), ['checkPermissions', 'requestPermissions', 'schedule']);
+  assert.equal(ln[2].opts.notifications.length, 1);
   await page.waitForFunction(() => /arrives/i.test(document.getElementById('toast').textContent));
   assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
   await ctx.close();
 });
 
-test('native build on iOS: denied permission shows how to turn it on, schedules nothing', { skip: !haveCore && 'npm install first' }, async () => {
-  const ctx = await browser.newContext({ viewport: VP, reducedMotion: 'reduce' });
-  await ctx.addInitScript(nativeMock, 'denied');
-  const page = await ctx.newPage();
+test('native: denied notifications show how to turn them on, nothing scheduled', { skip }, async () => {
+  const { ctx, page } = await seeded({ native: { perm: 'denied' } });
   await page.goto(WWW);
-  await walkOnboarding(page);
+  await page.waitForTimeout(1200);
   await openMenu(page);
   await page.click('#panel [data-nact="ntest"]');
   await page.waitForFunction(() => /Settings/.test(document.getElementById('toast').textContent));
-  assert.ok(!(await page.evaluate(() => window.__calls.some((c) => c.method === 'schedule' || c.method === 'requestPermissions'))));
+  assert.equal((await calls(page, 'LocalNotifications', 'schedule')).length, 0);
   await ctx.close();
 });
 
-test('native build keeps the plan in localStorage across a reload', { skip: !haveCore && 'npm install first' }, async () => {
-  const ctx = await browser.newContext({ viewport: VP, reducedMotion: 'reduce' });
-  await ctx.addInitScript(nativeMock, 'granted');
-  const page = await ctx.newPage();
+test('native: interval timer schedules every lock-screen alert, pause cancels them', { skip }, async () => {
+  const { ctx, page, errors } = await seeded({ native: { perm: 'granted' } });
   await page.goto(WWW);
-  await walkOnboarding(page);
-  const before = await page.evaluate((k) => localStorage.getItem(k), KEY);
-  assert.ok(before && JSON.parse(before).profile, 'Plan saved after onboarding');
-  await page.reload();
-  await page.waitForSelector('#app:not([hidden])');
-  assert.equal(await page.locator('#setup:not([hidden])').count(), 0, 'Opens on the plan, not onboarding');
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => document.querySelectorAll('#view details').forEach((d) => { d.open = true; }));
+  await page.evaluate(() => document.querySelector('#view [data-act=ex][data-ex=intervals][data-k]').click());
+  await page.waitForTimeout(800);
+  await page.locator('#panel .gtmr').click();
+  await page.waitForFunction(() => window.__calls.some((c) => c.method === 'schedule'));
+  const s = (await calls(page, 'LocalNotifications', 'schedule'))[0].opts.notifications;
+  assert.ok(s.length >= 3, 'Work, rest and final alerts: ' + s.length);
+  assert.ok(s.every((n) => n.foreground === false && n.title && n.body && !/\u2014/.test(n.body)), 'Silent while the app is open, no em dashes');
+  const at = s.map((n) => new Date(n.schedule.at).getTime());
+  assert.ok(at.every((t, i) => i === 0 || t > at[i - 1]), 'Alerts in time order');
+  assert.match(s[s.length - 1].body, /All \d+ rounds done/);
+  await page.locator('#panel .gtmr').click(); // pause
+  await page.waitForFunction(() => window.__calls.some((c) => c.method === 'cancel'));
+  const c = (await calls(page, 'LocalNotifications', 'cancel'))[0].opts.notifications.map((n) => n.id);
+  assert.deepEqual(c, s.map((n) => n.id), 'Pause cancels every pending alert');
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
+test('native: workout keeps the screen awake, checking off taps a haptic', { skip }, async () => {
+  const { ctx, page, errors } = await seeded({ native: { perm: 'granted' } });
+  await page.goto(WWW);
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => document.querySelectorAll('#view details').forEach((d) => { d.open = true; }));
+  await page.evaluate(() => document.querySelector('#view [data-act="ck"][data-k]').click());
+  await page.waitForTimeout(400);
+  assert.ok((await calls(page, 'Haptics', 'impact')).some((c) => c.opts.style === 'LIGHT'), 'Light haptic on check-off');
+  await page.evaluate(() => document.querySelector('#view [data-act="gym"]').click());
+  await page.waitForTimeout(600);
+  assert.equal((await calls(page, 'KeepAwake', 'keepAwake')).length, 1, 'Screen stays on in the workout');
+  await page.evaluate(() => document.querySelector('#gym [data-act="gclose"]').click());
+  await page.waitForTimeout(600);
+  assert.equal((await calls(page, 'KeepAwake', 'allowSleep')).length, 1, 'Screen can sleep again after the workout');
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
+test('native: plan is backed up to Preferences and restored if web storage is wiped', { skip }, async () => {
+  const a = await seeded({ native: { perm: 'granted' } });
+  await a.page.goto(WWW);
+  await a.page.waitForTimeout(1500);
+  const prefs = await a.page.evaluate(() => window.__prefs);
+  assert.ok(prefs[KEY] && JSON.parse(prefs[KEY]).profile, 'Plan copied to the on-device backup');
+  await a.ctx.close();
+  // New context: empty localStorage, backup holds the plan.
+  const b = await seeded({ native: { perm: 'granted', prefs }, local: false });
+  await b.page.goto(WWW);
+  await b.page.waitForFunction(() => window.SecondHalfNative && window.SecondHalfNative.store.ready || document.readyState === 'complete');
+  await b.page.waitForTimeout(2500);
+  const ls = await b.page.evaluate((k) => localStorage.getItem(k), KEY);
+  assert.ok(ls && JSON.parse(ls).profile, 'Plan restored into web storage');
+  assert.equal(await b.page.locator('#setup:not([hidden])').count(), 0, 'Opens on the plan, not onboarding');
+  const after = await b.page.evaluate(() => window.__prefs);
+  assert.equal(JSON.parse(after[KEY]).profile.mode, 'futsal', 'Backup not overwritten by a fresh start');
+  await b.ctx.close();
+});
+
+test('native: share uses the iOS share sheet, files go through the cache folder', { skip }, async () => {
+  const { ctx, page } = await seeded({ native: { perm: 'granted' } });
+  await page.goto(WWW);
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => navigator.share({ title: 'Backup', files: [new File(['{"a":1}'], 'second-half-backup.json', { type: 'application/json' })] }));
+  const w = await calls(page, 'Filesystem', 'writeFile');
+  assert.equal(w.length, 1);
+  assert.equal(w[0].opts.directory, 'CACHE');
+  const sh = await calls(page, 'Share', 'share');
+  assert.deepEqual(sh[0].opts.files, ['file:///cache/share/second-half-backup.json']);
   await ctx.close();
 });
