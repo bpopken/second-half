@@ -32,6 +32,7 @@ function nativeMock(opts) {
     Share: ['share'],
     Filesystem: ['writeFile'],
     KeepAwake: ['keepAwake', 'allowSleep'],
+    SecondHalfHealth: ['isAvailable', 'requestAuthorization', 'saveSoccerWorkout'],
   };
   window.Capacitor = {
     PluginHeaders: Object.keys(M).map((name) => ({ name, methods: M[name].map((n) => ({ name: n, rtype: 'promise' })) })),
@@ -49,6 +50,12 @@ function nativeMock(opts) {
         if (method === 'remove') delete prefs[o.key];
       }
       if (plugin === 'Filesystem') return Promise.resolve({ uri: 'file:///cache/' + o.path });
+      if (plugin === 'SecondHalfHealth') {
+        const h = opts.health || { available: true, authorized: false, granted: true };
+        if (method === 'isAvailable') return Promise.resolve({ available: h.available, authorized: h.authorized });
+        if (method === 'requestAuthorization') { h.authorized = h.granted; return Promise.resolve({ granted: h.granted }); }
+        if (method === 'saveSoccerWorkout') return Promise.resolve({ saved: true, kcal: 212.4 });
+      }
       return Promise.resolve({});
     },
     nativeCallback() {},
@@ -255,5 +262,56 @@ test('native: share uses the iOS share sheet, files go through the cache folder'
   assert.equal(w[0].opts.directory, 'CACHE');
   const sh = await calls(page, 'Share', 'share');
   assert.deepEqual(sh[0].opts.files, ['file:///cache/share/second-half-backup.json']);
+  await ctx.close();
+});
+
+async function finishToday(page) {
+  await page.evaluate(() => document.querySelectorAll('#view details').forEach((d) => { d.open = true; }));
+  await page.evaluate(() => document.querySelector('#view [data-act="sall"]').click());
+  await page.waitForTimeout(1500);
+}
+
+test('native: finishing a session saves one Soccer workout to Apple Health', { skip }, async () => {
+  const { ctx, page, errors } = await seeded({ native: { perm: 'granted' } });
+  await page.goto(WWW);
+  await page.waitForTimeout(1200);
+  await finishToday(page);
+  const auth = await calls(page, 'SecondHalfHealth', 'requestAuthorization');
+  assert.equal(auth.length, 1, 'Asks for Health access the first time');
+  const saves = await calls(page, 'SecondHalfHealth', 'saveSoccerWorkout');
+  assert.equal(saves.length, 1, 'One workout saved');
+  const o = saves[0].opts;
+  assert.equal(o.met, 3.5);
+  assert.ok(o.end > o.start, 'End after start');
+  assert.ok(o.end - o.start >= 5 * 60000 && o.end - o.start <= 4 * 3600000, 'A sensible length: ' + (o.end - o.start));
+  await page.waitForFunction(() => /Apple Health/.test(document.getElementById('toast').textContent));
+  assert.match(await page.locator('#toast').innerText(), /estimate/, 'Calories labeled as an estimate');
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
+test('native: Apple Health off in Menu means nothing is saved', { skip }, async () => {
+  const { ctx, page } = await seeded({ native: { perm: 'granted' } });
+  await page.goto(WWW);
+  await page.waitForTimeout(1200);
+  await openMenu(page);
+  const row = page.locator('#panel [data-nact="health"]');
+  assert.match(await row.innerText(), /On/);
+  await row.click();
+  assert.match(await row.innerText(), /Off/);
+  await page.evaluate(() => document.querySelector('#panel .bd, #sheet .bd') && document.querySelector('#sheet .bd').click());
+  await page.waitForTimeout(500);
+  await finishToday(page);
+  assert.equal((await calls(page, 'SecondHalfHealth', 'saveSoccerWorkout')).length, 0);
+  await ctx.close();
+});
+
+test('native: Health denied saves nothing and shows no error', { skip }, async () => {
+  const { ctx, page, errors } = await seeded({ native: { perm: 'granted', health: { available: true, authorized: false, granted: false } } });
+  await page.goto(WWW);
+  await page.waitForTimeout(1200);
+  await finishToday(page);
+  assert.equal((await calls(page, 'SecondHalfHealth', 'saveSoccerWorkout')).length, 0);
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
   await ctx.close();
 });

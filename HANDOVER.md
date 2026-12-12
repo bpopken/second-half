@@ -48,6 +48,7 @@ One self-contained HTML file. Source lives in `src/`, and `build.py` inlines it 
 - `npm install`, then `npm run ios` builds, syncs and opens Xcode. Steps and details: `native/README.md`.
 - `python3 build.py --native` makes `www/` for the app: bundled fonts, Capacitor runtime, `native/native.js` and `native/native.css`. The root `index.html` stays the web build.
 - Stage 1 (Dec 12): Preferences backup of all app data, timer alerts on the lock screen, keep-awake, haptics, status bar, iOS share sheet, Dynamic Type, no bounce or zoom, privacy manifest, PostHog counts from the app too (`platform: ios app`).
+- Stage 2 (Dec 12): finished sessions save to Apple Health as Soccer workouts (own Swift plugin, estimated calories, Menu on/off).
 - Real reminders (what they say, when they fire) are not built yet.
 
 ## Privacy
