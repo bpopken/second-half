@@ -1364,7 +1364,9 @@ function tParse(dose){
   var m=/(\d+)\s*×\s*(\d+)\s*s\b/.exec(dose),secs=0,rounds=1;
   // Sets of reps ("3 × 15, 3 seconds up") get no timer: the seconds there are the pace of each rep, not a hold.
   if(!m&&/\d+\s*×\s*\d+(?!\d)(?!\s*(?:s|sec|seconds?|min)\b)/.test(dose))return null;
+  var mm=!m&&/(\d+)\s*×\s*(\d+)\s*min\b/.exec(dose); // "4 × 4 min hard, 3 min easy jog": rounds of minutes
   if(m){rounds=+m[1];secs=+m[2]}
+  else if(mm){rounds=+mm[1];secs=+mm[2]*60}
   else if((m=/(\d+)\s*(?:to\s*\d+\s*)?s(?:ec|econds?)?\b/.exec(dose))&&!/min/.test(dose)){secs=+m[1]}
   else if((m=/(\d+)\s*(?:to\s*\d+\s*)?min\b/.exec(dose))){secs=+m[1]*60}
   else return null;
@@ -1377,7 +1379,8 @@ function tParse(dose){
    rest = distance reps: run the rep, tap, and the rest counts down (tempo runs, sprints, shuttles)
    else = plain holds and timed blocks, as before */
 var RESTX={tempo:1,accel:1,shuttle:1};
-function tRest(it){var m=/(\d+)\s*s(?:ec|econds?)?\s*(?:easy|walking rest|between)/.exec(it.dose||'')||/(\d+)\s*s(?:ec|econds?)?\s*(?:walking rest|between)/.exec(it.note||'')||/walk back (\d+)\s*s/i.exec(it.note||'');
+function tRest(it){var mn=/(\d+)\s*min\s*(?:easy|walking rest|between)/.exec(it.dose||'');if(mn&&+mn[1]>=1&&+mn[1]<=10)return +mn[1]*60;
+  var m=/(\d+)\s*s(?:ec|econds?)?\s*(?:easy|walking rest|between)/.exec(it.dose||'')||/(\d+)\s*s(?:ec|econds?)?\s*(?:walking rest|between)/.exec(it.note||'')||/walk back (\d+)\s*s/i.exec(it.note||'');
   return m&&+m[1]>=5&&+m[1]<=600?+m[1]:0}
 function tSpec(it){if(!it)return null;var P=tParse(it.dose);
   if(P&&P.rounds>1){var r=tRest(it);if(r)return {secs:P.secs,rounds:P.rounds,rest:r,kind:'wr'}}

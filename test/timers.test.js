@@ -101,5 +101,7 @@ test('more than 12 intervals count every round, and rep doses get no timer', asy
   assert.equal(await s('accel', '3 × 30 m build-ups', 'Walk back.'), null);
   assert.equal(await s('calf', '2 × 12 each leg', 'Slow down, 3 seconds.'), null);
   assert.deepEqual(await s('plank', '3 × 30 s'), { secs: 30, rounds: 3 });
+  // Game-pace intervals (no-games weeks): rounds of minutes with a jog between
+  assert.deepEqual(await s('fourx4', '4 × 4 min hard, 3 min easy jog between'), { secs: 240, rounds: 4, rest: 180, kind: 'wr' });
   await ctx.close();
 });
