@@ -33,6 +33,7 @@ function nativeMock(opts) {
     Filesystem: ['writeFile'],
     KeepAwake: ['keepAwake', 'allowSleep'],
     SecondHalfHealth: ['isAvailable', 'requestAuthorization', 'saveSoccerWorkout'],
+    SecondHalfActivity: ['timer', 'endTimer', 'setSummary', 'consumeAction'],
   };
   window.Capacitor = {
     PluginHeaders: Object.keys(M).map((name) => ({ name, methods: M[name].map((n) => ({ name: n, rtype: 'promise' })) })),
@@ -56,6 +57,7 @@ function nativeMock(opts) {
         if (method === 'requestAuthorization') { h.authorized = h.granted; return Promise.resolve({ granted: h.granted }); }
         if (method === 'saveSoccerWorkout') return Promise.resolve({ saved: true, kcal: 212.4 });
       }
+      if (plugin === 'SecondHalfActivity' && method === 'consumeAction') { const x = opts.siri || ''; opts.siri = ''; return Promise.resolve({ action: x }); }
       return Promise.resolve({});
     },
     nativeCallback() {},
@@ -314,4 +316,66 @@ test('native: Health denied saves nothing and shows no error', { skip }, async (
   assert.equal((await calls(page, 'SecondHalfHealth', 'saveSoccerWorkout')).length, 0);
   assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
   await ctx.close();
+});
+
+// Stage 3 (Ben's pick B): the Lock Screen timer follows the phase on screen, the widget gets a small summary, Siri actions work.
+test('native: Lock Screen timer starts with the interval, updates, and ends on pause', { skip }, async () => {
+  const { ctx, page, errors } = await seeded({ native: { perm: 'granted' } });
+  await page.goto(WWW);
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => document.querySelectorAll('#view details').forEach((d) => { d.open = true; }));
+  await page.evaluate(() => document.querySelector('#view [data-act=ex][data-ex=intervals][data-k]').click());
+  await page.waitForTimeout(800);
+  await page.locator('#panel .gtmr').click();
+  await page.waitForFunction(() => window.__calls.some((c) => c.plugin === 'SecondHalfActivity' && c.method === 'timer'));
+  const t = (await calls(page, 'SecondHalfActivity', 'timer'))[0].opts;
+  assert.match(t.kick, /^Fast \u00b7 round 1 of \d+$/, 'Kicker names the phase and round: ' + t.kick);
+  assert.match(t.short, /^R1\/\d+$/);
+  assert.match(t.sub, /^Next: \d+:\d\d walk$/, 'One line of guidance: ' + t.sub);
+  assert.ok(t.end - t.start >= 10000 && t.end - t.start <= 600000, 'One phase long: ' + (t.end - t.start));
+  assert.ok(t.title && !/\u2014/.test(t.kick + t.sub + t.title), 'Title set, no em dashes');
+  await page.locator('#panel .gtmr').click(); // pause
+  await page.waitForFunction(() => window.__calls.some((c) => c.plugin === 'SecondHalfActivity' && c.method === 'endTimer'));
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
+test('native: widget summary has streak, next session and week dots, and no health data', { skip }, async () => {
+  const { ctx, page, errors } = await seeded({ native: { perm: 'granted' } });
+  await page.goto(WWW);
+  await page.waitForFunction(() => window.__calls.some((c) => c.plugin === 'SecondHalfActivity' && c.method === 'setSummary'), null, { timeout: 5000 });
+  const all = await calls(page, 'SecondHalfActivity', 'setSummary');
+  const o = JSON.parse(all[all.length - 1].opts.json);
+  assert.deepEqual(Object.keys(o).sort(), ['next', 'streak', 'week'], 'Only streak, next and week: ' + Object.keys(o));
+  assert.equal(typeof o.streak, 'number');
+  assert.equal(o.week.length, 7);
+  assert.ok(o.week.every((x) => ['done', 'game', 'next', 'rest'].includes(x)), o.week.join());
+  assert.equal(o.week[1], 'game', 'Tuesday league game');
+  assert.equal(o.week[2], 'game', 'Wednesday pickup game');
+  assert.ok(o.next && o.next.title && o.next.day && o.next.mins > 0, JSON.stringify(o.next));
+  assert.ok(o.week.indexOf('next') >= 0 || !['Today', 'Friday', 'Saturday', 'Sunday'].includes(o.next.day), 'Next session marked in the dots');
+  assert.doesNotMatch(all[all.length - 1].opts.json, /weight|kg|kcal|pain|sleep|age/i, 'No health or body data in the widget');
+  const n = all.length;
+  await page.locator('[data-act="tab"][data-v="week"]:visible').first().click();
+  await page.waitForTimeout(800);
+  assert.equal((await calls(page, 'SecondHalfActivity', 'setSummary')).length, n, 'Not re-sent when nothing changed');
+  assert.deepEqual(errors, [], 'Console errors:\n' + errors.join('\n'));
+  await ctx.close();
+});
+
+test('native: Siri "Start my workout" opens the workout, "Log my session" logs today', { skip }, async () => {
+  let r = await seeded({ native: { perm: 'granted', siri: 'start' } });
+  await r.page.goto(WWW);
+  await r.page.waitForSelector('#gym:not([hidden])', { timeout: 5000 });
+  assert.deepEqual(r.errors, [], 'Console errors:\n' + r.errors.join('\n'));
+  await r.ctx.close();
+  r = await seeded({ native: { perm: 'granted', siri: 'log' } });
+  await r.page.goto(WWW);
+  await r.page.waitForFunction((k) => { const s = JSON.parse(localStorage.getItem(k) || '{}'); return Object.keys(s.log || {}).some((x) => x.startsWith('2026-12-11|')); }, KEY, { timeout: 5000 });
+  const log = await r.page.evaluate((k) => JSON.parse(localStorage.getItem(k)).log, KEY);
+  const today = Object.keys(log).filter((x) => x.startsWith('2026-12-11|'));
+  assert.ok(today.length >= 2 && today.every((x) => log[x] === 1), 'Every exercise today marked done: ' + today.length);
+  assert.equal((await r.page.evaluate(() => window.__calls.filter((c) => c.method === 'consumeAction').length)) >= 1, true);
+  assert.deepEqual(r.errors, [], 'Console errors:\n' + r.errors.join('\n'));
+  await r.ctx.close();
 });

@@ -26,6 +26,8 @@
 	<string>Second Half reads your latest body weight from Apple Health to estimate the calories of each training session. It stays on your iPhone.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Second Half saves each finished training session to Apple Health as a Soccer workout, with its start and end time and estimated calories.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
