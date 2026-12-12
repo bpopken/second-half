@@ -911,7 +911,7 @@ section.fuel.now .tk{color:#fff;opacity:.85}
 .gtmr i{position:absolute;left:0;bottom:0;height:5px;background:var(--blue);transition:width .2s linear}
 .gtmr.run{background:var(--blue);color:#fff}
 .gtmr.run i{background:#fff}
-.gtmr.fin{background:var(--ink);color:#fff}
+.gtmr.fin{background:var(--ink);color:var(--bg)}
 .item.nextup{animation:nextup 1.6s var(--ease)}
 @keyframes nextup{0%{box-shadow:inset 3px 0 0 var(--blue);background:var(--blue-soft)}100%{box-shadow:inset 3px 0 0 transparent;background:transparent}}
 @media (prefers-reduced-motion:reduce){.item.nextup{animation:none}}
@@ -1679,6 +1679,13 @@ details.exfold{scroll-margin-top:76px}
 .yystop{margin-top:14px;min-height:44px;color:inherit;text-decoration:underline}
 .yyx .swrow{width:100%}
 .yyx .swbig[data-act=yymiss]{width:100%;max-width:420px;aspect-ratio:auto;height:128px;border-radius:28px;font-size:40px;white-space:nowrap}
+/* work and rest timer (Dec 2026): kicker, round dots, black rest phase */
+.gtmr .gtk{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:2px 0 10px}
+.gtmr .gtr{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:260px;margin:12px 0 4px}
+.gtmr .gtr b{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;opacity:.55}
+.gtmr .gtr b.on{background:currentColor;opacity:1}
+.gtmr.rest{background:var(--ink);color:var(--bg)}
+.gtmr.rest i{background:var(--bg)}
 /* ---- weight and reps logging (Dec 2026) ---- */
 .wbox .wrow{grid-template-columns:52px minmax(0,1fr) 52px}
 .wbox .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -1693,3 +1700,9 @@ details.exfold{scroll-margin-top:76px}
 .wsets button{min-width:40px;padding:0 12px}
 .nxt{margin-top:12px;font-size:13.5px;color:var(--ink2);line-height:1.45}
 .nxt b{color:var(--blue-ink)}
+
+/* tactic cards: a small locked card peeks in the corner instead of the "new card" line (Ben picked B, Dec 11 2026) */
+.hype.pk{position:relative;padding-bottom:22px}
+.hype.pk .hq{padding-right:44px}
+.cpeek{position:absolute;right:16px;bottom:14px;width:30px;height:40px;border-radius:6px;display:grid;place-items:center;background:var(--blue-soft);box-shadow:inset 0 0 0 1.5px rgba(36,72,255,.28);color:var(--blue);transform:rotate(8deg)}
+.cpeek svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
