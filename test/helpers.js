@@ -124,6 +124,10 @@ async function walkOnboarding(page, onStep) {
     const name = await page.evaluate(() => (document.querySelector('#setup h1') || {}).textContent || '');
     if (/Building your plan/i.test(name)) { await page.waitForTimeout(3300); continue; }
     for (const sel of CHOICES[stepKey(name)] || []) await page.click('#setup ' + sel);
+    if (stepKey(name) === 'heart') {
+      const n = await page.locator('#setup [data-f^="hq"][data-v="0"]').count();
+      for (let i = 0; i < n; i++) await page.locator('#setup [data-f^="hq"][data-v="0"]').nth(i).click();
+    }
     if (stepKey(name) === 'feel') {
       const groups = await page.locator('#setup .fq').count();
       for (let i = 0; i < groups; i++) await page.locator('#setup .fq').nth(i).locator('button').nth(2).click();
@@ -142,6 +146,7 @@ function stepKey(h1) {
   if (/What do you play/i.test(h1)) return 'mode';
   if (/When are your games/i.test(h1)) return 'games';
   if (/A bit about your body/i.test(h1)) return 'body';
+  if (/Heart check/i.test(h1)) return 'heart';
   if (/Rate yourself/i.test(h1)) return 'rate';
   if (/How do games feel/i.test(h1)) return 'feel';
   return '';
@@ -154,7 +159,7 @@ function hookedApp() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const i = html.lastIndexOf('\n})();');
   if (i < 0) throw new Error('app wrapper not found');
-  const hook = "\nwindow.__sh={get S(){return S},UI:UI,D:D,plan:plan,render:render,go:go,menuSheet:menuSheet,uncSheet:uncSheet,resSheet:resSheet,aboutSheet:aboutSheet,homeSheet:homeSheet,bkSheet:bkSheet,testSheet:testSheet,cycleSheet:cycleSheet,wSheet:wSheet,srtSheet:srtSheet,appSheet:appSheet,finSheet:finSheet,closeSheet:closeSheet,celebrate:celebrate,wrOpen:wrOpen,ACH:ACH,LEVELS:LEVELS,openGym:typeof openGym!=='undefined'?openGym:null,GYM:typeof GYM!=='undefined'?GYM:null,gymRender:typeof gymRender!=='undefined'?gymRender:null,wSug:typeof wSug!=='undefined'?wSug:null,rSug:typeof rSug!=='undefined'?rSug:null,logKind:typeof logKind!=='undefined'?logKind:null};";
+  const hook = "\nwindow.__sh={get S(){return S},UI:UI,D:D,plan:plan,render:render,go:go,menuSheet:menuSheet,uncSheet:uncSheet,resSheet:resSheet,aboutSheet:aboutSheet,homeSheet:homeSheet,bkSheet:bkSheet,testSheet:testSheet,cycleSheet:cycleSheet,wSheet:wSheet,srtSheet:srtSheet,appSheet:appSheet,finSheet:finSheet,closeSheet:closeSheet,celebrate:celebrate,wrOpen:wrOpen,ACH:ACH,LEVELS:LEVELS,openGym:typeof openGym!=='undefined'?openGym:null,GYM:typeof GYM!=='undefined'?GYM:null,gymRender:typeof gymRender!=='undefined'?gymRender:null,wSug:typeof wSug!=='undefined'?wSug:null,rSug:typeof rSug!=='undefined'?rSug:null,stripHealth:typeof stripHealth!=='undefined'?stripHealth:null,stopSheet:typeof stopSheet!=='undefined'?stopSheet:null,heartSheet:typeof heartSheet!=='undefined'?heartSheet:null,logKind:typeof logKind!=='undefined'?logKind:null};";
   const out = path.join(os.tmpdir(), 'second-half-hooked.html');
   fs.writeFileSync(out, html.slice(0, i) + hook + html.slice(i));
   return pathToFileURL(out).href;

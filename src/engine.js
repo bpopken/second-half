@@ -112,9 +112,11 @@ var ENG=(function(){
     if(!mini){
       items.push(warm(c));
       if(c.wk===0||c.wk===3){
-        var re=c.wk===3;
-        items.push(it('test20','Best of 3',re?'Retest: same surface, same start, same timing method as week 1.':'Your baseline. Full rest, about 2 minutes, between tries.'));
-        items.push(it('test5105','Best of 2 each way',re?'Retest: same cones, same timing method.':'Your baseline. Walk back and rest fully.'));
+        var re=c.wk===3,o45=c.age==='45'||c.age==='50';
+        // Safety review Dec 2026: two near-top-speed build-ups right before the all-out tries; fewer tries for 40+.
+        items.push(it('accel','2'+X+'30 m at 90%','Last build-ups before the tests. Walk back, then rest 2 minutes.'));
+        items.push(it('test20',o45?'Best of 2':'Best of 3',re?'Retest: same surface, same start, same timing method as week 1.':'Your baseline. Full rest, about 2 minutes, between tries.'));
+        items.push(it('test5105',o45?'1 each way':'Best of 2 each way',re?'Retest: same cones, same timing method.':'Your baseline. Walk back and rest fully.'));
         items[items.length-1].test='a5105';items[items.length-2].test='d20';
       }
       if(c.focus==='plyo'){items=items.concat(plyoBlock(c,'main'))}else{
@@ -124,7 +126,7 @@ var ENG=(function(){
       if(gentle)pw=pw.map(function(e){return e==='squatjump'?'pogo':e});
       if(has(c,'calves'))pw=pw.map(function(e){return e==='linehops'||e==='pogo'?'snapdown2':e});
       pw=pw.filter(function(e){return e!=='snapdown2'});
-      var pr=[4,5,5,3][c.ph]-(c.age==='50'?1:0),ps=c.ph===3?1:2;
+      var pr=[4,5,5,3][c.ph]-(c.age==='50'||c.age==='45'?1:0),ps=c.ph===3?1:2;
       var pd=function(e){return ps+X+(e==='skater'?pr+' each way':e==='linehops'?'10 s':e==='pogo'?'15':pr)};
       if(pw[0])items.push(it(pw[0],pd(pw[0])));
       if(c.len>=35&&pw[1])items.push(it(pw[1],pd(pw[1])));}
@@ -155,7 +157,7 @@ var ENG=(function(){
     return items;
   }
   function engine(c){
-    var items=[warm(c)],I=c.I,f=c.focus==='engine'?2:0,rest50=c.age==='50'?15:0;
+    var items=[warm(c)],I=c.I,f=c.focus==='engine'?2:0,rest50=c.age==='50'?15:c.age==='45'?10:0;
     if(c.mode==='full'){
       var n=[8,10,12,6][c.ph]+I*2+f-(c.len===20?4:0)+tierRep(c);
       items.push(it('tempo',Math.max(4,n)+X+'100 m','Walk back '+(40+rest50-(I>0?10:0))+' s between reps.'));

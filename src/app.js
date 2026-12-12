@@ -27,8 +27,13 @@ function stChip(dose,ex){var m=/(\d+) m\b/.exec(dose||'');if(!m)return '';var n=
 function rich(t,self){return esc(t).replace(ARE,function(all,pre,m){var id=aliasId(m);if(!id||id===self||!EX[id])return all;return pre+'<button type="button" class="xm" data-act="ex" data-ex="'+id+'">'+m+'</button>'})}
 
 /* ---- state ---- */
-function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},mx:{},mxp:{},run:{},yy:{},rp:{},last:'',updated:0}}
+function fresh(){return {v:1,profile:null,cyc:[],log:{},checks:{},over:{},seen:{},ach:{},flags:{},moves:{},tests:{},gp:{},gc:{},adj:{},wt:{},fuel:{},gl:{},ank:{},srt:{},mt:{},tomb:{},addt:{},mx:{},mxp:{},run:{},yy:{},rp:{},heart:{},ret:{},last:'',updated:0}}
 var S=fresh();
+/* Safety review (Dec 2026): heart check (PAR-Q+ items 1 to 3 plus AHA family history), post-game pain site and red flags */
+var HQ=['Has a doctor ever said you have a heart condition or high\u00a0blood\u00a0pressure?','Do you get chest pain or pressure, at rest or when you\u00a0are\u00a0active?','In the last year, have you fainted, or lost your balance\u00a0from\u00a0dizziness?','When you exercise, do you get unusual breathlessness or a racing or\u00a0skipping\u00a0heartbeat?','Did a close relative die suddenly from a heart problem before\u00a0age\u00a050?'];
+var PAINW={ankle:'Ankle',knee:'Knee',ham:'Hamstring',groin:'Groin',calf:'Calf or Achilles',back:'Back',other:'Somewhere else'};
+var RFL={swell:'Swelling',give:'Knee gave way or locked',pop:'Felt or heard a pop',wt:'Can’t put full weight on it'};
+function hflag(f){return f.slice(0,2)==='q:'||f.slice(0,5)==='sick:'||f.slice(0,4)==='rfok'}
 var APPS={str:['Strength','strength app or plan','Lifting and gym programs'],run:['Running','running app or plan','Runs, intervals and race plans'],ball:['Ball work','ball-skills app or plan','Touches, juggling and drills']};
 var APPF={H:'str',Hm:'str',mH:'str',mHm:'str',E:'run',mE:'run',Q:'run',S:'ball'};
 function cleanApps(a){var r={};if(a&&typeof a==='object')Object.keys(APPS).forEach(function(k){if(typeof a[k]==='string')r[k]=a[k].replace(/[\u0000-\u001f<>]/g,'').slice(0,24)});return r}
@@ -50,7 +55,7 @@ function clean(o){
   if(o.tests&&typeof o.tests==='object')Object.keys(o.tests).forEach(function(n){if(!/^\d{1,3}$/.test(n))return;var t=o.tests[n],out={};
     ['base','re'].forEach(function(sl){var x=t&&t[sl];if(!x)return;var y={};['d10','d20','a5105'].forEach(function(f){var v=+x[f];if(v>=1&&v<=15)y[f]=Math.round(v*100)/100;var tr=x['t_'+f];if(Array.isArray(tr)){var q=tr.slice(0,3).map(function(z){z=+z;return z>=1&&z<=15?Math.round(z*100)/100:null});if(q.some(function(z){return z!=null}))y['t_'+f]=q}});if(Object.keys(y).length){y.date=typeof x.date==='string'?x.date.slice(0,10):'';out[sl]=y}});
     if(Object.keys(out).length)s.tests[n]=out});
-  Object.keys(s.checks).forEach(function(k){var c=s.checks[k];if(!c||typeof c!=='object')delete s.checks[k];else s.checks[k]={legs:clamp(c.legs,0,3),sleep:clamp(c.sleep,0,2),pain:clamp(c.pain,0,2)}});
+  Object.keys(s.checks).forEach(function(k){var c=s.checks[k];if(!c||typeof c!=='object')delete s.checks[k];else {var y={legs:clamp(c.legs,0,3),sleep:clamp(c.sleep,0,2),pain:clamp(c.pain,0,2)};if(PAINW[c.where])y.where=c.where;if(Array.isArray(c.rf)){var rf=c.rf.filter(function(x){return RFL[x]});if(rf.length)y.rf=rf}s.checks[k]=y}});
   Object.keys(s.log).forEach(function(k){if(s.log[k]!==1&&s.log[k]!==2)delete s.log[k]});
   if(o.mt&&typeof o.mt==='object')['cyc','ank','profile'].forEach(function(f){if(+o.mt[f]>0)s.mt[f]=+o.mt[f]});
   ['tomb','addt'].forEach(function(f){if(o[f]&&typeof o[f]==='object')Object.keys(o[f]).slice(-600).forEach(function(k){if(/^(log|moves|adj|run)\|/.test(k)&&+o[f][k]>0)s[f][k]=+o[f][k]})});
@@ -65,6 +70,8 @@ function clean(o){
   if(o.wt&&typeof o.wt==='object')Object.keys(o.wt).forEach(function(e){if(!WT[e]||!Array.isArray(o.wt[e]))return;var L=o.wt[e].filter(function(x){return x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&+x.w>=0&&+x.w<=3000}).map(function(x){return {d:x.d,w:Math.round(+x.w*10)/10,u:x.u==='kg'?'kg':'lb',e:[0,1,2].indexOf(+x.e)>=0?+x.e:1,dl:!!x.dl,r:x.r>=1&&x.r<=100?Math.round(x.r):undefined,s:x.s>=1&&x.s<=10?Math.round(x.s):undefined,p:x.p>=1&&x.p<=10?Math.round(x.p):undefined,t:x.t>=1&&x.t<=100?Math.round(x.t):undefined}}).map(function(x){Object.keys(x).forEach(function(f){if(x[f]===undefined)delete x[f]});return x}).sort(function(a,b){return a.d<b.d?-1:1});if(L.length)s.wt[e]=L.slice(-30)});
   if(o.rp&&typeof o.rp==='object')Object.keys(o.rp).forEach(function(e){if(!/^[a-z0-9]{2,20}$/.test(e)||!Array.isArray(o.rp[e]))return;var L=o.rp[e].filter(function(x){return x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&+x.r>=1&&+x.r<=100}).map(function(x){var y={d:x.d,r:Math.round(+x.r),s:clamp(x.s||1,1,10),e:[0,1,2].indexOf(+x.e)>=0?+x.e:1};if(x.p>=1&&x.p<=10)y.p=Math.round(x.p);if(x.t>=1&&x.t<=100)y.t=Math.round(x.t);return y}).sort(function(a,b){return a.d<b.d?-1:1});if(L.length)s.rp[e]=L.slice(-30)});
   if(o.adj&&typeof o.adj==='object')Object.keys(o.adj).forEach(function(k){if(/^\d{4}-\d\d-\d\d$/.test(k)){var r=cleanAdj(o.adj[k]);if(r)s.adj[k]=r}});
+  if(o.heart&&typeof o.heart==='object'&&Array.isArray(o.heart.a)&&o.heart.a.length===HQ.length){s.heart={a:o.heart.a.map(function(x){return x?1:0}),d:/^\d{4}-\d\d-\d\d$/.test(o.heart.d)?o.heart.d:''};if(o.heart.ok)s.heart.ok=1}
+  if(o.ret&&typeof o.ret==='object'&&/^\d{4}-\d\d-\d\d$/.test(o.ret.from)){s.ret={from:o.ret.from,gap:clamp(o.ret.gap,0,999)};if(o.ret.off)s.ret.off=1}
   s.last=typeof o.last==='string'?o.last:'';s.updated=+o.updated||0;
   if(s.profile&&!s.cyc.length)s.cyc=[{n:1,start:D.monday(D.today()),intensity:0,focus:null}];
   if(!s.profile)s.cyc=[];
@@ -88,7 +95,10 @@ function wSug(ex,k){
   if(!base)base=H[H.length-1];
   var w=wConv(base.w,base.u);
   if(dl){var r=wUnit()==='kg'?2.5:5;return Math.max(0,Math.round(w*0.85/r)*r)}
-  var gap=D.diff(base.d,k),step=gap>21?0:base.e===0?2:base.e===2?0:1;
+  var gap=D.diff(base.d,k);
+  // Back after 2+ weeks without this lift: start about 10% lighter, 20% after 4+ weeks (our rule, safety review Dec 2026)
+  if(gap>=14){var rr=wUnit()==='kg'?2.5:5;return Math.max(0,Math.round(w*(gap>=28?0.8:0.9)/rr)*rr)}
+  var step=gap>21?0:base.e===0?2:base.e===2?0:1;
   // reps logged (Dec 2026): the weight only goes up once every planned set hit its reps
   if(base.r!=null&&base.t&&(base.r<base.t||(base.p&&base.s<base.p)))step=0;
   if(S.flags.wl&&base.e===0&&step>0)step=1;
@@ -135,7 +145,7 @@ function wBox(it,k,cls){
 function wRead(box){function num(sel){var el=$(sel,box);if(!el)return null;var v=parseFloat(String(el.value).replace(',','.'));return isFinite(v)?v:null}
   var on=$('.weff:not(.wsets) [aria-checked=true]',box),so=$('.wsets [aria-checked=true]',box),r=num('.rv');
   return {w:num('.wwv'),r:r!=null&&r>=1&&r<=100?Math.round(r):null,s:so?+so.getAttribute('data-v'):1,e:on?+on.getAttribute('data-v'):1,p:+box.getAttribute('data-p')||null,t:+box.getAttribute('data-t')||null,kind:box.getAttribute('data-kind')}}
-function logSave(ex,k,R){if(R.kind==='r'){if(R.r==null)return false;rSave(ex,k,R,R.e);return true}if(R.w==null)return false;wSave(ex,k,R.w,R.e,R);return true}
+function logSave(ex,k,R){if(R.kind==='r'){if(R.r==null)return false;rSave(ex,k,R,R.e);an('weight_logged',{ex:anEx(ex)});return true}if(R.w==null)return false;wSave(ex,k,R.w,R.e,R);an('weight_logged',{ex:anEx(ex)});return true}
 function nextLine(it,k){var kind=logKind(it),sr=doseSR(it.dose);if(!sr)return '';
   if(kind==='w')return '<p class="nxt">Hit '+sr.t+' reps on every set and the weight goes up next time out.</p>';
   var L=rToday(it.ex,k)||rLast(it.ex,k);return '<p class="nxt">'+(L&&rHit(L)?'Next time: aim for <b>'+(L.r+1)+' reps</b> a set.':'Hit '+sr.t+' on every set with control, then add one rep next time.')+'</p>'}
@@ -220,7 +230,7 @@ function readinessFor(k){
   if(isGame(k))return {lvl:-1};
   var g=lastGameBefore(k,3);if(!g)return {lvl:-1};
   var c=S.checks[g];if(!c)return {lvl:-1,g:g};
-  var l=D.readiness(c);
+  var l=D.readiness(c);if(c.rf&&c.rf.length)l=2;
   return {lvl:S.over[g]?-1:l,raw:l,g:g,over:!!S.over[g]};
 }
 /* Head start: a Thursday to Sunday signup gets lighter days that do not count, and Week 1 starts the next Monday. */
@@ -233,17 +243,27 @@ function hsLight(day){if(day.role==='G')return;day.sessions.forEach(function(s){
   s.items.forEach(function(x){var m=/^(\d+)( \u00d7 .*)$/.exec(x.dose||'');if(m&&+m[1]>2&&x.ex!=='warmup')x.dose='2'+m[2]});
   if(s.mins)s.mins=Math.max(10,Math.round(s.mins*.7/5)*5)});
   day.load=Math.max(1,day.load*.6)}
+function noTests(day){day.sessions.forEach(function(s){s.items=s.items.filter(function(x){return !(x.test||/^test/.test(x.ex||'')||(x.ex==='accel'&&/90%/.test(x.dose||'')))})})}
+function heartHold(){var h=S.heart;return !!(h&&h.a&&h.a.some(Boolean)&&!h.ok)}
+/* Back after 2+ weeks away (our rule, safety review Dec 2026): two weeks of Baseline doses, no all-out tests, lighter lifts and runs */
+function inRet(k){var r=S.ret;return !!(r&&r.from&&!r.off&&k>=r.from&&k<D.add(r.from,14))}
+function retCheck(){var t=D.today();if(!S.profile||!S.last||UI.preview||S.last>=t)return;var gap=D.diff(S.last,t);if(gap<14)return;if(S.ret.from&&S.ret.from>S.last)return;S.ret={from:t,gap:gap};save();bump()}
 function plan(k){
   if(memo[k])return memo[k];
   if(!S.profile)return null;
   var c=cycFor(k),hs=!c&&inHS(k);if(!c&&!hs)return null;
   if(hs)c=S.cyc[0];
-  var day=D.build(profAt(k),hs?Object.assign({},c,{start:D.monday(k)}):c,k);
+  var rt=!hs&&inRet(k)&&D.diff(c.start,k)<28;
+  var day=D.build(profAt(k),hs||rt?Object.assign({},c,{start:D.monday(k)}):c,k);
   day.k=k;
+  if(rt){var wk0=Math.floor(D.diff(c.start,k)/7);day.wk=wk0;day.phase={n:'Easing back',s:'Baseline doses for two weeks after time away.'};day.ret=1}
+  if(rt||heartHold())noTests(day);
   if(hs){day.wk=-1;day.hs=1}
   else applyMoves(day,k,c);
   var r=readinessFor(k);
   if(r.lvl>0)D.adjust(day,r.lvl);
+  if(S.flags['sick:'+k]&&day.role!=='G'){D.adjust(day,2);day.sessions.forEach(function(s){if(s.id==='RS')s.lead='You marked yourself sick today. Rest, or take an easy walk if you feel up to it. Hard training waits until you have gone a full day with no fever.'});day.sick=1}
+  if(day.role==='G'){var mo=D.parse(k).getMonth();if(mo>=4&&mo<=8)day.sessions.forEach(function(s){if(s.id==='pre')s.items.push({ex:null,dose:'',note:'Hot out? Drink water before kickoff and at every break. Slow down or sit out if you feel dizzy, sick or get a headache.',tip:1})})}
   applyApps(day,k);
   applyFG(day,k);
   if(!hs)fgRecalc(day,k);
@@ -255,6 +275,7 @@ function plan(k){
   applyAdj(day,k);
   day.rd=r;day.cyc=c;
   day.run=runFor(k,day,r);
+  if(day.run&&(rt||day.sick)){day.run=day.sick?null:Object.assign({},day.run,{m:Math.max(15,Math.round(day.run.m*.7/5)*5)})}
   if(day.run&&day.role==='X'){day.title=RUNTY[day.run.t].n;day.why=day.run.t==='rec'?'Two days after the game. Keep it very easy: this run just gets the blood moving.':day.run.t==='tempo'?'Your one tempo run this week. Comfortably hard in the middle, easy at both ends.':'No lifting today. An easy run builds the base that helps you recover between sprints.';
     day.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='walk')it.note='Legs heavy? Swap the run for this walk.'})})}
   D.dedupe(day);
@@ -311,10 +332,10 @@ function mxToggle(sel,sp){var i=sel.indexOf(sp);if(i>=0){sel.splice(i,1);return 
 function ankNudge(t){if(S.ank&&S.ank.on)return '';var hit=null;Object.keys(S.checks).forEach(function(g){if(S.checks[g].pain>=1&&D.diff(g,t)<=7&&g<=t)hit=g});if(!hit||S.flags['ankn:'+hit])return '';
   return '<div class="note blue"><div><h3>Rolled an ankle?</h3><p>You logged pain after your last game. If it was an ankle, the ankle add-on helps: 8 weeks of home balance training cut repeat sprains by 35% in a trial.</p></div><div class="acts"><button type="button" class="btn blue sm" data-act="ankyes" data-g="'+hit+'">Add the ankle routine</button><button type="button" class="btn ghost sm" data-act="ankno" data-g="'+hit+'">Not an ankle</button></div></div>'}
 /* privacy: these fields never leave the device */
-var HK=['checks','gl','srt','ank','mx','mxp'];
-function healthOf(s){var h={};HK.forEach(function(k){if(s[k]!=null)h[k]=JSON.parse(JSON.stringify(s[k]))});h.spots=s.profile&&s.profile.spots?s.profile.spots.slice():null;h.q={};Object.keys(s.flags||{}).forEach(function(f){if(f.slice(0,2)==='q:')h.q[f]=s.flags[f]});return h}
+var HK=['checks','gl','srt','ank','mx','mxp','heart'];
+function healthOf(s){var h={};HK.forEach(function(k){if(s[k]!=null)h[k]=JSON.parse(JSON.stringify(s[k]))});h.spots=s.profile&&s.profile.spots?s.profile.spots.slice():null;h.q={};Object.keys(s.flags||{}).forEach(function(f){if(hflag(f))h.q[f]=s.flags[f]});return h}
 function putHealth(s,h){HK.forEach(function(k){if(h[k]!=null)s[k]=h[k]});if(s.profile&&h.spots)s.profile.spots=h.spots;s.flags=s.flags||{};Object.keys(h.q||{}).forEach(function(f){s.flags[f]=h.q[f]});return s}
-function stripHealth(s){HK.forEach(function(k){delete s[k]});if(s.profile)delete s.profile.spots;Object.keys(s.flags||{}).forEach(function(f){if(f.slice(0,2)==='q:')delete s.flags[f]});['tomb','addt'].forEach(function(t){Object.keys(s[t]||{}).forEach(function(x){if(HK.indexOf(x.split('|')[0])>=0)delete s[t][x]})});return s}
+function stripHealth(s){HK.forEach(function(k){delete s[k]});if(s.profile)delete s.profile.spots;Object.keys(s.flags||{}).forEach(function(f){if(hflag(f))delete s.flags[f]});['tomb','addt'].forEach(function(t){Object.keys(s[t]||{}).forEach(function(x){if(HK.indexOf(x.split('|')[0])>=0)delete s[t][x]})});return s}
 function applyAnk(day,k){
   var L=(ANKL[S.ank.lvl]||ANKL[1]).map(function(x){return [x[0],x[1].replace('on the right',ankSide())]}),have=[];day.sessions.forEach(function(x){x.items.forEach(function(i){if(i.ex)have.push(D.fam(i.kx||i.ex))})});
   var items=[];
@@ -526,6 +547,7 @@ function mergeCQ(){var out=[],m=null;
   out.forEach(function(it,i){if(it.type==='achs'&&it.l.length===1&&it.lv==null)out[i]={type:'ach',a:it.l[0]}});
   CQ=out}
 function celebrate(items,k){
+  (items||[]).forEach(function(x){if(x&&x.type)an('celebration_shown',{kind:AN_CEL[x.type]||'other'})});
   if(gymOn()&&!items.some(function(x){return x.type==='wk'})){CHELD=CHELD.concat(items);return}
   CQ=CQ.concat(items,CHELD);CHELD=[];mergeCQ();if(!CQ.length)return;
   if(cel.hidden){celSound(CQ[0],k||D.today());celLast=document.activeElement;nextCel()}else celGo.textContent='Next'}
@@ -583,7 +605,7 @@ function weekStreak(){
 }
 
 /* ---- UI state ---- */
-var UI={open:{},tab:'today',date:null,week:null,filter:'all',q:'',ci:{},cc:{},draft:null,step:0,dir:1,erase:false};
+var UI={hq:[],open:{},tab:'today',date:null,week:null,filter:'all',q:'',ci:{},cc:{},draft:null,step:0,dir:1,erase:false};
 var main=$('#view');
 
 /* ---- icons ---- */
@@ -696,11 +718,13 @@ function itemRow(it,day){
     '<div class="it"><div class="nm">'+(it.extra?xName(it.nm||x.n):esc(it.nm||x.n))+(swInfo(it,it.key.split('|')[0])?'<span class="ftag">'+(swInfo(it,it.key.split('|')[0]).easy?'Easier':'No equipment')+'</span>':it.gym?'<span class="gtag">Gym</span>':'')+'</div><div class="dsr"><span class="ds">'+esc(it.dose)+'</span>'+howTo(it).split('\u0001')[0]+'</div>'+(function(c){return c?'<div class="rchips">'+c+'</div>':''})(stChip(it.dose,it.ex)+tChip(it)+wChip(it)+srtChip(it,it.key.split('|')[0])+swBtn(it,it.key.split('|')[0]))+(it.note?'<div class="nt">'+rich(it.note,it.ex)+'</div>':'')+'</div>'+
     '<button type="button" class="ck'+(v===2?' sk':'')+'" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+(v===1)+'" aria-label="'+esc(x.n)+(v===1?': done':v===2?': skipped':': mark done')+'"><i>'+IC.check+'</i></button>'+howTo(it).split('\u0001')[1]+'</li>';
 }
+var HARDS=['H','E','Q','Hm','mH','mE','mHm'];
+var STOPL='<button type="button" class="stoplink" data-act="mstop">Chest pain, dizziness or a racing heart?<br>Stop\u00a0and\u00a0get\u00a0checked</button>';
 function sessHTML(s,day){
   if(s.id==='game'){
     var it=s.items[0],on=S.log[it.key]===1;
     return '<section class="sess game" data-sid="game"><div class="sh"><span class="si">'+icon('net')+'</span><h2 class="disp">'+esc(s.title)+'</h2></div>'+(s.lead?'<p class="lead">'+rich(s.lead)+'</p>':'')+
-      '<button type="button" class="played" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+on+'"><span class="ck"><i>'+IC.check+'</i></span><span><b>'+(on?'Game played':'Mark game played')+'</b><span>'+(on?'Nice. Check in tomorrow morning so the plan can adapt.':'Tap after the final whistle.')+'</span></span></button></section>';
+      '<button type="button" class="played" data-act="ck" data-k="'+esc(it.key)+'" aria-pressed="'+on+'"><span class="ck"><i>'+IC.check+'</i></span><span><b>'+(on?'Game played':'Mark game played')+'</b><span>'+(on?'Nice. Check in tomorrow morning so the plan can adapt.':'Tap after the final whistle.')+'</span></span></button>'+STOPL+'</section>';
   }
   var keys=s.items.filter(function(i){return !i.tip&&!i.opt}).map(function(i){return i.key});
   var all=keys.length&&keys.every(function(k){return S.log[k]===1});
@@ -711,13 +735,16 @@ function sessHTML(s,day){
   if(s.missed){var v=s.missed;miss='<div class="note '+(v.kind==='drop'?'amber':'blue')+'" style="margin:10px 0 0"><div class="ic">'+(v.kind==='drop'?'\u2212':'\u2192')+'</div><div><h3>'+(v.kind==='move'?'Missed. Moved to '+D.DOWL[D.dow(v.to)]:v.kind==='fold'?'Missed. Key lifts moved to '+D.DOWL[D.dow(v.to)]:'Missed. Dropped this week')+'</h3><p>'+(v.kind==='drop'?'No safe day was left before the next game. Next week picks up as planned.':'Checking anything off here still counts, and the moved copy disappears.')+'</p></div></div>'}
   var solo=day.sessions.length===1&&s.title.toLowerCase()===day.title.toLowerCase();
   return '<section class="sess'+(solo?' solo':'')+'" data-sid="'+s.id+'"><div class="sh">'+(solo?'<h2 class="sr">'+esc(s.title)+'</h2><span class="slab">The workout</span>':'<span class="si">'+icon(SESSI[s.id])+'</span><h2 class="disp">'+esc(s.title)+'</h2><span class="mut">'+(s.mins?'About '+s.mins+' min · ':'')+n+' '+(n===1?'item':'items')+'</span>')+'</div>'+
-    (s.lead?'<p class="lead">'+rich(s.lead)+'</p>':'')+miss+appBanner(s)+'<div class="ilist">'+acts+'<ul class="items">'+s.items.map(function(i){return itemRow(i,day)}).join('')+'</ul></div>'+(s.mx&&all&&day.k<=D.today()?mxPainHTML(s,day.k):'')+'</section>';
+    (s.lead?'<p class="lead">'+rich(s.lead)+'</p>':'')+miss+appBanner(s)+'<div class="ilist">'+acts+'<ul class="items">'+s.items.map(function(i){return itemRow(i,day)}).join('')+'</ul></div>'+(s.mx&&all&&day.k<=D.today()?mxPainHTML(s,day.k):'')+(HARDS.indexOf(s.id)>=0?STOPL:'')+'</section>';
 }
 function checkinCard(g){
   var a=UI.ci[g]||{},q=function(id,label,opts){return '<div class="q" role="radiogroup" aria-label="'+label+'"><div class="ql">'+label+'</div><div class="seg">'+opts.map(function(o,i){return '<button type="button" role="radio" aria-checked="'+(a[id]===i)+'" data-act="ci" data-g="'+g+'" data-q="'+id+'" data-v="'+i+'">'+o+'</button>'}).join('')+'</div></div>'};
   var ok=a.legs!=null&&a.sleep!=null&&a.pain!=null;
   return '<section class="ci" aria-label="Post-game check-in"><h2 class="disp">How are the legs?</h2><p>After '+(D.diff(g,D.today())===1?'last night’s':D.DOWL[D.dow(g)]+'’s')+' game. Three taps and the next few days adapt.</p>'+
     q('legs','Legs',['Fresh','Normal','Heavy','Sore'])+q('sleep','Sleep',['Good','OK','Poor'])+q('pain','Pain',['None','A niggle','Real pain'])+
+    (a.pain>=1?'<div class="q"><div class="ql">Where?</div><div class="multi" role="group" aria-label="Where it hurts">'+Object.keys(PAINW).map(function(w){return '<button type="button" data-act="ciw" data-g="'+g+'" data-v="'+w+'" aria-pressed="'+(a.where===w)+'">'+PAINW[w]+'</button>'}).join('')+'</div></div>'+
+      '<div class="q"><div class="ql">Any of these?</div><div class="multi" role="group" aria-label="Warning signs">'+Object.keys(RFL).map(function(w){return '<button type="button" data-act="cirf" data-g="'+g+'" data-v="'+w+'" aria-pressed="'+((a.rf||[]).indexOf(w)>=0)+'">'+RFL[w]+'</button>'}).join('')+'</div>'+
+      ((a.rf||[]).length?'<p class="cirf">Get it checked by a physio or doctor before your next game. Hard training is off until\u00a0then.</p>':'')+'</div>':'')+
     '<button type="button" class="btn blue go" data-act="cisend" data-g="'+g+'"'+(ok?'':' disabled')+'>Adapt my plan</button></section>';
 }
 /* ---- week-by-week games: Today card, Sunday row, sheet with a live preview, settings grids ---- */
@@ -781,7 +808,15 @@ function gwPaint(first){var G=UI.gwd,mon=G.mon,t=D.today(),nx=mon>t,y=first?0:pa
     '<div class="gwa">'+(G.once?'<button type="button" class="btn ghost" data-act="gwkeep">Keep usual days</button><button type="button" class="btn blue" data-act="gwsave">Save next week</button>':
       '<button type="button" class="btn ghost" data-act="gwcopy">'+(nx?'Copy this week':'Same as last week')+'</button><button type="button" class="btn blue" data-act="gwsave">Save games</button>')+'</div>';
   openSheet(h,'Game days for the week of '+wkRange(mon));if(y)panel.scrollTop=y}
+function rfGame(t){var g=lastGameBefore(t,7),c=g&&S.checks[g];if(!c||!c.rf||!c.rf.length||S.flags['rfok'+g])return null;var ng=nextGame(g);return ng&&ng<t?null:g}
+function safetyNotes(t){var h='';
+  var rg=rfGame(t);if(rg){var c=S.checks[rg],ng=nextGame(rg);h+='<div class="note blue snote"><div><h3>Get it checked before your next game</h3><p>You logged '+esc(c.rf.map(function(x){return RFL[x].toLowerCase()}).join(', '))+(c.where&&c.where!=='other'?' in your '+esc(PAINW[c.where].toLowerCase()):'')+'. '+(c.rf.length>1?'Those are signs':'That is a sign')+' to see a physio or doctor'+(ng?' before '+esc(D.DOWL[D.dow(ng)])+'’s game':'')+'. Hard training is off until then.</p></div><div class="acts"><button type="button" class="btn ghost sm" data-act="rfok" data-g="'+rg+'">It has been checked</button></div></div>'}
+  if(heartHold())h+='<div class="note blue snote"><div><h3>See a doctor before hard training</h3><p>You answered yes to a heart question. Please get checked before hard sessions and games. Until then we hold back the all-out speed and engine tests.</p></div><div class="acts"><button type="button" class="btn blue sm" data-act="heartok">A doctor cleared me</button><button type="button" class="btn ghost sm" data-act="heartopen">Review my answers</button></div></div>';
+  else if(S.profile&&!(S.heart&&S.heart.d))h+='<div class="note blue snote"><div><h3>Quick heart check</h3><p>Five yes or no questions. They catch the few players who should see a doctor before hard training.</p></div><div class="acts"><button type="button" class="btn blue sm" data-act="heartopen">Answer now</button></div></div>';
+  if(inRet(t)){var r=S.ret;h+='<div class="note blue snote"><div><h3>Welcome back. Two easier weeks</h3><p>You were away '+r.gap+' days. Until '+esc(fmtDate(D.add(r.from,13),true))+': first-week doses, lifts about 10 to 20% lighter, shorter runs and no all-out tests.</p></div><div class="acts"><button type="button" class="btn ghost sm" data-act="retoff">Use the full plan</button></div></div>'}
+  return h}
 function viewToday(){
+  retCheck();
   var t=D.today(),k=UI.date||t,day=plan(k),h='';
   var nav='<div class="datenav"><button type="button" data-act="date" data-v="-1" aria-label="Previous day">'+IC.left+'</button><span class="dl">'+esc(Math.abs(D.diff(D.today(),k))<=1?rel(k):D.parse(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))+(Math.abs(D.diff(D.today(),k))<=1?'<span class="mut" style="font-weight:500"> \u00b7 '+esc(fmtDate(k))+'</span>':'')+'</span><button type="button" data-act="date" data-v="1" aria-label="Next day">'+IC.right+'</button>'+(k!==t?'<button type="button" class="pill blue backtoday" data-act="date" data-v="today">Back to today</button>':'')+'</div>';
   if(!day){return nav+'<div class="hero"><div><h1 class="disp">Before kickoff</h1><p class="why">Your plan started on '+esc(fmtDate(S.cyc[0].start,true))+'. Nothing to log here.</p></div></div>'}
@@ -792,7 +827,7 @@ function viewToday(){
   if(day.role==='G'){
     var gn=Object.keys(S.log).filter(function(x){return S.log[x]===1&&/\|game:played$/.test(x)}).length+(S.log[k+'|game:played']===1?0:1);
     var lines=k===t?(day.type==='league'?'Tonight is what the whole week was for. Warm up like you mean it, play hard, log it after.':'Pickup tonight. Sharp touches, smart sprints. Save the heroics for league night.'):'Matchday. Everything this week builds to this.';
-    return nav+'<div class="match">'+icon('net','bgnet')+'<span class="kick">Matchday · Game '+gn+'</span><h1 class="disp">'+(day.type==='league'?'League<br>night':'Pickup<br>night')+'</h1>'+(st.t?ring(st.d,st.t,'done'):'<span></span>')+'<p>'+esc(lines)+'</p></div>'+(k===t?legsCard(k)+(function(){var pq=pendingLegs(t);return pq?legsCard(pq):''})()+fuelCard(day,k,st):'')+hypeCard(k,k,0)+uncGame(k)+restToday(day,k,t);
+    return nav+'<div class="match">'+icon('net','bgnet')+'<span class="kick">Matchday · Game '+gn+'</span><h1 class="disp">'+(day.type==='league'?'League<br>night':'Pickup<br>night')+'</h1>'+(st.t?ring(st.d,st.t,'done'):'<span></span>')+'<p>'+esc(lines)+'</p></div>'+(k===t?safetyNotes(t)+legsCard(k)+(function(){var pq=pendingLegs(t);return pq?legsCard(pq):''})()+fuelCard(day,k,st):'')+hypeCard(k,k,0)+uncGame(k)+restToday(day,k,t);
   }
   nav+=gwCard(k,t);
   // The open game-plan card sits under the workout, so Start workout stays on the first screen of small phones.
@@ -810,7 +845,8 @@ function viewToday(){
   }
   if(k===t){var pg=pendingLegs(t);if(pg)h+=nav+legsCard(pg),nav='';var rb=recapBanner(t);if(rb)h+=nav+rb,nav=''}
   if(k===t&&!UI.cuHide)h+=nav+catchupCard(t),nav='';
-  var tmins=day.sessions.reduce(function(a,x){return a+(x.mins||0)},0),meta=day.hs?['Head start','Week 1 starts '+(D.diff(k,c.start)===1?'tomorrow':'Monday')]:[day.over?'Cycle '+c.n+' complete':'Week '+(wk+1)+' of 4 \u00b7 '+day.phase.n,roleChip];
+  if(k===t){var sn=safetyNotes(t);if(sn)h+=nav+sn,nav=''}
+  var tmins=day.sessions.reduce(function(a,x){return a+(x.mins||0)},0),meta=day.hs?['Head start','Week 1 starts '+(D.diff(k,c.start)===1?'tomorrow':'Monday')]:day.ret?['Week '+(wk+1)+' of 4 \u00b7 Easing back',roleChip]:[day.over?'Cycle '+c.n+' complete':'Week '+(wk+1)+' of 4 \u00b7 '+day.phase.n,roleChip];
   if(day.adjusted)meta.push('Adjusted');
   var pc=st.t?Math.round(st.d/st.t*100):0,doneAll=st.t&&st.d+st.s>=st.t;
   if(dayDone(k,day,st)){h+=nav+doneStamp(day,k,st,t);UI.stampIn=null}
@@ -888,6 +924,18 @@ function resSheet(){var n=Object.keys(REF).length;
     '<p class="mnote">Training guidance for healthy adults, not medical advice.</p></div>','Research and studies');rag(panel)}
 
 /* ---- ABOUT ---- */
+function heartQs(ans){return HQ.map(function(q,i){return '<div class="field hqf"><div class="fl">'+esc(q)+'</div><div class="ctl"><div class="seg" role="radiogroup" aria-label="'+esc(q)+'">'+[[0,'No'],[1,'Yes']].map(function(o){return '<button type="button" role="radio" aria-checked="'+(ans[i]===o[0])+'" data-act="hq" data-i="'+i+'" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div></div></div>'}).join('')}
+var HQYES='Please check with a doctor before hard sessions, games and the all-out tests. You can still use the app. We hold back the tests until you tell us a doctor cleared\u00a0you.';
+function heartSheet(){var h=S.heart&&S.heart.a?S.heart.a.slice():HQ.map(function(){return null});UI.hq=h;
+  openSheet('<div class="sbody hsheet"><span class="kick">Play it safe</span><h2 class="disp">Heart check</h2><p>Hard exercise is safe for most people. These questions catch the few who should see a doctor first.</p>'+heartQs(h)+'<p class="hqyes note blue"'+(h.some(function(x){return x===1})?'':' hidden')+'>'+HQYES+'</p><div class="shacts"><button type="button" class="btn blue" data-act="heartsave"'+(h.some(function(x){return x==null})?' disabled':'')+'>Save</button></div><p class="mnote">Based on the PAR-Q+ readiness questions and the American Heart Association family history question. Your answers stay on this device.</p></div>','Heart check')}
+function stopSheet(){var t=D.today(),sk=!!S.flags['sick:'+t],hd=S.heart&&S.heart.d;
+  openSheet('<div class="sbody stopsheet"><span class="kick">Play it safe</span><h2 class="disp">Stop and get checked</h2>'+
+    '<h3 class="abh">Stop right away</h3><ul class="stopl"><li>Chest pain, pressure or tightness</li><li>Unusual shortness of breath</li><li>A racing, pounding or skipping heartbeat</li><li>Dizziness, or feeling faint</li></ul>'+
+    '<p>Sit down and tell someone. If chest pain lasts more than a few minutes, or you faint, call emergency services (911 in the US). Even if it passes, see a doctor before you train or play again.</p>'+
+    '<h3 class="abh">Injury warning signs</h3><ul class="stopl"><li>Swelling within a few hours</li><li>A knee that gives way or locks</li><li>You felt or heard a pop</li><li>You can\u2019t put full weight on it</li><li>Sharp pain, or pain not better after a few days</li></ul><p>Get it checked by a physio or doctor before your next game.</p>'+
+    '<h3 class="abh">Sick days</h3><p>Fever, a chest cold or aching all over means no hard training or games. Come back once you have gone a full day with no fever, and start easy.</p><div class="shacts"><button type="button" class="btn '+(sk?'ghost':'blue')+'" data-act="sick">'+(sk?'I feel better today':'Make today a sick day')+'</button></div>'+
+    '<h3 class="abh">Heart check</h3><p>'+(heartHold()?'You answered yes to a heart question. Please see a doctor before hard training.':hd?'Answered '+esc(fmtDate(hd,true))+'.':'Five yes or no questions. Not answered yet.')+'</p><div class="shacts"><button type="button" class="btn ghost" data-act="heartopen">'+(hd?'Review my answers':'Answer now')+'</button></div>'+
+    '<p class="mnote">Training guidance for healthy adults, not medical advice.</p></div>','Stop and get checked')}
 function aboutSheet(){
   openSheet('<div class="sbody aboutsheet"><span class="kick">About</span><h2 class="disp">Why Second Half</h2>'+
     '<p>Second Half is for grown-ups who still play: league nights, pickup and futsal. You have a job, maybe kids, and one or two games a week. You want to get better and stay healthy, without being sore for days.</p>'+
@@ -1472,7 +1520,7 @@ function menuSum(){var t=D.today(),w=weekOf(t),ng=isGame(t)?t:nextGame(t);
 function mrow(act,label,sub){return '<li><button type="button" data-act="'+act+'"><span>'+label+'</span><small>'+sub+'</small><i class="mchev" aria-hidden="true">'+IC.right+'</i></button></li>'}
 function menuSheet(){var p=S.profile||{},n=Object.keys(REF).length,seen=Object.keys(uncSeen()).length,gd=weekGames(D.monday(D.today())).filter(Boolean).length;
   openSheet('<div class="sbody msheet"><h2 class="disp">Menu</h2>'+menuSum()+
-    '<section class="mgrp mopen"><h3 class="msec">Your plan</h3><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+(weekly()?'games change weekly':gd+' game'+(gd===1?'':'s')+' a week'))+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+(wrCycle()?mrow('wrap','Cycle recap','Cycle '+wrCycle().c.n):'')+'</ul></section>'+
+    '<section class="mgrp mopen"><h3 class="msec">Your plan</h3><ul class="mlist">'+mrow('medit','Edit plan',(MODES[p.mode]?esc(MODES[p.mode].n):'Format')+' · '+(weekly()?'games change weekly':gd+' game'+(gd===1?'':'s')+' a week'))+mrow('mstop','Stop and get checked','Warning signs, sick days, heart check')+mrow('munc','Hall of Unc',seen+' of '+UNC.length+' unlocked')+(wrCycle()?mrow('wrap','Cycle recap','Cycle '+wrCycle().c.n):'')+'</ul></section>'+
     '<section class="mgrp mopen"><h3 class="msec">App and data</h3><ul class="mlist">'+mrow('mhome','Save to Home Screen',isStandalone()?'Done':'Keeps your data safe')+mrow('mbk','Back up or restore','Save or load a copy')+'</ul></section>'+
     '<section class="mgrp mopen"><h3 class="msec">About</h3><ul class="mlist">'+mrow('mres','Research and studies',n+' sources')+mrow('mintro','Replay intro','Preview only')+mrow('mabout','About Second Half','Why it exists')+'</ul></section>'+
     '<p class="mnote">Training guidance, not medical advice.</p></div>','Menu')}
@@ -1670,7 +1718,7 @@ function tlogBox(id,key){var tt=TFIELD[id];if(!tt||!S.profile||!S.cyc.length)ret
 function tryPut(b,i,v){var n=+b.getAttribute('data-n'),sl=b.getAttribute('data-sl'),tt=b.getAttribute('data-test'),key=b.getAttribute('data-k'),id=b.getAttribute('data-id');
   var T=S.tests[n]=S.tests[n]||{},R=T[sl]=T[sl]||{},tr=(R['t_'+tt]||[null,null,null]).slice(0,3);while(tr.length<3)tr.push(null);
   var prev=R[tt];tr[i]=v==null?null:Math.round(v*100)/100;R['t_'+tt]=tr;var ok=tr.filter(function(z){return z!=null});
-  if(ok.length){R[tt]=Math.min.apply(null,ok);R.date=D.today();if(key){S.log[key]=1;S.last=D.today()}}else{delete R[tt];delete R['t_'+tt]}
+  if(ok.length){R[tt]=Math.min.apply(null,ok);R.date=D.today();if(key){S.log[key]=1;S.last=D.today()}if(v!=null)an('speed_test_logged',{test:tt})}else{delete R[tt];delete R['t_'+tt]}
   save();var L=TLIM[tt];
   if(R[tt]!=null&&R[tt]!==prev){var msg=L[3]+' best: '+R[tt].toFixed(2)+' s.';if(sl==='re'&&T.base&&T.base[tt]){var dd=T.base[tt]-R[tt];msg=L[3]+': '+Math.abs(dd).toFixed(2)+' s '+(dd>=0?'faster':'slower')+' than week 1.';if(dd>0&&(prev==null||R[tt]<prev))celebrate([{type:'pb',t:tt==='a5105'?'5-10-5':L[3]+' sprint',v:R[tt],d:dd}])}toast(msg);checkAch()}
   var st=panel.scrollTop;if(!sheet.hidden){exSheet(id,key||undefined);panel.scrollTop=st}
@@ -1911,6 +1959,7 @@ function viewSettings(){
   h+='<section class="set"><h2 class="disp">Training</h2>'+field('Training days a week','Not counting games.',CTL.days(p))+field('Time per session','',CTL.len(p))+field('Equipment','',CTL.equip(p))+'</section>';
   h+='<section class="set"><h2 class="disp">Cycle</h2>'+field('Cycle '+c.n+', week '+Math.min(4,cw+1)+(cw>=4?' (finished)':''),'Started '+esc(fmtDate(c.start,true))+'.',
      '<div class="shacts" style="margin-top:0"><button type="button" class="btn ghost sm" data-act="restart">Restart cycle from this week</button>'+(cw>=2?'<button type="button" class="btn ghost sm" data-act="cycle">Cycle check-in</button>':'')+'</div>')+'</section>';
+  if(!anArtifact())h+='<section class="set"><h2 class="disp">Privacy</h2>'+field('Share anonymous usage','Second Half counts anonymous taps, like which screens you finish, to make the app better. It never sends your name, health answers, ratings, weights or times.',optList('an',anOn()?'1':'0',[['1','On','Anonymous taps only.'],['0','Off','Nothing is sent from this phone.']]))+'</section>';
   h+='<section class="set"><h2 class="disp">Data</h2>'+field('Erase everything','Removes your plan, check-offs and trophies from this device and your account.','<button type="button" class="btn ghost sm danger" data-act="erase">'+(UI.erase?'Tap again to erase everything':'Erase all data')+'</button>')+'</section>';
   h+='<div class="about"><p><b>Second Half</b> is training guidance for healthy adults, not medical advice. If something hurts sharply, swells, or lasts more than a few days, see a physio or doctor before you train through it.</p><p>Your progress saves to this device and, when you are signed in, syncs to your account.</p></div>';
   h+='<p class="setabout"><button type="button" class="bklink" data-act="mabout">About Second Half</button> \u00b7 <button type="button" class="bklink" data-act="mres">Research and studies</button></p>';
@@ -2042,7 +2091,7 @@ function tierGates(c){
   if(to===2||to===4)G.push(tierSpr(c,c0,to));
   if(to>=3)G.push(tierStr(c,c0));
   var need=TMIN[to-1]*(tierOld()?2:1),have=c.n-c0.n+1;
-  G.push({id:'time',n:'Time at this tier',ok:have>=need,v:String(Math.min(have,need)),need:need+(need===1?' cycle':' cycles'),pct:Math.min(1,have/need),txt:'Counting this cycle. '+(tierOld()?'Doubled for players 45 and up, who recover slower. ':'')+'Plus no new pain at the check-in.'});
+  G.push({id:'time',n:'Time at this tier',ok:have>=need,v:String(Math.min(have,need)),need:need+(need===1?' cycle':' cycles'),pct:Math.min(1,have/need),txt:'Counting this cycle. '+(tierOld()?'Doubled for players 40 and up, who recover slower. ':'')+'Plus no new pain at the check-in.'});
   return G}
 function tierNext(c,a){var t=tierOf(c),G=tierGates(c),ok=G.length&&G.every(function(g){return g.ok});
   if(a.pain==='yes'&&t>1)return {t:t-1,k:'down',G:G};
@@ -2085,9 +2134,9 @@ function yyLevel(v){return Math.round((v-7.5)*2)}
 function yySheet(){var K=Object.keys(S.yy).sort(),c=curCyc(),G=tierGates(c).filter(function(g){return g.id==='yy'})[0];
   var h='<div class="exh" style="margin-top:6px"><div class="cat">Engine test</div><h2 class="disp">Yo-Yo shuttle run</h2></div>'+
     '<p style="margin-top:10px">Run 20 m and back between the beeps, then walk or jog 5 m out and back for 10 seconds. The beeps speed up. Your score is the distance when you miss the line a second time.</p>'+
-    '<ul class="yyset"><li><b>Set up</b>Cones at the start, at 20 m, and 5 m behind the start. A futsal court is long enough.</li><li><b>When</b>Fully warmed up, on a fresh day. Never the day after a game or a hard leg day.</li><li><b>Stop</b>Right away if you feel dizzy, sick or any sharp pain. This test is all-out, so it is not for your first cycle.</li></ul>'+
+    '<ul class="yyset"><li><b>Set up</b>Cones at the start, at 20 m, and 5 m behind the start. A futsal court is long enough.</li><li><b>When</b>Fully warmed up, on a fresh day. Never the day after a game or a hard leg day.</li><li><b>Stop</b>Right away if you feel dizzy, sick or any sharp pain. This test is all-out, so it is not for your first cycle.</li>'+(tierOld()?'<li><b>40 and up</b>The beeps stop once you reach your target, so you never have to run to exhaustion.</li>':'')+'</ul>'+(heartHold()?'<p class="note blue">You answered yes to a heart question. Please see a doctor before this test.</p>':'')+
     (G?'<p class="mut sm">Your target for Tier '+(tierOf(c)+1)+': '+esc(G.need)+'.</p>':'')+
-    '<div class="shacts"><button type="button" class="btn blue" data-act="yygo">Start the beeps</button></div>'+
+    (heartHold()?'':'<div class="shacts"><button type="button" class="btn blue" data-act="yygo">Start the beeps</button></div>')+
     '<div class="yyman"><label for="yyin">Ran it with a coach or another timer? Enter the distance.</label><div class="yyrow"><input id="yyin" class="txt" inputmode="numeric" autocomplete="off" placeholder="1080"><span>m</span><button type="button" class="btn sm ghost" data-act="yysave">Save</button></div><div class="terr" role="alert"></div></div>'+
     (K.length?'<p class="mut sm" style="margin-top:14px">History: '+K.slice(-6).map(function(k){return esc(fmtDate(k))+': '+fmtM(S.yy[k])+' m'}).join(' · ')+'</p>':'');
   openSheet(h,'Engine test')}
@@ -2095,13 +2144,14 @@ function yyPut(m){m=Math.round(m/40)*40;if(!(m>=40&&m<=4000))return false;var k=
   toast('Engine test: '+fmtM(m)+' m saved.');if(prev&&m>prev)celebrate([{type:'yy',v:m,d:m-prev}]);return true}
 function yyOpen(){if(!yyEl){yyEl=document.createElement('div');yyEl.className='swatch yyx';yyEl.setAttribute('role','dialog');yyEl.setAttribute('aria-modal','true');yyEl.setAttribute('aria-label','Engine test');document.body.appendChild(yyEl)}
   if(!sheet.hidden)closeSheet();var L=yySeq(),t=3000,ev=[];L.forEach(function(v,i){var leg=20/(v/3.6)*1000;ev.push({t:t,i:i,p:'out'},{t:t+leg,i:i,p:'back'},{t:t+2*leg,i:i,p:'rec'});t+=2*leg+10000});
-  YY={L:L,ev:ev,e:0,t0:0,iv:0,run:false,miss:0,done:0,ph:'ready',end:null};yyEl.hidden=false;
+  var c0=curCyc(),cap=tierOld()&&c0&&tierOf(c0)<5?TYY[tierOf(c0)]:0;
+  YY={L:L,ev:ev,e:0,t0:0,iv:0,run:false,miss:0,done:0,ph:'ready',end:null,cap:cap};yyEl.hidden=false;
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){YY&&(YY.wake=w)}).catch(function(){})}catch(e){}
   yyPaint()}
 function yyBeep(p){var c=sfxCtx();if(!c)return;try{var t=c.currentTime;[0,p==='out'?.18:-1].forEach(function(o){if(o<0)return;var os=c.createOscillator(),g=c.createGain();os.type='square';os.frequency.value=p==='back'?880:p==='rec'?660:1046;os.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.5,t+o+.01);g.gain.exponentialRampToValueAtTime(.0001,t+o+.16);os.start(t+o);os.stop(t+o+.2)})}catch(e){}}
 function yyGo(){if(!YY)return;sfxCtx();YY.run=true;YY.t0=performance.now();YY.ph='count';yyPaint();YY.iv=setInterval(yyTick,50);yyBeep('rec')}
 function yyTick(){if(!YY||!YY.run)return;var now=performance.now()-YY.t0;
-  while(YY.e<YY.ev.length&&YY.ev[YY.e].t<=now){var e=YY.ev[YY.e++];YY.ph=e.p;YY.i=e.i;if(e.p==='rec')YY.done=e.i+1;yyBeep(e.p);yyPaint()}
+  while(YY.e<YY.ev.length&&YY.ev[YY.e].t<=now){var e=YY.ev[YY.e++];YY.ph=e.p;YY.i=e.i;if(e.p==='rec')YY.done=e.i+1;if(YY.cap&&YY.done*40>=YY.cap){YY.capHit=1;yyEnd(YY.done*40);return}yyBeep(e.p);yyPaint()}
   var nx=YY.ev[YY.e],cd=$('.yycd',yyEl);if(cd&&nx)cd.textContent=Math.max(0,Math.ceil((nx.t-now)/1000));
   if(YY.e>=YY.ev.length)yyEnd(YY.done*40)}
 function yyMiss(){if(!YY||!YY.run)return;YY.miss++;sfx('tap');if(YY.miss>=2){yyEnd(40*(YY.ph==='rec'?Math.max(0,YY.done-1):YY.done))}else yyPaint()}
@@ -2109,7 +2159,7 @@ function yyEnd(m){if(!YY)return;clearInterval(YY.iv);YY.run=false;YY.ph='end';YY
 function yyPaint(){if(!YY)return;var v=YY.L[YY.i||0],i=YY.i||0,blk=0,cnt=0;for(var j=0;j<YY.L.length;j++){if(YY.L[j]===v){if(j<=i)blk++;cnt++}}
   yyEl.className='swatch yyx'+(YY.run&&YY.ph!=='rec'&&YY.ph!=='count'?' run':'');
   var top='<div class="swtop"><span>Engine test'+(YY.run?' · Level '+yyLevel(v)+' · '+v+' km/h':'')+'</span><button type="button" class="swx" data-act="yyclose" aria-label="Close engine test">'+IC.x+'</button></div>';
-  if(YY.ph==='end'){yyEl.innerHTML=top+'<div class="yyres"><span class="kick">Your distance</span><div class="yystep"><button type="button" class="wstep" data-act="yyadj" data-v="-40" aria-label="40 m less">−</button><b class="yym">'+fmtM(YY.end)+'<small> m</small></b><button type="button" class="wstep" data-act="yyadj" data-v="40" aria-label="40 m more">+</button></div><p class="swhint">The last shuttle you finished on time. Adjust it if the app missed one.</p><div class="swrow"><button type="button" class="btn ghost" data-act="yyclose">Discard</button><button type="button" class="btn blue" data-act="yykeep"'+(YY.end<40?' disabled':'')+'>Save '+fmtM(YY.end)+' m</button></div></div>';return}
+  if(YY.ph==='end'){yyEl.innerHTML=top+'<div class="yyres"><span class="kick">Your distance</span><div class="yystep"><button type="button" class="wstep" data-act="yyadj" data-v="-40" aria-label="40 m less">−</button><b class="yym">'+fmtM(YY.end)+'<small> m</small></b><button type="button" class="wstep" data-act="yyadj" data-v="40" aria-label="40 m more">+</button></div><p class="swhint">'+(YY.capHit?'Target reached. We stopped here so you never run to exhaustion.':'The last shuttle you finished on time. Adjust it if the app missed\u00a0one.')+'</p><div class="swrow"><button type="button" class="btn ghost" data-act="yyclose">Discard</button><button type="button" class="btn blue" data-act="yykeep"'+(YY.end<40?' disabled':'')+'>Save '+fmtM(YY.end)+' m</button></div></div>';return}
   if(!YY.run){yyEl.innerHTML=top+'<div class="yyres"><span class="kick">Ready</span><b class="yym">0<small> m</small></b><p class="swhint">Stand at the start cone. After 3 beeps, run to 20 m and turn on the next beep. Keep the phone loud and nearby, or have a friend hold it.</p></div><button type="button" class="swbig" data-act="yygo2">Start</button>';return}
   var lab=YY.ph==='count'?'Get set':YY.ph==='out'?'Run out':YY.ph==='back'?'Run back':'Recover';
   yyEl.innerHTML=top+'<div class="yyres"><span class="kick">'+lab+'</span><b class="yym">'+fmtM(YY.done*40)+'<small> m</small></b><p class="yysh">Shuttle '+blk+' of '+cnt+' at this speed · next beep in <span class="yycd">'+(YY.ph==='count'?3:'')+'</span> s</p>'+(YY.miss?'<p class="yywarn">One miss. Make the next line or the test ends.</p>':'')+'</div>'+
@@ -2212,9 +2262,66 @@ function updateRow(key){
   var fbx=$('#view .finbox'),fh=finBox(k,day),exd=$('#view details.exfold');
   if(fbx){if(fh){w.innerHTML=fh;fbx.replaceWith(w.firstChild)}else fbx.remove()}else if(fh&&exd)exd.insertAdjacentHTML('beforeend',fh);
 }
+
+/* ---- Anonymous usage counts (PostHog). GitHub Pages copy only; the Claude artifact blocks outside calls.
+   Every event goes through an(): only the property names listed per event are kept, values must be short
+   plain words or numbers. Never send health answers, ratings, weights, times, names or typed text. ---- */
+var AN_KEY='phc_rgSgQCa5xEvC56NWFDKNb8N9mdmZWU6XyGfXPsSFMWyh',AN_HOST='https://us.i.posthog.com',AN_SITE='bpopken.github.io',AN_V='2026-12-12';
+var AN_OFF='second-half-an',AN_ID='second-half-aid',anLast=0;
+var AN_EV={onboarding_started:[],onboarding_step_viewed:['step','n','phase','dir'],onboarding_completed:['start'],backup_restored:[],
+  app_opened:['days','cw'],tab_viewed:['tab'],workout_started:['dtype','cw'],workout_finished:['done','total'],own_plan_done:[],catchup_answered:['choice'],game_logged:[],checkin_completed:['kind'],
+  guide_opened:['ex'],gym_today_switched:['on'],weight_logged:['ex'],speed_test_logged:['test'],hype_card_opened:[],celebration_shown:['kind'],cycle_recap_viewed:[],share_card_made:[],game_schedule_changed:[],settings_changed:['setting']};
+// Exercise ids that may be sent. Maintenance, balance and sit-to-rise work (tied to trouble spots) is sent as "other".
+var AN_EXOK=['futsal','small','full','warmup','wgs','mobility','foamroll','appstr','apprun','appball','cooldown','walk','squat','bbsquat','legpress','legcurl','rdl','split','stepup','bridge','calf','nordic','copenhagen','pushup','bwsquat','bprow','row','plank','deadbug','snapdown','squatjump','skater','linehops','pogo','bikeeasy','biketempo','bikeint','zone2','tempo','accel','shuttle','intervals','shuffle','dribbling','touches','broadjump','test10','test20','test5105','wallpass'];
+var AN_SETOK=['days','len','mode','equip','focus','light','sched','sfx','snd'];
+var AN_ROLE={H:'leg day',U:'upper body',P:'primer',R:'recovery',X:'off day',G:'game'};
+var AN_CEL={ach:'achievement',achs:'achievement',level:'level up',week:'week complete',wk:'week complete',pb:'personal best',game:'game',tier:'tier up',yy:'fitness test'};
+function anArtifact(){return !!(window.claude&&window.claude.use)}
+function anCan(){return !anArtifact()&&(location.hostname===AN_SITE||window.__AN_FORCE===true)}
+function anOn(){try{return localStorage.getItem(AN_OFF)!=='0'}catch(e){return true}}
+function anLive(){return anCan()&&anOn()&&!UI.preview}
+function anId(){var id=null;try{id=localStorage.getItem(AN_ID)}catch(e){}
+  if(!id||!/^[a-z0-9-]{8,40}$/.test(id)){id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);try{localStorage.setItem(AN_ID,id)}catch(e){}}return id}
+function anEx(id){return AN_EXOK.indexOf(id)>=0?id:'other'}
+function an(ev,props){try{
+  if(!anLive())return;var keys=AN_EV[ev];if(!keys)return;
+  var P={app_v:AN_V,home:isStandalone(),$process_person_profile:false};
+  keys.forEach(function(k){var v=props&&props[k];if(typeof v==='number'&&isFinite(v))P[k]=Math.round(v);else if(typeof v==='boolean')P[k]=v;else if(typeof v==='string'&&/^[a-z0-9 ]{1,24}$/i.test(v))P[k]=v});
+  fetch(AN_HOST+'/i/v0/e/',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',keepalive:true,
+    body:JSON.stringify({api_key:AN_KEY,event:ev,distinct_id:anId(),properties:P})}).catch(function(){});
+}catch(e){}}
+function anOpen(){if(!S.profile||!anLive())return;var now=Date.now();if(now-anLast<18e5)return;anLast=now;
+  var c=curCyc(),t=D.today();an('app_opened',{days:S.flags.since?D.diff(S.flags.since,t):0,cw:c?Math.min(4,Math.floor(D.diff(c.start,t)/7)+1):0})}
+function anStep(){var st=STEPS[UI.step];if(UI.anSt===UI.step||st==='welcome')return;UI.anSt=UI.step;
+  var ph=PHASES.filter(function(x){return x[1].indexOf(st)>=0})[0];an('onboarding_step_viewed',{step:st,n:UI.step,phase:ph?ph[0]:'',dir:UI.dir<0?'back':'forward'})}
+function anClick(a,el){try{
+  if(!anLive())return;var g=function(n){return el.getAttribute(n)||''},later=function(f){setTimeout(function(){try{f()}catch(e){}},0)};
+  switch(a){
+    case 'tab':an('tab_viewed',{tab:g('data-v')});break;
+    case 'medit':case 'gear':an('tab_viewed',{tab:'settings'});break;
+    case 'gym':{var d=plan(g('data-d'));an('workout_started',{dtype:d&&AN_ROLE[d.role]||'other',cw:d&&d.wk!=null?d.wk+1:0});break}
+    case 'fingo':{var F=UI.fin;if(!F)break;later(function(){var L=gymItems(F.k);an('workout_finished',{done:L.filter(function(it){return S.log[it.key]===1}).length,total:L.length})});break}
+    case 'appdone':{var k1=g('data-k');if(S.log[k1]!==1)later(function(){if(S.log[k1]===1)an('own_plan_done')});break}
+    case 'ck':{if(!el.classList.contains('played'))break;var k2=g('data-k');if(S.log[k2]!==1)later(function(){if(S.log[k2]===1)an('game_logged')});break}
+    case 'cudid':an('catchup_answered',{choice:'did it'});break;
+    case 'cuskip':an('catchup_answered',{choice:'skipped'});break;
+    case 'cuother':an('catchup_answered',{choice:'something else'});break;
+    case 'cisend':an('checkin_completed',{kind:'post game'});break;
+    case 'ccgo':an('checkin_completed',{kind:'cycle'});break;
+    case 'ex':an('guide_opened',{ex:anEx(g('data-ex'))});break;
+    case 'gymday':{var k3=g('data-d');later(function(){an('gym_today_switched',{on:!!S.flags['gym:'+k3]})});break}
+    case 'hype':{if(g('data-lk'))break;var hk=g('data-d'),open0=UI.hypeK===hk?UI.hype:!S.flags['hx'+hk];if(!open0)an('hype_card_opened');break}
+    case 'wrap':an('cycle_recap_viewed');break;
+    case 'recapshare':an('share_card_made');break;
+    case 'gwsave':an('game_schedule_changed');break;
+    case 'bkyes':an('backup_restored');break;
+    case 'set':{var f=g('data-f');if(!UI.draft&&S.profile&&AN_SETOK.indexOf(f)>=0)an('settings_changed',{setting:f});break}
+  }
+}catch(e){}}
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
   var a=el.getAttribute('data-act');
+  anClick(a,el);
   switch(a){
     case 'tab':if(el.getAttribute('data-v')==='today'&&UI.tab==='today')UI.date=null;go(el.getAttribute('data-v'));break;
     case 'gear':go('settings');break;
@@ -2226,6 +2333,14 @@ document.addEventListener('click',function(e){
     case 'mbk':menuToggle(false);bkSheet();break;
     case 'munc':menuToggle(false);uncSheet();break;
     case 'mabout':menuToggle(false);aboutSheet();break;
+    case 'mstop':menuToggle(false);stopSheet();break;
+    case 'heartopen':heartSheet();break;
+    case 'hq':{UI.hq[+el.getAttribute('data-i')]=+el.getAttribute('data-v');radio(el);var hs2=$('[data-act=heartsave]',panel);if(hs2)hs2.disabled=UI.hq.some(function(x){return x==null});var hy=$('.hqyes',panel);if(hy)hy.hidden=!UI.hq.some(function(x){return x===1});break}
+    case 'heartsave':{if(UI.hq.some(function(x){return x==null}))break;var yes=UI.hq.some(Boolean);S.heart={a:UI.hq.slice(),d:D.today()};save();bump();closeSheet();render();toast(yes?'Saved. Please see a doctor before hard training.':'Saved. Thanks for checking.');break}
+    case 'heartok':{S.heart=Object.assign({},S.heart,{ok:1});save();bump();render();toast('Thanks. The speed and engine tests are back in your plan.');break}
+    case 'retoff':{S.ret=Object.assign({},S.ret,{off:1});save();bump();render();toast('Full plan back.');break}
+    case 'rfok':{S.flags['rfok'+el.getAttribute('data-g')]=1;save();bump();render();break}
+    case 'sick':{var sk='sick:'+D.today();if(S.flags[sk])delete S.flags[sk];else S.flags[sk]=1;save();bump();closeSheet();render();toast(S.flags[sk]?'Rest day. Hard training is off for today.':'Plan back for today.');break}
     case 'mres':menuToggle(false);resSheet();break;
     case 'bksave':bkFile('second-half-backup-'+D.today()+'.json',bkText());break;
     case 'bkcopy':bkCopy(bkText());break;
@@ -2252,8 +2367,9 @@ document.addEventListener('click',function(e){
     case 'ex':exSheet(el.getAttribute('data-ex'),el.getAttribute('data-k'));break;
     case 'close':closeSheet();break;
     case 'play':if(sheetFig){var p=!sheetFig.playing();sheetFig.play(p);el.textContent=p?'Pause':'Play'}break;
-    case 'ci':{var g=el.getAttribute('data-g');UI.ci[g]=UI.ci[g]||{};UI.ci[g][el.getAttribute('data-q')]=+el.getAttribute('data-v');radio(el);var A=UI.ci[g],sb=$('[data-act=cisend]');if(sb)sb.disabled=!(A.legs!=null&&A.sleep!=null&&A.pain!=null);break}
-    case 'cisend':{var g2=el.getAttribute('data-g'),ans=UI.ci[g2];if(!ans)break;S.checks[g2]={legs:ans.legs,sleep:ans.sleep,pain:ans.pain};delete S.over[g2];save();var lv=D.readiness(S.checks[g2]);var y2=scrollY;render();scrollTo(0,y2);toast(['Green light. Train as planned.','Plan trimmed for heavy legs.','Reset day. Hard work is off until the next game.'][lv]);checkAch();break}
+    case 'ciw':case 'cirf':{var gw=el.getAttribute('data-g'),A2=UI.ci[gw]=UI.ci[gw]||{},wv=el.getAttribute('data-v');if(a==='ciw')A2.where=A2.where===wv?null:wv;else{A2.rf=(A2.rf||[]).slice();var ri=A2.rf.indexOf(wv);if(ri>=0)A2.rf.splice(ri,1);else A2.rf.push(wv)}var sec=el.closest('.ci');if(sec)sec.outerHTML=checkinCard(gw);break}
+    case 'ci':{var g=el.getAttribute('data-g');UI.ci[g]=UI.ci[g]||{};UI.ci[g][el.getAttribute('data-q')]=+el.getAttribute('data-v');radio(el);if(el.getAttribute('data-q')==='pain'){var sc=el.closest('.ci');if(sc){sc.outerHTML=checkinCard(g);break}}var A=UI.ci[g],sb=$('[data-act=cisend]');if(sb)sb.disabled=!(A.legs!=null&&A.sleep!=null&&A.pain!=null);break}
+    case 'cisend':{var g2=el.getAttribute('data-g'),ans=UI.ci[g2];if(!ans)break;S.checks[g2]={legs:ans.legs,sleep:ans.sleep,pain:ans.pain};if(ans.pain>=1){if(PAINW[ans.where])S.checks[g2].where=ans.where;if(ans.rf&&ans.rf.length)S.checks[g2].rf=ans.rf.slice()}delete S.over[g2];save();var lv=D.readiness(S.checks[g2]);if(S.checks[g2].rf)lv=2;var y2=scrollY;render();scrollTo(0,y2);toast(S.checks[g2].rf?'Get it checked before your next game. Hard work is off for now.':['Green light. Train as planned.','Plan trimmed for heavy legs.','Reset day. Hard work is off until the next game.'][lv]);checkAch();break}
     case 'adjoff':case 'adjon':{var dk=el.getAttribute('data-d');if(S.adj[dk]){S.adj[dk].off=a==='adjoff';save();var y3=scrollY;render();scrollTo(0,y3);toast(a==='adjoff'?'Original plan back.':'Adjusted plan back.')}break}
     case 'gym':openGym(el.getAttribute('data-d'));break;
     case 'tmr':tTap(el.getAttribute('data-k'));break;
@@ -2385,6 +2501,7 @@ function onSet(f,v){
   if(f==='sfx'){if(v==='on')delete S.flags.sfx;else S.flags.sfx=v;changed();if(v!=='off')setTimeout(function(){sfx('finish')},120);return}
   if(f==='snd'){if(v==='loud')delete S.flags.snd;else S.flags.snd=v;changed();if(v!=='off'){alarmPrime();setTimeout(alarm,150)}return}
   if(f==='ank'){if(v==='0')S.ank=Object.assign({},S.ank||{},{on:false});else S.ank={on:true,lvl:+v,since:D.today()};changed();return}
+  if(f==='an'){try{localStorage.setItem(AN_OFF,v==='0'?'0':'1')}catch(e){}var ya=scrollY;render();scrollTo(0,ya);return}
   if(f==='wl'){if(v==='1')S.flags.wl=1;else delete S.flags.wl;changed();return}
   if(f==='sched'){schedSet(v);return}
   if(f==='focus'||f==='light'||f==='plyo'){var cy=UI.draft||curCyc();cy[f]=f==='plyo'?+v:(v||null);if(cy.focus&&cy.light===cy.focus)cy.light=null;changed();return}
@@ -2449,7 +2566,7 @@ sheet.addEventListener('click',function(e){if(e.target.classList.contains('bd'))
 window.addEventListener('scroll',function(){$('#top').classList.toggle('scrolled',scrollY>4)},{passive:true});
 
 /* ---- setup ---- */
-var STEPS=['welcome','why1','whyp','why2','whyr','why3','mode','games','train','where','apps','body','mx','rate','feel','build','promise','comeback','install','ready'];
+var STEPS=['welcome','why1','whyp','why2','whyr','why3','mode','games','train','where','apps','body','heart','mx','rate','feel','build','promise','comeback','install','ready'];
 function openSetup(){
   if(!UI.draft)UI.draft={mode:null,games:[null,'league',null,null,null,null,null],days:3,len:35,equip:'db',age:'35',spots:[],name:'',apps:{}};
   $('#setup').hidden=false;renderSetup();
@@ -2552,7 +2669,7 @@ function rag(root){if(!root)return;var go=function(){root.querySelectorAll('h1,.
   if(!el.offsetParent)return;el.style.maxWidth='';if(lastLineWords(el)>2)return;var w=el.getBoundingClientRect().width,k=0.96;
   while(k>0.55){el.style.maxWidth=Math.floor(w*k)+'px';if(lastLineWords(el)>2)return;k-=0.04}el.style.maxWidth=''})};
   go();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go)}
-var PHASES=[['Why',['why1','whyp','why2','whyr','why3']],['You',['mode','games','train','where','apps','body','mx','rate','feel']],['Plan',['build','promise','comeback','install','ready']]];
+var PHASES=[['Why',['why1','whyp','why2','whyr','why3']],['You',['mode','games','train','where','apps','body','heart','mx','rate','feel']],['Plan',['build','promise','comeback','install','ready']]];
 function phaseBar(st){
   var cur=0;PHASES.forEach(function(ph,i){if(ph[1].indexOf(st)>=0)cur=i});
   return '<div class="phz" aria-label="'+PHASES[cur][0]+', step '+(PHASES[cur][1].indexOf(st)+1)+' of '+PHASES[cur][1].length+'">'+PHASES.map(function(ph,i){var k=ph[1].indexOf(st),f=i<cur?1:i>cur?0:(k+1)/ph[1].length;
@@ -2560,6 +2677,7 @@ function phaseBar(st){
 }
 function renderSetup(){
   var el=$('#setup'),st=STEPS[UI.step],p=UI.draft,h='';
+  anStep();
   FIG.unmountWithin(el);
   if(st==='welcome'){
     h='<div class="welcome"><div class="wtop">'+MARK+'<span class="disp" style="font-size:22px;text-transform:uppercase">Second Half</span></div>'+
@@ -2588,6 +2706,9 @@ function renderSetup(){
   if(st==='where'){h+='<h1 class="disp">Where do you train?</h1><p>We pick exercises that match what you have. Every gym exercise also has a no-equipment swap. You can change your equipment any time, for a single exercise or a whole day.</p>'+field('Equipment','',CTL.equip(p))}
   if(st==='apps'){h+='<div class="pillk"><b>Works with your plans</b><span>No more plans that fight each other.</span></div><h1 class="disp">Do you use other apps or workout plans?</h1><p>You might already follow a lifting app, a running plan or a ball-skills program. Tell us what you use. On those days we point you to it instead of piling on more, plus a short soccer add-on it probably skips.</p>'+field('I already use an app or plan for','Optional. Pick any that apply. You can change this in Settings any time.',CTL.apps(p))}
   if(st==='body'){h+='<div class="pillk"><b>Recover faster</b><span>Fewer aches. Fewer injuries. No burnout.</span></div>'+'<h1 class="disp">A bit about your body</h1><p>We use this to go easier where it counts and add protection for your weak spots.</p>'+field('Age','',CTL.age(p))+field('Trouble spots','Pick any that bothered you in the past two years.',CTL.spots(p))}
+  if(st==='heart'){var ha=HQ.map(function(q,i){return p['hq'+i]==null?null:+p['hq'+i]});
+    h+='<div class="pillk"><b>Play it safe</b><span>Five quick questions.</span></div><h1 class="disp">Heart check</h1><p>Hard exercise is safe for most people. These questions catch the few who should see a doctor first.</p>'+HQ.map(function(q,i){return field(esc(q),'',segList('hq'+i,p['hq'+i],[['0','No'],['1','Yes']]))}).join('')+
+      (ha.some(function(x){return x===1})?'<div class="note blue"><div><p>'+HQYES+'</p></div></div>':'');ok=ha.every(function(x){return x!=null})}
   if(st==='mx'){if(!p.mxTouched){p.mx=[];if(p.spots.indexOf('calves')>=0)p.mx.push('ach');if(p.spots.indexOf('knees')>=0&&p.mx.length<2)p.mx.push('knee')}
     h+='<div class="pillk"><b>Optional</b><span>Six to eight minutes, three times a week.</span></div><h1 class="disp">Maintenance add-ons</h1><p>Slow, heavy loading that trials found helps tendon pain, plus balance work for ankles that roll. Skip this if nothing bothers you.</p>'+mxPicker(p.mx||[],p.ankSide,'mxpick')}
   if(st==='rate'){h+='<div class="pillk"><b>Be honest</b><span>Nobody sees this but you.</span></div><h1 class="disp">Rate yourself<br>as a player</h1><p>Compare yourself with the players in your league, not the pros.</p>'+ladHTML(LADR,p.lr,'data-act="set" data-f="lr"','Your rating compared with your league');ok=!!p.lr}
@@ -2610,10 +2731,12 @@ function renderSetup(){
 }
 function setupNext(dir){
   UI.dir=dir;
+  if(dir>0&&STEPS[UI.step]==='welcome')an('onboarding_started');
   if(dir>0&&STEPS[UI.step]==='ready'&&UI.preview){endPreview();return}
   if(dir>0&&STEPS[UI.step]==='ready'){
+    an('onboarding_completed',{start:UI.tmrw?'tomorrow':'today'});UI.anSt=null;
     var p=UI.draft;S=fresh();S.profile=clean({profile:p}).profile;if(S.profile.sched==='weekly'){var m0=D.monday(D.today());S.profile.gw={};S.profile.gw[m0]=[{from:m0,g:S.profile.games.slice()}]}if(p.lr>=1&&p.lr<=7)S.flags['lr:0']=+p.lr;(p.mx||[]).forEach(function(sp){if(sp==='ank')S.ank={on:true,lvl:1,since:D.today(),side:p.ankSide||'R'};else if(MXL[sp])S.mx[sp]={on:true,lvl:1,good:0,since:D.today()}});if(p.ankSide&&!(p.mx||[]).length)S.ank={on:false,lvl:1,side:p.ankSide};FEEL.forEach(function(q){var v=+p['feel_'+q[0]];if(v>=1&&v<=5)S.flags['q:0:'+q[0]]=v});var d1=UI.tmrw?D.add(D.today(),1):D.today();S.cyc=[{n:1,start:firstMon(d1),intensity:0,focus:FOCUS[p.focus]?p.focus:null,light:null,plyo:1}];
-    S.flags.since=d1;UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?d1:null;var tm=UI.tmrw;UI.tmrw=0;save();
+    S.heart={a:HQ.map(function(q,i){return p['hq'+i]==='1'?1:0}),d:D.today()};S.flags.since=d1;UI.draft=null;UI.step=0;UI.tab='today';UI.date=UI.tmrw?d1:null;var tm=UI.tmrw;UI.tmrw=0;save();
     var go=document.createElement('div');go.className='gameon';go.setAttribute('role','status');go.innerHTML='<div><b>Game on</b><span>'+(tm?'Day 1 is tomorrow':hasHS()?'Head start today':'Week 1 starts now')+'</span></div>';document.body.appendChild(go);
     $('#setup').hidden=true;FIG.unmountWithin($('#setup'));$('#setup').innerHTML='';render();
     setTimeout(function(){go.classList.add('out');setTimeout(function(){go.remove()},450)},FIG.reduce()?900:1600);return;
@@ -2629,6 +2752,7 @@ function mergeState(n,o){
   var r=JSON.parse(JSON.stringify(n));
   function keys(f){if(!o[f]||typeof o[f]!=='object')return;r[f]=r[f]||{};Object.keys(o[f]).forEach(function(k){if(!(k in r[f]))r[f][k]=o[f][k]})}
   ['log','adj','fuel','run','yy','gl','srt','gc','gp','checks','moves','seen','ach','flags','over'].forEach(keys);
+  if((!r.ret||!r.ret.from)&&o.ret&&o.ret.from)r.ret=JSON.parse(JSON.stringify(o.ret));
   if(o.rp){r.rp=r.rp||{};Object.keys(o.rp).forEach(function(e){var A=r.rp[e]||[],ds={};A.forEach(function(x){ds[x.d]=1});(o.rp[e]||[]).forEach(function(x){if(!ds[x.d])A.push(x)});A.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0});r.rp[e]=A})}
   if(o.wt){r.wt=r.wt||{};Object.keys(o.wt).forEach(function(e){var A=r.wt[e]||[],ds={};A.forEach(function(x){ds[x.d]=1});(o.wt[e]||[]).forEach(function(x){if(!ds[x.d])A.push(x)});A.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0});r.wt[e]=A})}
   if(o.tests){r.tests=r.tests||{};Object.keys(o.tests).forEach(function(c){r.tests[c]=r.tests[c]||{};Object.keys(o.tests[c]).forEach(function(sl){r.tests[c][sl]=Object.assign({},o.tests[c][sl],r.tests[c][sl])})})}
@@ -2650,6 +2774,8 @@ $('#brand').innerHTML=MARK+'<span class="wm">Second Half</span>';
 $('#gear').innerHTML=IC.menu;
 render();
 setTimeout(checkAch,600);
+setTimeout(anOpen,1500);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)anOpen()});
 // refresh when the day rolls over or the tab comes back
 var dayK=D.today();
 setInterval(function(){if(D.today()!==dayK){dayK=D.today();bump();if(sheet.hidden&&!UI.draft)render()}},60000);
