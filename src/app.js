@@ -252,6 +252,7 @@ function plan(k){
   day.run=runFor(k,day,r);
   if(day.run&&day.role==='X'){day.title=RUNTY[day.run.t].n;day.why=day.run.t==='rec'?'Two days after the game. Keep it very easy: this run just gets the blood moving.':day.run.t==='tempo'?'Your one tempo run this week. Comfortably hard in the middle, easy at both ends.':'No lifting today. An easy run builds the base that helps you recover between sprints.';
     day.sessions.forEach(function(s){s.items.forEach(function(it){if(it.ex==='walk')it.note='Legs heavy? Swap the run for this walk.'})})}
+  D.dedupe(day);
   var list=[],seen={};
   day.sessions.forEach(function(s){s.items.forEach(function(it){
     if(it.tip)return;
@@ -303,9 +304,9 @@ function healthOf(s){var h={};HK.forEach(function(k){if(s[k]!=null)h[k]=JSON.par
 function putHealth(s,h){HK.forEach(function(k){if(h[k]!=null)s[k]=h[k]});if(s.profile&&h.spots)s.profile.spots=h.spots;s.flags=s.flags||{};Object.keys(h.q||{}).forEach(function(f){s.flags[f]=h.q[f]});return s}
 function stripHealth(s){HK.forEach(function(k){delete s[k]});if(s.profile)delete s.profile.spots;Object.keys(s.flags||{}).forEach(function(f){if(f.slice(0,2)==='q:')delete s.flags[f]});['tomb','addt'].forEach(function(t){Object.keys(s[t]||{}).forEach(function(x){if(HK.indexOf(x.split('|')[0])>=0)delete s[t][x]})});return s}
 function applyAnk(day,k){
-  var L=(ANKL[S.ank.lvl]||ANKL[1]).map(function(x){return [x[0],x[1].replace('on the right',ankSide())]}),have=[];day.sessions.forEach(function(x){x.items.forEach(function(i){have.push(i.ex)})});
+  var L=(ANKL[S.ank.lvl]||ANKL[1]).map(function(x){return [x[0],x[1].replace('on the right',ankSide())]}),have=[];day.sessions.forEach(function(x){x.items.forEach(function(i){if(i.ex)have.push(D.fam(i.kx||i.ex))})});
   var items=[];
-  if(day.role==='R'||day.role==='U')items=L.filter(function(x){return have.indexOf(x[0])<0}).map(function(x){return {ex:x[0],dose:x[1],note:''}});
+  if(day.role==='R'||day.role==='U')items=L.filter(function(x){return have.indexOf(D.fam(x[0]))<0}).map(function(x){return {ex:x[0],dose:x[1],note:''}});
   else if(day.role==='P')items=[{ex:'slstand',dose:'2 \u00d7 30 s each leg, eyes open',note:'Light, to wake the ankles up before the game.'}];
   if(day.role==='U'&&(day.wk===0||day.wk===3)&&!isWeekSrtDone(k))items.unshift({ex:'srt',dose:'1 try, log your score out of 10',note:day.wk===0?'Your starting point.':'Retest. Compare with week 1.',srt:1});
   if(!items.length)return;
@@ -607,7 +608,7 @@ net:'<path d="M3 19.5V6h18v13.5"/><path d="M3 6l3.2 3.5h11.6L21 6M6.2 9.5v10M17.
  speed:'<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
  watch:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5V6M18.4 7.1l1.5-1.5"/>',
- play:'<path d="M3 3.5l5.5 5.5M8.5 3.5L3 9"/><circle cx="18" cy="18" r="3.2"/><path d="M6.5 12.5c.5 4.5 3 6.2 6.8 5.8" stroke-dasharray="2.2 2.4"/><path d="M11.8 15.4l2.4 2.9-2.9 2.4"/>',
+ play:'<path d="M3 3.5l5.5 5.5M8.5 3.5L3 9"/><circle cx="19" cy="18.5" r="2.8"/><path d="M6 12.5c.4 3.6 2.2 5.5 5.2 5.8" stroke-dasharray="2.2 2.4"/><path d="M10.4 16l2 2.3-2.3 2"/>',
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
  cal:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3M8 14.5l2.5 2.5 5-5"/>',
@@ -1010,7 +1011,7 @@ function hypeCard(k,g,dd){
   var first=!S.flags['h'+k]&&k===D.today(),cls='hype'+(first?' unlock':''),h='';
   if(first){S.flags['h'+k]=1;setTimeout(save,50)}
   if(dd>=3){var L=TACT[S.profile.mode],ix=Math.abs(D.diff('2026-01-05',k))%L.length;
-    h='<section class="'+cls+'"><span class="kick">'+icon('play')+' '+dd+' days out · Tactic</span><p class="hq">'+esc(L[ix])+'</p><p class="hn">A new card unlocks every day until kickoff.</p></section>'}
+    h='<section class="'+cls+' pk"><span class="kick">'+icon('play')+' '+dd+' days out · Tactic</span><p class="hq">'+esc(L[ix])+'</p><span class="cpeek" role="img" aria-label="A new card unlocks every day until kickoff">'+IC.lock+'</span></section>'}
   else if(dd===2){var pick=S.gp[g];
     h='<section class="'+cls+'"><span class="kick">'+icon('bolt')+' 2 days out · Your game plan</span><p class="hq">Pick one thing to own on '+D.DOWL[D.dow(g)]+'.</p><div class="seg gp" role="radiogroup" aria-label="Game plan">'+GPLAN.map(function(p,i){return '<button type="button" role="radio" aria-checked="'+(pick===i)+'" data-act="gp" data-g="'+g+'" data-v="'+i+'">'+esc(p)+'</button>'}).join('')+'</div></section>'}
   else if(dd===1){var m=S.gc[g]||0,n=0;GCHK.forEach(function(_,i){if(m&1<<i)n++});
@@ -1118,7 +1119,12 @@ function recapCard(n){
 }
 
 /* ---- REFUEL: plan the post-workout meal ---- */
-function fuelDay(day,k){if(!day)return false;if(day.role==='G')return true;var ld=day.adj&&!day.adj.off&&day.adj.load!=null?day.adj.load:null;return ['H','E','U'].indexOf(day.role)>=0||ld!=null&&ld>=3}
+// Refuel is for game days and harder workout days only (Ben, Dec 11 2026): a game, leg day or a running
+// session. Not on upper body, primer, skill, recovery, rest or reset days, or easy and tempo runs.
+// A day the user adjusted with a load of their own follows that load (3 or more counts as hard).
+function fuelDay(day,k){if(!day)return false;if(day.role==='G')return true;
+  var a=day.adj&&!day.adj.off?day.adj:null;if(a&&a.load!=null)return a.load>=3;
+  return day.sessions.some(function(s){return ['H','E','mH','mE'].indexOf(s.id)>=0&&!s.missed&&s.items.length})}
 function fuelCard(day,k,st){
   if(!fuelDay(day,k))return '';var F=S.fuel[k]||{},P=FUEL[F.p],g=day.role==='G',played=S.log[k+'|game:played']===1;
   var after=g?played:(st.t&&st.d>0&&st.d+st.s>=st.t);
@@ -1365,18 +1371,45 @@ function tParse(dose){
   else return null;
   if(!secs||secs>5400)return null;
   if(/each (leg|side|arm)/.test(dose)&&m&&/×/.test(dose))rounds*=2;
-  return {secs:secs,rounds:Math.min(rounds,12)};
+  return {secs:secs,rounds:Math.min(rounds,30)};
 }
+/* timer spec for one plan item (Dec 2026, Ben picked the work and rest timer):
+   wr   = work then rest, runs by itself round after round (ball and bike intervals)
+   rest = distance reps: run the rep, tap, and the rest counts down (tempo runs, sprints, shuttles)
+   else = plain holds and timed blocks, as before */
+var RESTX={tempo:1,accel:1,shuttle:1};
+function tRest(it){var m=/(\d+)\s*s(?:ec|econds?)?\s*(?:easy|walking rest|between)/.exec(it.dose||'')||/(\d+)\s*s(?:ec|econds?)?\s*(?:walking rest|between)/.exec(it.note||'')||/walk back (\d+)\s*s/i.exec(it.note||'');
+  return m&&+m[1]>=5&&+m[1]<=600?+m[1]:0}
+function tSpec(it){if(!it)return null;var P=tParse(it.dose);
+  if(P&&P.rounds>1){var r=tRest(it);if(r)return {secs:P.secs,rounds:P.rounds,rest:r,kind:'wr'}}
+  if(P)return P;
+  if(!RESTX[it.ex]||/build-up/i.test(it.dose||''))return null;
+  var m=/^(\d+)\s*×\s*\d+\s*m\b/.exec(it.dose||'');if(!m)return null;
+  // tempo states its walk-back time; sprints and shuttles get the low end of the guide's 60 to 90 seconds
+  var r2=tRest(it)||60;return {secs:r2,rounds:Math.min(+m[1],30),rest:r2,kind:'rest'}}
 var TM=null,tmI=0,actx=null;
 function mmss(n){n=Math.max(0,Math.ceil(n));return Math.floor(n/60)+':'+('0'+n%60).slice(-2)}
 function tState(key){return TM&&TM.key===key?TM:null}
-function tLabel(key,P){var T=tState(key);if(!T)return '▶ '+mmss(P.secs)+(P.rounds>1?' · '+P.rounds+' rounds':'');
+function tLeft(T){return T.run?(T.end-performance.now())/1000:T.left}
+function tLabel(key,P){var T=tState(key);if(!T)return P.kind==='rest'?'▶ Rest '+mmss(P.rest)+' · '+P.rounds+' reps':'▶ '+mmss(P.secs)+(P.rounds>1?' · '+P.rounds+' rounds':'');
+  if(P.kind&&!T.done){if(T.ph==='go')return '▶ Rep '+T.round+'/'+T.rounds;return (T.run?'⏸ ':'▶ ')+(T.ph==='rest'?'Rest ':'')+mmss(tLeft(T))+' · '+T.round+'/'+T.rounds}
   if(T.done)return '✓ Time'+(T.rounds>1?' · '+T.rounds+' rounds':'');
   var left=T.run?(T.end-performance.now())/1000:T.left;
   return (T.run?'⏸ ':'▶ ')+mmss(left)+(T.rounds>1?' · '+T.round+'/'+T.rounds:'')}
-function tChip(it){if(!it.key)return '';var P=tParse(it.dose);if(!P)return '';var T=tState(it.key);
+function tChip(it){if(!it.key)return '';var P=tSpec(it);if(!P)return '';var T=tState(it.key);
   return '<button type="button" class="tmr'+(T&&T.run?' run':'')+(T&&T.done?' fin':'')+'" data-act="tmr" data-k="'+esc(it.key)+'" data-tmr="'+esc(it.key)+'" aria-label="Timer">'+esc(tLabel(it.key,P))+'</button>'}
-function tBig(it){if(!it.key)return '';var P=tParse(it.dose);if(!P)return '';var T=tState(it.key),left=T?(T.run?(T.end-performance.now())/1000:T.left):P.secs;
+function tDots(T,P){var n=P.rounds,d=T?(T.done?n:T.ph==='rest'?T.round:T.round-1):0,h='';for(var i=0;i<n;i++)h+='<b class="'+(i<d?'on':'')+'"></b>';return '<span class="gtr" aria-hidden="true">'+h+'</span>'}
+function tBig(it){if(!it.key)return '';var P=tSpec(it);if(!P)return '';var T=tState(it.key);
+  if(P.kind){
+    var ph=T&&!T.done?T.ph:null,left=T&&!T.done?tLeft(T):(P.kind==='wr'?P.secs:P.rest),wr=P.kind==='wr',last=T&&T.round>=P.rounds;
+    var kick=T&&T.done?(wr?'All '+P.rounds+' rounds done':'All '+P.rounds+' reps done'):wr?(ph==='rest'?'Walk':'Fast')+' · round '+(T?T.round:1)+' of '+P.rounds:(ph==='rest'?'Rest':'Run')+' · rep '+(T?T.round:1)+' of '+P.rounds;
+    var big=T&&T.done?'✓':ph==='go'||(!T&&!wr)?'GO':mmss(left);
+    var sub=T&&T.done?'Time done. Tap Done when ready.':
+      wr?(!T?'Tap to start. Rest runs on its own.':!T.run?'Paused. Tap to carry on.':ph==='rest'?'Next: round '+(T.round+1)+', '+mmss(P.secs)+' fast':last?'Last round. Finish strong.':'Next: '+mmss(P.rest)+' rest'):
+      (ph==='rest'?(T.run?'Next: rep '+(T.round+1)+' when it hits zero':'Paused. Tap to carry on.'):last?'Last rep. Tap when you finish it.':'Run the rep, then tap to start '+mmss(P.rest)+' rest');
+    var cls=T&&T.done?' fin':ph==='rest'?' rest':T&&(T.run||ph==='go'&&T.round>1)?' run':'',full=ph==='rest'?P.rest:P.secs,pc=T&&!T.done&&ph!=='go'?Math.round((1-left/full)*100):T&&T.done?100:0;
+    return '<button type="button" class="gtmr gtwr'+cls+'" data-act="tmr" data-k="'+esc(it.key)+'" data-tmrb="'+esc(it.key)+'"><span class="gtk">'+esc(kick)+'</span><span class="gtd">'+big+'</span><span class="gts">'+esc(sub)+'</span>'+tDots(T,P)+'<i style="width:'+pc+'%"></i></button>'}
+  var left=T?tLeft(T):P.secs;
   return '<button type="button" class="gtmr'+(T&&T.run?' run':'')+(T&&T.done?' fin':'')+'" data-act="tmr" data-k="'+esc(it.key)+'" data-tmrb="'+esc(it.key)+'"><span class="gtd">'+(T&&T.done?'✓':mmss(left))+'</span><span class="gts">'+(T&&T.done?'Time done. Tap Done when ready.':(T&&T.run?'Tap to pause':'Tap to start')+(P.rounds>1?' · round '+(T?T.round:1)+' of '+P.rounds:''))+'</span><i style="width:'+(T?Math.round((1-left/P.secs)*100):0)+'%"></i></button>'}
 function beep(f,d){if(S.flags.snd==='off')return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.type=S.flags.snd==='soft'?'sine':'square';o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,actx.currentTime);g.gain.exponentialRampToValueAtTime(S.flags.snd==='soft'?.25:.6,actx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d+.05)}catch(e){}}
 /* loud alarm: a generated WAV played through an audio element, so it is louder than a beep and plays as media */
@@ -1437,10 +1470,14 @@ document.addEventListener('pointerdown',function(){if(sfxMode()!=='off'){sfxLoad
 function alarm(){if(S.flags.snd==='off')return;sfxSession('auto');if(S.flags.snd==='soft'){beep(1046,.35);return}try{chimeUrl=chimeUrl||alarmWav();if(!alarmEl)alarmEl=new Audio();alarmEl.src=chimeUrl;alarmEl.muted=false;alarmEl.currentTime=0;var p=alarmEl.play();if(p&&p.catch)p.catch(function(){beep(1046,.5)})}catch(e){beep(1046,.5)}}
 function tTap(key){
   alarmPrime();
-  var it=itemByKey(key);if(!it)return;var P=tParse(it.dose);if(!P)return;
+  var it=itemByKey(key);if(!it)return;var P=tSpec(it);if(!P)return;
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
   var T=tState(key),now=performance.now();
-  if(!T||T.done){TM=T={key:key,secs:P.secs,rounds:P.rounds,round:1,left:P.secs,run:false,done:false,last3:4}}
+  if(!T||T.done){TM=T={key:key,kind:P.kind||'',secs:P.secs,rest:P.rest||0,rounds:P.rounds,round:1,ph:P.kind==='rest'?'go':'work',left:P.kind==='rest'?P.rest:P.secs,run:false,done:false,last3:4}}
+  // distance reps: a tap on GO means the rep is done, so the rest starts (or, after the last rep, the exercise is done)
+  if(T.kind==='rest'&&T.ph==='go'){
+    if(T.round>=T.rounds){T.done=true;T.run=false;T.left=0;toast('All reps done. Tap Done when you are ready.');tPaint();return}
+    T.ph='rest';T.left=T.rest;T.last3=4;T.end=now+T.left*1000;T.run=true;beep(660,.12);tPaint();if(!tmI)tmI=setInterval(tTick,200);return}
   if(T.run){T.left=Math.max(0,(T.end-now)/1000);T.run=false}
   else{T.end=now+T.left*1000;T.run=true;beep(660,.12)}
   tPaint();if(!tmI)tmI=setInterval(tTick,200);
@@ -1451,13 +1488,15 @@ function tTick(){
   if(left<=3&&left>0&&Math.ceil(left)<T.last3){T.last3=Math.ceil(left);beep(880,.08)}
   if(left<=0){
     alarm();try{navigator.vibrate&&navigator.vibrate([300,100,300,100,300])}catch(e){}
-    if(T.round<T.rounds){T.round++;T.left=T.secs;T.run=false;T.last3=4;toast('Round '+(T.round-1)+' done. Tap the timer for round '+T.round+'.')}
+    if(T.kind==='wr'&&T.round<T.rounds){var nw=T.end;if(T.ph==='work'){T.ph='rest';T.left=T.rest}else{T.ph='work';T.round++;T.left=T.secs}T.end=nw+T.left*1000;T.last3=4;tPaint();return}
+    if(T.kind==='rest'){T.round++;T.ph='go';T.run=false;T.left=T.rest;T.last3=4;toast('Rest done. Go: rep '+T.round+'.')}
+    else if(T.round<T.rounds){T.round++;T.left=T.secs;T.run=false;T.last3=4;toast('Round '+(T.round-1)+' done. Tap the timer for round '+T.round+'.')}
     else{T.run=false;T.done=true;T.left=0;toast('Time. Tap Done when you are ready.')}
   }
   tPaint();
 }
 function tPaint(){
-  if(!TM)return;var it=itemByKey(TM.key);if(!it)return;var P=tParse(it.dose);if(!P)return;
+  if(!TM)return;var it=itemByKey(TM.key);if(!it)return;var P=tSpec(it);if(!P)return;
   $$('[data-tmr="'+CSS.escape(TM.key)+'"]').forEach(function(b){b.textContent=tLabel(TM.key,P);b.classList.toggle('run',!!TM.run);b.classList.toggle('fin',!!TM.done)});
   $$('[data-tmrb="'+CSS.escape(TM.key)+'"]').forEach(function(b){b.outerHTML=tBig(it)});
 }
