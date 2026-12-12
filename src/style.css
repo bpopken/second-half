@@ -1709,3 +1709,17 @@ details.exfold{scroll-margin-top:76px}
 
 .gxd{margin-top:8px}.gxd .ftag{margin-left:0}
 .xnw{white-space:nowrap}
+/* Safety review (Dec 2026): stop link, warning lists, check-in red flags, heart check */
+.stoplink{display:block;width:100%;margin:14px 0 2px;padding:12px 2px;text-align:left;font-size:14px;line-height:1.4;color:var(--ink3);text-decoration:underline;text-underline-offset:3px;background:none}
+.sess.game .stoplink{color:inherit;opacity:.8}
+.stopl{margin:8px 0 10px;padding-left:20px;display:grid;gap:6px}
+.stopl li{font-size:16px;line-height:1.4}
+.stopsheet p,.hsheet p{margin-top:6px}
+.stopsheet .shacts,.hsheet .shacts{margin-top:12px}
+.cirf{margin-top:12px;font-size:15px;line-height:1.45;font-weight:600;color:var(--blue-ink)}
+.ci .multi{margin-top:8px}
+.hqf{margin-top:16px}
+.hqf .fl{line-height:1.35}
+p.hqyes{display:block;margin-top:16px;font-size:15px;line-height:1.45}
+p.hqyes[hidden]{display:none}
+.snote{margin-top:12px}
