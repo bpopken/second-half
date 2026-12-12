@@ -94,6 +94,14 @@ var MOVES=(function(){
     calf:{props:[['wall',150]],hi:['nS'],k:[
       {h:[120,101],t:2,fa:[121,177],ta:25,fb:[100,152],tb:60,ha:[149,90],hb:[116,100],kf:[1,0],d:900,hold:150},
       {h:[120,94],fa:[121,170],ta:80,d:900,hold:400}]},
+    // Two-leg heel raise: both feet rise together (slow heel raise, towel heel raise).
+    calf2:{props:[['wall',150]],hi:['nS'],k:[
+      {h:[120,101],t:2,fa:[123,177],ta:25,fb:[117,177],tb:25,ha:[149,90],hb:[146,95],kn:[1,0],kf:[1,0],d:1500,hold:150},
+      {h:[120,94],fa:[123,170],ta:80,fb:[117,170],tb:80,d:1500,hold:300}]},
+    // Bent-knee heel raise: knees stay bent the whole time, both heels rise.
+    calfbent:{props:[['wall',150]],hi:['nS'],k:[
+      {h:[114,111],t:8,fa:[123,177],ta:25,fb:[117,177],tb:25,ha:[149,96],hb:[146,101],kn:[1,0],kf:[1,0],d:1500,hold:150},
+      {h:[114,104],fa:[123,170],ta:80,fb:[117,170],tb:80,d:1500,hold:300}]},
     nordic:{props:[['pad',98,26],['strap',58,164,22]],hi:['nT','fT'],k:[
       {h:[110,139],t:0,fa:[72,177],ta:172,fb:[70,177],tb:172,ha:[122,104],hb:[120,106],en:[0,1],ef:[0,1],d:1500,hold:400},
       {h:[141,155],t:55,ha:[196,140],hb:[192,142],en:[-1,0],ef:[-1,0],d:500},
@@ -108,6 +116,9 @@ var MOVES=(function(){
     row:{db:1,hi:['nU','tor'],k:[
       {h:[106,104],t:62,fa:[123,177],fb:[119,177],ha:[147,124],hb:[143,124],en:[-1,-1],ef:[-1,-1],d:900,hold:100},
       {h:[106,104],ha:[128,100],hb:[124,100],d:900,hold:400}]},
+    plank:{hi:['tor'],k:[
+      {h:[113,160],t:81.6,fa:[38,171],ta:60,fb:[36,171],tb:60,ha:[180,177],hb:[176,177],en:[-1,-1],ef:[-1,-1],hd:0,d:1200,hold:600},
+      {h:[113,158],t:81,d:1200,hold:600}]},
     deadbug:{hi:['tor'],k:[
       {h:[132,172],t:-90,fa:[168,136],ta:-20,fb:[166,138],tb:-20,ha:[88,128],hb:[86,128],kn:[0,-1],kf:[0,-1],en:[-1,0],ef:[-1,0],d:1000,hold:150},
       {ha:[46,166],fb:[204,160],d:1000,hold:300},
@@ -134,6 +145,9 @@ var MOVES=(function(){
     pogo:{hi:['nS','fS'],k:[
       {h:[120,97],t:2,fa:[121,172],ta:65,fb:[118,172],tb:65,ha:[131,90],hb:[127,92],en:[-1,.6],ef:[-1,.6],d:190},
       {h:[120,84],fa:[121,159],ta:72,fb:[118,159],tb:72,ha:[131,78],hb:[127,80],d:190}]},
+    legswing:{hi:['nT'],k:[
+      {h:[120,101],t:3,fa:[121,177],ta:25,fb:[170,158],tb:62,ha:[136,100],hb:[110,100],d:650},
+      {h:[120,101],t:7,fa:[121,177],ta:25,fb:[82,166],tb:8,ha:[136,100],hb:[110,100],d:650}]},
     balance:{hi:['nT','nS'],k:[
       {h:[120,101],t:3,fa:[121,177],ta:25,fb:[110,158],tb:45,ha:[132,92],hb:[126,96],d:1200,hold:500},
       {h:[114,106],t:70,fb:[40,112],tb:90,ha:[198,92],hb:[194,96],en:[-1,.2],d:1200,hold:800}]},
@@ -199,7 +213,7 @@ var MOVES=(function(){
   M.uncdribble=Object.assign({},M.dribbling);M.uncpass=Object.assign({},M.wallpass);
   ['uncwalk','uncvolley','unctackle','uncpen','uncdive','uncdance','unchead','uncdribble','uncpass'].forEach(function(k){M[k].vb='22 14 218 174'});
   M._gait=gait;M._off=off;
-  M.test10=M.accel;M.test20=M.accel;M.mxheel=M.calf;M.mxbent=M.calf;M.towelraise=M.calf;M.mxsplit=M.split;M.wallsit=M.squathold;M.test5105=M.shuttle;
+  M.test10=M.accel;M.test20=M.accel;M.mxheel=M.calf2;M.mxbent=M.calfbent;M.towelraise=M.calf2;M.mxsplit=M.split;M.test5105=M.shuttle;
   M.bwsquat=Object.assign({},M.squat,{gob:0});M.bprow=M.row;
   M.heeltoe=M.walk;M.bikeeasy=M.bike;M.biketempo=M.bike;M.bikeint=M.bike;M.cooldown=M.walk;M.appstr=M.squat;M.apprun=M.tempo||M.accel;M.appball=M.touches||M.dribble||M.walk;
   M.slstand={hi:['nS','nT'],k:[
@@ -215,6 +229,7 @@ var MOVES=(function(){
   M.squathold={hi:['nT'],k:[
     {h:[112,150],t:34,fa:[128,177],ta:15,fb:[122,177],tb:15,ha:[150,128],hb:[146,128],d:1300,hold:200},
     {h:[112,153],t:30,fa:[128,177],ta:15,fb:[122,177],tb:15,ha:[152,124],hb:[148,124],d:1300,hold:200}]};
+  M.wallsit=M.squathold;
   M.kneelrise={hi:['nT'],k:[
     {h:[116,138],t:4,fa:[143,177],ta:22,fb:[92,172],tb:58,ha:[126,112],hb:[120,112],d:900,hold:500},
     {h:[134,101],t:6,fa:[143,177],ta:22,fb:[128,177],tb:25,ha:[142,84],hb:[136,84],d:1000,hold:500},

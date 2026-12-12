@@ -19,8 +19,11 @@ var ENG=(function(){
     for(i=0;i<7;i++)if(games[i])gi.push(i);
     for(i=0;i<7;i++){
       if(games[i]){roles.push({k:'G',type:games[i],prev:0,next:0});continue}
-      var prev=99,next=99;
-      gi.forEach(function(g){var a=(i-g+7)%7||7,b=(g-i+7)%7||7;prev=Math.min(prev,a);next=Math.min(next,b)});
+      // Distance to the nearest game, looking into last week (gprev) and next week (gnext) when the
+      // weeks differ. With no gprev/gnext the week repeats itself, as before.
+      var prev=99,next=99,PV=p.gprev||games,NX=p.gnext||games,a,j;
+      for(a=1;a<=7;a++){j=i-a;if(j>=0?games[j]:PV[j+7]){prev=a;break}}
+      for(a=1;a<=7;a++){j=i+a;if(j<7?games[j]:NX[j-7]){next=a;break}}
       roles.push({k:prev===1?'R':next===1?'P':'O',prev:prev,next:next,add:[]});
     }
     var want=['H','E','U','S'].slice(0,Math.max(2,Math.min(4,p.days||3)));
@@ -58,10 +61,10 @@ var ENG=(function(){
   function ctx(p,cyc,wk){
     var ph=Math.max(0,Math.min(3,wk));
     var gentle=(p.spots||[]).indexOf('knees')>=0||p.age==='50';
-    return {mode:p.mode,equip:p.equip,len:p.len,ph:ph,wk:wk,I:cyc.intensity||0,focus:cyc.focus||null,light:cyc.light||null,plyo:Math.max(1,Math.min(gentle?3:4,cyc.plyo||1)),gentle:gentle,age:p.age,spots:p.spots||[],n:cyc.n||1,days:p.days};
+    return {mode:p.mode,equip:p.equip,len:p.len,ph:ph,wk:wk,I:cyc.intensity||0,focus:cyc.focus||null,light:cyc.light||null,plyo:Math.max(1,Math.min(gentle?3:4,cyc.plyo||1)),gentle:gentle,age:p.age,spots:p.spots||[],n:cyc.n||1,days:p.days,T:Math.max(1,Math.min(5,cyc.tier||1))};
   }
   function lift(c,extra){
-    var s=[3,3,4,2][c.ph]+(c.len===20?-1:0)+(c.I>0&&c.ph<3?1:0)+(c.I<0?-1:0)+(c.focus==='strength'&&c.ph<3?1:0)-(c.focus==='recovery'&&c.ph<3?1:0)+(extra||0);
+    var s=[3,3,4,2][c.ph]+(c.len===20?-1:0)+(c.I>0&&c.ph<3?1:0)+(c.I<0?-1:0)+(c.focus==='strength'&&c.ph<3?1:0)-(c.focus==='recovery'&&c.ph<3?1:0)+(c.T>=4&&c.ph<3?1:0)+(extra||0);
     return Math.max(1,Math.min(5,s));
   }
   var TANK=['3 reps in the tank','2 reps in the tank','1 to 2 reps in the tank','easy, stop well short'];
@@ -108,7 +111,7 @@ var ENG=(function(){
       if(c.len>=35&&c.ph<3&&c.wk!==0&&c.wk!==3)items.push(it('accel',[3,4,5,3][c.ph]+X+{futsal:'10 m',small:'15 m',full:'20 m'}[c.mode],'Full rest between reps.'));
     }
     var bw=c.equip==='bw',back=has(c,'back');
-    items.push(it('squat',(s+(c.light==='strength'&&!mini?1:0))+X+(bw?'12':reps),bw?EX.squat.bw:(c.equip==='gym'&&!back?EX.squat.gym:TANK[c.ph])));
+    items.push(it('squat',(s+(c.light==='strength'&&!mini?1:0)+(c.T>=3&&c.ph<3&&s<5?1:0))+X+(bw?'12':reps),bw?EX.squat.bw:(c.equip==='gym'&&!back?EX.squat.gym:TANK[c.ph])));
     if(!mini||c.len>=35)items.push(it('rdl',s+X+(bw?'8 each leg':reps),bw?EX.rdl.bw:back?'Go light and keep your back flat. Stop the range at your knees.':TANK[c.ph]));
     items.push(it('split',Math.max(1,s-1)+X+(bw?'10':reps)+' each leg',TANK[c.ph]));
     if(c.len===50&&!mini)items.push(it(has(c,'knees')?'bridge':'stepup',Math.max(1,s-1)+X+'8 each leg'));
@@ -120,7 +123,7 @@ var ENG=(function(){
     var s=lift(c,-1+(mini?-1:0)),items=[];
     items.push(it('pushup',s+X+'8 to 12',TANK[c.ph]));
     items.push(it('row',s+X+'10',c.equip==='bw'?EX.row.bw:TANK[c.ph]));
-    if(!mini&&c.len>=35)items.push(it('deadbug',s+X+'6 each side'));
+    if(!mini&&c.len>=35)items.push(it('plank',s+X+['20 s','30 s','40 s','20 s'][c.ph]));
     return items;
   }
   function proof(c,light){
@@ -133,14 +136,14 @@ var ENG=(function(){
   function engine(c){
     var items=[warm(c)],I=c.I,f=c.focus==='engine'?2:0,rest50=c.age==='50'?15:0;
     if(c.mode==='full'){
-      var n=[8,10,12,6][c.ph]+I*2+f-(c.len===20?4:0);
+      var n=[8,10,12,6][c.ph]+I*2+f-(c.len===20?4:0)+tierRep(c);
       items.push(it('tempo',Math.max(4,n)+X+'100 m','Walk back '+(40+rest50-(I>0?10:0))+' s between reps.'));
       if(c.len>=35)items.push(it('zone2',(c.len===50?20:10)+' min easy','Cool down at a talking pace.'));
     }else{
-      var fut=c.mode==='futsal',r=(fut?[6,8,10,5]:[5,6,8,4])[c.ph]+I+f-(c.len===20?2:0);
+      var fut=c.mode==='futsal',r=(fut?[6,8,10,5]:[5,6,8,4])[c.ph]+I+f-(c.len===20?2:0)+tierRep(c);
       var rest=(fut?40:45)+rest50+(I<0?15:I>0?-5:0);
       items.push(it('intervals',Math.max(3,r)+X+(fut?'20 s':'30 s')+' fast',rest+' s walking rest with the ball.'));
-      if(c.len>=35)items.push(it(fut?'shuttle':'accel',(fut?[4,5,6,3]:[4,4,5,3])[c.ph]+X+(fut?'5 m there and back':'15 m'),'Walk back. Full rest.'));
+      if(c.len>=35)items.push(it(fut?'shuttle':'accel',((fut?[4,5,6,3]:[4,4,5,3])[c.ph]+(c.T>=3&&c.ph<3?1:0))+X+(fut?'5 m there and back':'15 m'),'Walk back. Full rest.'));
       if(c.len===50)items.push(it('zone2','10 min easy','Cool down at a talking pace.'));
     }
     if(c.focus==='plyo'&&!c.hasS)items.splice(1,0,plyoBlock(c,'light')[0]);
@@ -148,6 +151,9 @@ var ENG=(function(){
     if(c.days===2)items=items.concat(proof(c,true));
     return items;
   }
+  // Tiers (Dec 2026, our own picks): extra repeat-sprint reps by tier, none in deload weeks
+  var TREP=[0,1,2,3,4];
+  function tierRep(c){return c.ph<3?TREP[c.T-1]:0}
   function easyRun(c){
     var z={futsal:25,small:30,full:35}[c.mode]+[0,5,10,-5][c.ph]+c.I*5+(c.focus==='engine'?10:0)+(c.light==='engine'?5:0)-(c.len===20?10:0);
     return [it('zone2',Math.max(15,Math.min(c.len+5,z))+' min','Talking pace the whole way.'),it('wallpass','10 min','Two-touch, then one-touch.')];
@@ -178,7 +184,7 @@ var ENG=(function(){
     var sessions=[],near=false;
     p.games.forEach(function(g,i){if(g==='league'&&i!==d&&(Math.abs(i-d)<=1||Math.abs(i-d)===6))near=true});
     var lead=MODES[c.mode].game+(r.type==='pickup'&&near?' This is pickup next to a league game: play at about 80%.':'');
-    sessions.push(sess('pre','Before the game',12,[warm(c,10),it('wgs','3 each side'),it('accel','3 build-ups','Easy to 80%, last one near game speed.')]));
+    sessions.push(sess('pre','Before the game',12,[warm(c,10),it('wgs','3 each side'),it('accel','3 \u00d7 30 m build-ups','Easy to 80%, last one near game speed. Walk back.')]));
     sessions.push(sess('game',r.type==='league'?'League game':'Pickup game',0,[{ex:null,game:1,dose:'',note:''}],lead));
     sessions.push(sess('post','After the game',15,[{ex:'cooldown',kx:'walk',dose:'5 min',note:''},it('foamroll','5 to 10 min'),{ex:null,dose:'',note:'Eat a real meal with protein. Drink water. Aim for a full night of sleep.',tip:1}]));
     return sessions;
@@ -206,6 +212,28 @@ var ENG=(function(){
     });
     day.why=why;
     return day;
+  }
+  // ---- easy runs: fill the gaps around games and hard days ----
+  // Rules (Dec 2026): never the day after a game; 2 days after = recovery run; later = easy run;
+  // only on off and upper-body days (and light skill days outside full field). Games are the hard work.
+  var RUNT=[75,90,105,60],TRUN=[0,10,15,20,25];
+  function runGoal(cyc,ph){return RUNT[ph]+(ph<3?TRUN[Math.max(1,Math.min(5,cyc.tier||1))-1]:0)}
+  function runs(p,cyc,mon){
+    var wk=Math.floor(diff(cyc.start,mon)/7),ph=wk>3||wk<0?0:wk,T=template(p),z=0,days={},el=[],rec=[];
+    var cap=p.len===20?25:p.len===50?45:40,lo=p.len===20?15:20;
+    for(var i=0;i<7;i++)build(p,cyc,add(mon,i)).sessions.forEach(function(s){s.items.forEach(function(x){if(x.ex==='zone2'){var m=/^(\d+)/.exec(x.dose);if(m)z+=+m[1]}})});
+    T.roles.forEach(function(r,i){if(r.prev<2)return;if(r.k==='X'||r.k==='U'||(r.k==='S'&&p.mode!=='full'))(r.prev===2?rec:el).push(i)});
+    // at most 3 runs a week, spread out, upper-body and skill days first, so off days stay rest days
+    var room=Math.max(0,3-rec.length),pick=[];
+    el.sort(function(a,b){return (T.roles[a].k==='X')-(T.roles[b].k==='X')||a-b});
+    [true,false].forEach(function(spread){el.forEach(function(i){if(pick.length>=room||pick.indexOf(i)>=0)return;if(spread&&pick.concat(rec).some(function(j){return Math.abs(j-i)===1||Math.abs(j-i)===6}))return;pick.push(i)})});
+    el=pick.sort();
+    var left=runGoal(cyc,ph)-z;
+    rec.forEach(function(i){var m=lo;days[i]={t:'rec',m:m};left-=m});
+    if(el.length){var each=Math.round(Math.max(0,left)/el.length/5)*5;each=Math.max(lo,Math.min(cap,each));el.forEach(function(i){days[i]={t:'easy',m:each}})}
+    Object.keys(days).forEach(function(i){days[i].prev=T.roles[i].prev;days[i].next=T.roles[i].next;days[i].role=T.roles[i].k});
+    var plan=z;Object.keys(days).forEach(function(i){plan+=days[i].m});
+    return {ph:ph,goal:runGoal(cyc,ph),z:z,plan:plan,days:days};
   }
   // build one session for any day, used when a missed session is moved
   function makeSession(p,cyc,dateK,sid,trim){
@@ -242,5 +270,5 @@ var ENG=(function(){
     if(changed){day.adjusted=1;day.load=Math.max(1,day.load-1.5)}
     return day;
   }
-  return {PLY:PLY,makeSession:makeSession,TITLES:TITLES,engineTitle:engineTitle,LOAD:LOAD,key:key,parse:parse,add:add,dow:dow,monday:monday,diff:diff,today:today,template:template,build:build,readiness:readiness,adjust:adjust,PHASE:PHASE,DOW:DOW,DOWL:DOWL};
+  return {runs:runs,RUNT:RUNT,TRUN:TRUN,TREP:TREP,PLY:PLY,makeSession:makeSession,TITLES:TITLES,engineTitle:engineTitle,LOAD:LOAD,key:key,parse:parse,add:add,dow:dow,monday:monday,diff:diff,today:today,template:template,build:build,readiness:readiness,adjust:adjust,PHASE:PHASE,DOW:DOW,DOWL:DOWL};
 })();
