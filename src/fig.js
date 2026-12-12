@@ -87,7 +87,7 @@ var FIG=(function(){
     if(ex.db){g.dbA=mk('line',{'class':'f-db'},near);g.dbB=mk('line',{'class':'f-db'},far)}
     if(ex.gob)g.gob=mk('rect',{'class':'f-db2',width:12,height:9,rx:2},near);
     if(ex.ball){g.ball=mk('g',{'class':'f-ball'},svg);mk('circle',{r:7},g.ball);g.seam=mk('path',{d:'M-2.6-1.9L0-3.7 2.6-1.9 1.6 1.2H-1.6Z'},g.ball)}
-    if(ex.bar)g.bar=mk('circle',{'class':'f-plate',r:9},near);
+    if(ex.bar||ex.barw)g.bar=mk('circle',{'class':'f-plate',r:9},near);
     if(ex.sled)g.sled=mk('line',{'class':'f-sled'},svg);
     if(ex.cuff)g.cuff=mk('circle',{'class':'f-roller',r:6},svg);
     if(ex.roller)g.rol=mk('circle',{'class':'f-roller',r:7.5},svg);
@@ -110,7 +110,8 @@ var FIG=(function(){
     if(g.gob){var w=X(S.wA);g.gob.setAttribute('x',(w[0]-6).toFixed(1));g.gob.setAttribute('y',(w[1]-6).toFixed(1))}
     if(g.ball){var b=P.ball||[-50,-50],bx=cx+(b[0]-cx)*dir,rot=(inst.roll||0)+b[0]*8;
       g.ball.setAttribute('transform','translate('+bx.toFixed(1)+' '+b[1].toFixed(1)+') rotate('+(rot%360).toFixed(0)+')')}
-    if(g.bar){var tr=P.t*Math.PI/180,bs=X([S.sh[0]-8*Math.cos(tr),S.sh[1]-8*Math.sin(tr)]);g.bar.setAttribute('cx',bs[0].toFixed(1));g.bar.setAttribute('cy',bs[1].toFixed(1))}
+    if(g.bar&&ex.barw){var bw=X(S.wA);g.bar.setAttribute('cx',bw[0].toFixed(1));g.bar.setAttribute('cy',bw[1].toFixed(1))}
+    else if(g.bar){var tr=P.t*Math.PI/180,bs=X([S.sh[0]-8*Math.cos(tr),S.sh[1]-8*Math.sin(tr)]);g.bar.setAttribute('cx',bs[0].toFixed(1));g.bar.setAttribute('cy',bs[1].toFixed(1))}
     if(g.sled){var an=X(S.aA),q=Math.SQRT1_2,cxs=an[0]-6*q*dir,cys=an[1]-6*q;L(g.sled,[cxs-20*q*dir,cys-20*q],[cxs+16*q*dir,cys+16*q])}
     if(g.cuff){var ka=X(S.kA),aa=X(S.aA),vx=aa[0]-ka[0],vy=aa[1]-ka[1],vl=Math.sqrt(vx*vx+vy*vy)||1;g.cuff.setAttribute('cx',(aa[0]-vy/vl*7).toFixed(1));g.cuff.setAttribute('cy',(aa[1]+vx/vl*7).toFixed(1))}
     if(g.rol&&P.rol)(function(){var rp=X(P.rol);g.rol.setAttribute('cx',rp[0].toFixed(1));g.rol.setAttribute('cy',rp[1].toFixed(1))})();
