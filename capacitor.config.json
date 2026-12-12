@@ -1,0 +1,13 @@
+{
+  "appId": "com.bpopken.secondhalf",
+  "appName": "Second Half",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#2448ff"
+    }
+  }
+}

@@ -43,6 +43,12 @@ One self-contained HTML file. Source lives in `src/`, and `build.py` inlines it 
 - **Research and studies:** about 34 sources in 7 groups by finding. Each exercise guide rates its own soccer evidence.
 - **About:** motivation, the "What's an Unc?" definition, the credit to Ben, and the B42 recommendation (Ben's feedback to B42 and years of trying fitness apps helped inspire Second Half; not affiliated).
 
+## iPhone app (Capacitor)
+- Added Dec 12, 2026. Capacitor 9, Swift Package Manager, Xcode project in `ios/`. Bundle id `com.bpopken.secondhalf`.
+- `npm install`, then `npm run ios` builds, syncs and opens Xcode. Steps and details: `native/README.md`.
+- Native-only code lives in `native/native.js` and is injected into `www/` only; the root `index.html` stays the web build.
+- Local notifications plugin is installed with a test row in Menu. Real reminders are not built yet.
+
 ## Privacy
 Health fields never leave the device: post-game check-ins, late-game legs, sit-to-rise, trouble spots, the "How games feel" answers, the ankle routine, maintenance add-ons and pain checks. Only the plan and training log sync to the private artifact database. The server copy of Ben's health fields was deleted on Dec 4, 2026. Backup files include everything and stay with the user.
 
