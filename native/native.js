@@ -269,7 +269,9 @@
   // what the widget and the streak question show: streak, next session, week dots. Only sent when it changes.
   window.addEventListener('sh:summary', function (e) {
     if (!LA) return;
-    var d = e.detail || {}, json = JSON.stringify({ streak: +d.streak || 0, next: d.next || undefined, week: d.week || [] });
+    var d = e.detail || {}, n = d.next,
+      // whole numbers only: the widget and Siri read streak and mins as Swift Int, and 7.5 would fail to decode
+      json = JSON.stringify({ streak: Math.round(+d.streak || 0), next: n ? { title: String(n.title || ''), day: String(n.day || ''), mins: Math.round(+n.mins || 0) } : undefined, week: d.week || [] });
     if (json === sumLast) return;
     sumLast = json; clearTimeout(sumT);
     sumT = setTimeout(function () { LA.setSummary({ json: json }).catch(noop); }, 400);

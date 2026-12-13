@@ -167,10 +167,12 @@ struct TimerLiveActivity: Widget {
 
 @ViewBuilder
 private func countdown(_ context: ActivityViewContext<SecondHalfTimerAttributes>, size: CGFloat) -> some View {
-    if context.isStale || context.state.end <= Date() {
+    // start...end, not Date()...end: Date() can pass end between the check and the range, and a
+    // range whose start is after its end crashes the widget. The plugin only sends end > start.
+    if context.isStale || context.state.end <= Date() || context.state.end <= context.state.start {
         Text("0:00").font(bigNumber(size))
     } else {
-        Text(timerInterval: Date()...context.state.end, countsDown: true)
+        Text(timerInterval: context.state.start...context.state.end, countsDown: true)
             .font(bigNumber(size)).monospacedDigit().multilineTextAlignment(.leading)
     }
 }
@@ -188,7 +190,7 @@ struct LockScreenTimer: View {
                     .multilineTextAlignment(.trailing).lineLimit(2)
             }
             .padding(.vertical, 10)
-            ProgressView(timerInterval: context.state.start...context.state.end, countsDown: false) {
+            ProgressView(timerInterval: context.state.start...max(context.state.start, context.state.end), countsDown: false) {
                 EmptyView()
             } currentValueLabel: {
                 EmptyView()
