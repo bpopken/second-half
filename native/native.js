@@ -1,7 +1,7 @@
 /* Second Half: iPhone app (Capacitor) hooks.
    Added to www/index.html only, by `python3 build.py --native`.
    Does nothing in a normal browser, GitHub Pages or the Claude artifact.
-   The app talks to this file through plain window events (sh:timer, sh:awake, sh:haptic). */
+   The app talks to this file through plain window events (sh:timer, sh:awake, sh:haptic, sh:finish, sh:summary; sh:do comes back from Siri). */
 (function () {
   var C = window.Capacitor;
   if (!C || typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return;
@@ -46,7 +46,7 @@
           store.restored = true;
           var once = false;
           try { once = sessionStorage.getItem('sh-restored') === '1'; sessionStorage.setItem('sh-restored', '1'); } catch (e) {}
-          if (!once) location.reload();
+          if (!once) { store.reloading = true; location.reload(); }
         });
       }
       // Otherwise local data wins: copy all of it to the backup.
@@ -256,8 +256,38 @@
       else say('Notifications are not available here.');
     }, function () { say('Could not set a test notification.'); });
   }, true);
+  /* ---- Lock Screen timer (Live Activity and Dynamic Island), Home Screen widget, Siri ---- */
+  var LA = plug('SecondHalfActivity'), laOn = null, sumLast = '', sumT = 0;
+  window.addEventListener('sh:timer', function (e) {
+    var d = e.detail || {}, v = d.live;
+    if (!LA) return;
+    if (v && v.end > Date.now()) {
+      laOn = d.id;
+      LA.timer({ title: d.title || 'Second Half', kick: v.kick || '', short: v.short || '', sub: v.sub || '', start: v.start, end: v.end }).catch(noop);
+    } else if (laOn === d.id) { laOn = null; LA.endTimer().catch(noop); }
+  });
+  // what the widget and the streak question show: streak, next session, week dots. Only sent when it changes.
+  window.addEventListener('sh:summary', function (e) {
+    if (!LA) return;
+    var d = e.detail || {}, json = JSON.stringify({ streak: +d.streak || 0, next: d.next || undefined, week: d.week || [] });
+    if (json === sumLast) return;
+    sumLast = json; clearTimeout(sumT);
+    sumT = setTimeout(function () { LA.setSummary({ json: json }).catch(noop); }, 400);
+  });
+  // "Start my workout" and "Log my session" from Siri or Shortcuts open the app and leave an action here
+  function siri(n) {
+    if (!LA || store.reloading) return;
+    if (!store.ready && PREF) { if ((n || 0) < 20) setTimeout(function () { siri((n || 0) + 1); }, 300); return; }
+    LA.consumeAction().then(function (r) {
+      var a = r && r.action;
+      if (a === 'start' || a === 'log') window.dispatchEvent(new CustomEvent('sh:do', { detail: { action: a } }));
+    }).catch(noop);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) siri(); });
+
   function start() {
     dynType();
+    setTimeout(siri, 600);
     var panel = document.getElementById('panel');
     if (panel) new MutationObserver(patchMenu).observe(panel, { childList: true, subtree: true });
   }

@@ -4583,7 +4583,13 @@ function tNat(){var T=TM;if(!T||!T.run||T.done){nat('timer',{id:'g'});return}
   if(T.kind==='wr'){while(L.length<60){if(ph==='work'){if(r>=T.rounds){L.push({at:t,body:'Time. All '+T.rounds+' rounds done.'});break}L.push({at:t,body:'Walk. Round '+r+' of '+T.rounds+' done.'});ph='rest';t+=T.rest*1000}else{r++;L.push({at:t,body:'Go fast. Round '+r+' of '+T.rounds+'.'});ph='work';t+=T.secs*1000}}}
   else if(T.kind==='rest')L.push({at:t,body:'Rest done. Go: rep '+(r+1)+'.'});
   else L.push({at:t,body:r<T.rounds?'Round '+r+' done. Tap the timer for round '+(r+1)+'.':'Time. Tap Done when you are ready.'});
-  nat('timer',{id:'g',title:it&&it.nm||'Timer',at:L})}
+  nat('timer',{id:'g',title:it&&it.nm||'Timer',at:L,live:tLive(T)})}
+// the phase on screen now, for the Lock Screen timer (kicker, compact label, one line of guidance, start and end)
+function tLive(T){var len=(T.ph==='rest'?T.rest:T.secs)*1000,o={start:T.end-len,end:T.end};
+  if(T.kind==='wr'){var w=T.ph==='work';o.kick=(w?'Fast':'Walk')+' \u00b7 round '+T.round+' of '+T.rounds;o.short='R'+T.round+'/'+T.rounds;o.sub=w?(T.round>=T.rounds?'Last round. Finish strong.':'Next: '+mmss(T.rest)+' walk'):'Next: '+mmss(T.secs)+' fast'}
+  else if(T.kind==='rest'){o.kick='Rest \u00b7 rep '+(T.round+1)+' of '+T.rounds+' next';o.short='Rest';o.sub='Walk back to the start'}
+  else{o.kick=T.rounds>1?'Round '+T.round+' of '+T.rounds:'Timer';o.short=T.rounds>1?'R'+T.round+'/'+T.rounds:'Time';o.sub=T.round<T.rounds?'Then tap for round '+(T.round+1):'Tap Done when time is up'}
+  return o}
 function mmss(n){n=Math.max(0,Math.ceil(n));return Math.floor(n/60)+':'+('0'+n%60).slice(-2)}
 function tState(key){return TM&&TM.key===key?TM:null}
 function tLeft(T){return T.run?(T.end-Date.now())/1000:T.left}
@@ -4680,17 +4686,19 @@ function tTap(key){
 }
 function tTick(){
   var T=TM;if(!T||!T.run){clearInterval(tmI);tmI=0;return}
-  var now=Date.now();
+  var now=Date.now(),ph0=T.ph+T.round;
   // phases that ended while the phone was locked: catch up quietly, then alarm once
   while(T.kind==='wr'&&T.end<=now&&T.round<T.rounds&&T.end+(T.ph==='work'?T.rest:T.secs)*1000<=now){if(T.ph==='work'){T.ph='rest';T.left=T.rest}else{T.ph='work';T.round++;T.left=T.secs}T.end+=T.left*1000}
+  if(ph0!==T.ph+T.round)tNat();
   var left=(T.end-now)/1000;
   if(left<=3&&left>0&&Math.ceil(left)<T.last3){T.last3=Math.ceil(left);beep(880,.08)}
   if(left<=0){
     alarm();nat('haptic',{k:'turn'});try{navigator.vibrate&&navigator.vibrate([300,100,300,100,300])}catch(e){}
-    if(T.kind==='wr'&&T.round<T.rounds){var nw=T.end;if(T.ph==='work'){T.ph='rest';T.left=T.rest}else{T.ph='work';T.round++;T.left=T.secs}T.end=nw+T.left*1000;T.last3=4;tPaint();return}
+    if(T.kind==='wr'&&T.round<T.rounds){var nw=T.end;if(T.ph==='work'){T.ph='rest';T.left=T.rest}else{T.ph='work';T.round++;T.left=T.secs}T.end=nw+T.left*1000;T.last3=4;tPaint();tNat();return}
     if(T.kind==='rest'){T.round++;T.ph='go';T.run=false;T.left=T.rest;T.last3=4;toast('Rest done. Go: rep '+T.round+'.')}
     else if(T.round<T.rounds){T.round++;T.left=T.secs;T.run=false;T.last3=4;toast('Round '+(T.round-1)+' done. Tap the timer for round '+T.round+'.')}
     else{T.run=false;T.done=true;T.left=0;toast('Time. Tap Done when you are ready.')}
+    tNat();
   }
   tPaint();
 }
@@ -4725,11 +4733,11 @@ var WT2=null;
 function wsTimer(){var w=WSUB[GYM.sub||0],T=WT2&&WT2.i===GYM.sub&&WT2.key===GYM.key?WT2:null,left=T?T.left:w.secs,m=Math.floor(Math.ceil(left)/60),sec=Math.ceil(left)%60;
   return '<button type="button" class="gtmr'+(T&&T.run?' run':'')+(T&&T.done?' fin':'')+'" data-act="wstmr"><span class="gtd">'+m+':'+(sec<10?'0':'')+sec+'</span><span class="gts">'+(T&&T.done?'Time. Tap Next move.':T&&T.run?'Tap to pause':T&&left<w.secs?'Tap to resume':'Tap to start')+'</span><i style="width:'+Math.round((1-left/w.secs)*100)+'%"></i></button>'}
 function wsTick(){if(!WT2||!WT2.run)return;var now=Date.now();WT2.left=Math.max(0,WT2.left-(now-WT2.t)/1000);WT2.t=now;
-  if(WT2.left<=0){WT2.run=false;WT2.done=true;clearInterval(WT2.iv);nat('haptic',{k:'turn'});try{alarm();navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}
+  if(WT2.left<=0){WT2.run=false;WT2.done=true;clearInterval(WT2.iv);nat('timer',{id:'w'});nat('haptic',{k:'turn'});try{alarm();navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}
   var b=gym&&$('[data-act="wstmr"]',gym);if(b&&WT2.i===GYM.sub)b.outerHTML=wsTimer()}
 function wsTap(){var w=WSUB[GYM.sub||0];if(!w.secs)return;
   if(!WT2||WT2.i!==GYM.sub||WT2.key!==GYM.key||WT2.done){if(WT2)clearInterval(WT2.iv);WT2={i:GYM.sub,key:GYM.key,left:w.secs,run:false}}
-  WT2.run=!WT2.run;WT2.t=Date.now();clearInterval(WT2.iv);if(WT2.run)WT2.iv=setInterval(wsTick,200);nat('timer',WT2.run?{id:'w',title:w.n,at:[{at:WT2.t+WT2.left*1000,body:'Time. Tap Next move.'}]}:{id:'w'});var b=$('[data-act="wstmr"]',gym);if(b)b.outerHTML=wsTimer()}
+  WT2.run=!WT2.run;WT2.t=Date.now();clearInterval(WT2.iv);if(WT2.run)WT2.iv=setInterval(wsTick,200);nat('timer',WT2.run?{id:'w',title:w.n,at:[{at:WT2.t+WT2.left*1000,body:'Time. Tap Next move.'}],live:{kick:'Warm-up \u00b7 move '+(GYM.sub+1)+' of '+WSUB.length,short:'Warm',sub:'Then: next move',start:WT2.t+WT2.left*1000-w.secs*1000,end:WT2.t+WT2.left*1000}}:{id:'w'});var b=$('[data-act="wstmr"]',gym);if(b)b.outerHTML=wsTimer()}
 function wsStop(){if(WT2){clearInterval(WT2.iv);WT2=null;nat('timer',{id:'w'})}}
 
 /* ---- speed test: log 3 tries in the guide, plus a big-button stopwatch ---- */
@@ -4998,6 +5006,18 @@ function viewSettings(){
 
 /* ---- render ---- */
 var lastTab=null;
+/* Home Screen widget and Siri: streak, next session and this week's dots. No health data. */
+function natSummary(){try{var t=D.today(),nx=null;
+  for(var i=0;i<14&&!nx;i++){var k=D.add(t,i),d=plan(k);if(d&&d.role!=='G'&&d.role!=='X'&&d.list.length&&!wkFin(k))nx={k:k,d:d}}
+  var m=D.monday(t),wk=[];for(var j=0;j<7;j++){var q=D.add(m,j);wk.push(wkFin(q)?'done':isGame(q)?'game':nx&&nx.k===q?'next':'rest')}
+  var o={streak:weekStreak(),week:wk};if(nx)o.next={title:String(nx.d.title||'Workout'),day:nx.k===t?'Today':nx.k===D.add(t,1)?'Tomorrow':D.DOWL[D.dow(nx.k)],mins:nx.d.sessions.reduce(function(a,x){return a+(x.mins||0)},0)};
+  nat('summary',o)}catch(e){}}
+function siriDo(a){if(!S.profile||UI.preview)return;var t=D.today(),d=plan(t),L=d?d.list.filter(function(it){return it.key&&!it.tip&&!it.game}):[];UI.date=null;if(UI.tab!=='today')go('today');
+  if(!L.length||d.role==='G'){toast(d&&d.role==='G'?'It is game day. Nothing to log, good luck out there.':'Nothing to log today. It is a rest day.');return}
+  if(a==='start'){if(!sheet.hidden)closeSheet();if(!gym||gym.hidden)openGym(t);return}
+  if(a==='log'){var last=null;L.forEach(function(it){if(!S.log[it.key]){S.log[it.key]=1;last=it.key}});
+    if(!last){toast('Today is already logged.');return}S.last=t;save();render();afterCheck(last,null)}}
+window.addEventListener('sh:do',function(e){siriDo(e.detail&&e.detail.action)});
 function render(){
   if(!S.profile){$('#app').hidden=true;openSetup();return}
   $('#app').hidden=false;
@@ -5011,6 +5031,7 @@ function render(){
   main.innerHTML='<div class="'+(anim?'view':'')+'">'+h+'</div>';
   figs(main);if($('.unc',main))rag(main);
   var wc=curCyc();if(UI.tab==='today'&&!UI.preview&&wc&&D.diff(wc.start,D.today())>=28&&!S.flags['wr:'+wc.n]&&!UI.wrAuto){UI.wrAuto=1;setTimeout(function(){if($('#setup').hidden&&sheet.hidden)wrOpen()},700)}
+  if(!UI.preview)natSummary();
 }
 function go(tab){if(tab==='settings'&&UI.tab!=='settings')UI.prev=UI.tab;UI.tab=tab;UI.erase=false;render();window.scrollTo({top:0,behavior:'instant' in window?'instant':'auto'})}
 

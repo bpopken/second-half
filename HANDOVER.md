@@ -49,6 +49,7 @@ One self-contained HTML file. Source lives in `src/`, and `build.py` inlines it 
 - `python3 build.py --native` makes `www/` for the app: bundled fonts, Capacitor runtime, `native/native.js` and `native/native.css`. The root `index.html` stays the web build.
 - Stage 1 (Dec 12): Preferences backup of all app data, timer alerts on the lock screen, keep-awake, haptics, status bar, iOS share sheet, Dynamic Type, no bounce or zoom, privacy manifest, PostHog counts from the app too (`platform: ios app`).
 - Stage 2 (Dec 12): finished sessions save to Apple Health as Soccer workouts (own Swift plugin, estimated calories, Menu on/off).
+- Stage 3 (Dec 12, Ben's pick B): Lock Screen timer and Dynamic Island (Live Activity), Home Screen widget (streak, next session, week dots) via App Group `group.com.bpopken.secondhalf`, and 3 Siri phrases (start, log, streak). Swift not yet compiled on a Mac.
 - Real reminders (what they say, when they fire) are not built yet.
 
 ## Privacy
