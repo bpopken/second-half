@@ -355,7 +355,15 @@ test('native: widget summary has streak, next session and week dots, and no heal
   assert.ok(o.next && o.next.title && o.next.day && o.next.mins > 0, JSON.stringify(o.next));
   assert.ok(o.week.indexOf('next') >= 0 || !['Today', 'Friday', 'Saturday', 'Sunday'].includes(o.next.day), 'Next session marked in the dots');
   assert.doesNotMatch(all[all.length - 1].opts.json, /weight|kg|kcal|pain|sleep|age/i, 'No health or body data in the widget');
-  const n = all.length;
+  // Swift reads streak and mins as Int: a fractional number would make the widget and Siri see no summary at all
+  assert.ok(Number.isInteger(o.streak) && Number.isInteger(o.next.mins), JSON.stringify(o));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('sh:summary', { detail: { streak: 2, next: { title: 'Speed', day: 'Today', mins: 7.5 }, week: [] } })));
+  await page.waitForTimeout(700);
+  const frac = JSON.parse((await calls(page, 'SecondHalfActivity', 'setSummary')).pop().opts.json);
+  assert.equal(frac.next.mins, 8, 'Fractional minutes are rounded before they reach Swift');
+  await page.evaluate((d) => window.dispatchEvent(new CustomEvent('sh:summary', { detail: d })), o);
+  await page.waitForTimeout(700);
+  const n = (await calls(page, 'SecondHalfActivity', 'setSummary')).length;
   await page.locator('[data-act="tab"][data-v="week"]:visible').first().click();
   await page.waitForTimeout(800);
   assert.equal((await calls(page, 'SecondHalfActivity', 'setSummary')).length, n, 'Not re-sent when nothing changed');
